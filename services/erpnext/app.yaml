@@ -7,29 +7,20 @@ metadata:
     kubero.dev/template.description: Open-source ERP suite (accounting, inventory,
       HR, CRM, manufacturing, projects) built on the Frappe framework.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/erpnext/icon.png
-    kubero.dev/template.installation: 'ERPNext is a MULTI-CONTAINER Frappe stack.
-      This template deploys the PRIMARY backend (gunicorn) image frappe/erpnext, which
-      serves the Frappe HTTP API/app on port 8000. To run a complete, production-ready
-      install you MUST deploy these companion services from the SAME frappe/erpnext
-      image (only the command differs) plus the nginx frontend, and run one-time site
-      creation: (1) frontend - image frappe/erpnext, command ''nginx-entrypoint.sh'',
-      env BACKEND=<this-app>:8000, SOCKETIO=<websocket>:9000, FRAPPE_SITE_NAME_HEADER,
-      UPSTREAM_REAL_IP_ADDRESS - this is the public web server (port 8080). (2) websocket
-      - image frappe/erpnext, command ''node /home/frappe/frappe-bench/apps/frappe/socketio.js''
-      (port 9000, real-time). (3) queue-short - command ''bench worker --queue short,default''.
-      (4) queue-long - command ''bench worker --queue long,default,short''. (5) scheduler
-      - command ''bench schedule''. (6) configurator (run-once init) - command writes
-      common_site_config.json from DB_HOST/DB_PORT/REDIS_CACHE/REDIS_QUEUE/SOCKETIO_PORT
-      then exits. (7) create-site (run-once Job) - ''bench new-site'' with --db-type
-      mariadb, --mariadb-root-password, --admin-password, then ''bench --site <site>
-      install-app erpnext'' and ''bench use <site>''. All services share the /home/frappe/frappe-bench/sites
-      volume (the extraVolume below). FIRST RUN: rotate the MariaDB password (default
-      ''erpnext''), set a strong Administrator password during create-site, then log
-      in at the app URL as user ''Administrator''. SEARCH (optional): full-text search
-      uses the built-in DB by default; ERPNext can optionally integrate an external
-      search backend - omitted here. Frappe officially supports MariaDB (first-class)
-      and PostgreSQL; this template uses the MariaDB add-on as the canonical/recommended
-      database.'
+    kubero.dev/template.installation: 'The whole ERPNext stack runs from one image
+      (frappe/erpnext): the web pod serves nginx, the Frappe app server and the realtime
+      (socket.io) server; the worker pod runs the background job workers and the scheduler.
+      MariaDB holds the data, Valkey holds the cache and the job queue, and uploaded
+      files live on the sites volume. On the first start the web pod creates the site
+      and installs ERPNext, which takes a few minutes. FIRST LOGIN: open the app URL
+      and sign in as user Administrator with the password in the ADMIN_PASSWORD variable,
+      then complete the setup wizard (company, currency, fiscal year). Changing ADMIN_PASSWORD
+      later does not change the password; change it in ERPNext. EMAIL: outgoing mail
+      (password resets, invitations, notifications) goes through the Email add-on with
+      no setup, always from the add-on''s sender address; to send from your own domain
+      or receive mail, add an Email Account in ERPNext. Image updates run
+      the database migration on the next start of the web pod. Keep the web pod at
+      one replica.'
     kubero.dev/template.links: '["https://docs.frappe.io/erpnext", "https://github.com/frappe/frappe_docker"]'
     kubero.dev/template.screenshots: '["https://frappe.io/files/ERPNexte2a3b6.png"]'
     kubero.dev/template.source: https://github.com/frappe/erpnext
@@ -42,6 +33,10 @@ spec:
   name: erpnext
   deploymentstrategy: docker
   addons:
+  # Frappe's first-class database is MariaDB (10.6 to 11.8 are supported,
+  # frappe/database/mariadb/setup_db.py check_compatible_versions). The
+  # operator creates the database and the app user; the site is installed into
+  # them with `bench new-site --no-setup-db`, so no root login is needed.
   - displayName: MariaDB
     env: []
     icon: /img/addons/mysql.svg
@@ -52,26 +47,32 @@ spec:
         apiVersion: k8s.mariadb.com/v1alpha1
         kind: MariaDB
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb'
         spec:
           metrics:
             enabled: true
           rootPasswordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
             key: password
           database: erpnext
           username: erpnext
           passwordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
             key: password
+          # Frappe expects utf8mb4 / utf8mb4_unicode_ci (frappe_docker pwd.yml).
+          myCnf: |
+            [mariadb]
+            character-set-server=utf8mb4
+            collation-server=utf8mb4_unicode_ci
+            skip-character-set-client-handshake
           storage:
-            size: 5Gi
+            size: 10Gi
             storageClassName: fast
           replicas: 1
           resources:
             requests:
               cpu: 100m
-              memory: 256Mi
+              memory: 512Mi
             limits:
               cpu: '1'
               memory: 1Gi
@@ -79,18 +80,20 @@ spec:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
         type: Opaque
         stringData:
-          password: erpnext
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
         type: Opaque
         stringData:
-          password: erpnext
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Cache, job queue (RQ) and realtime pub/sub. Frappe reads them from
+  # FRAPPE_REDIS_CACHE / FRAPPE_REDIS_QUEUE (frappe/config.py, node_utils.js).
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -120,92 +123,271 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
+  # Platform email (README "Email contract"). Frappe falls back to the
+  # mail_server / mail_port / mail_login / mail_password / auto_email_id site
+  # config when no default outgoing Email Account exists
+  # (email_account.py get_account_details_from_site_config); the start command
+  # writes those from the injected SMTP_* on every boot of the web pod.
+  - displayName: Email
+    env: []
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    resourceDefinitions: {}
   envVars:
-  - name: DB_HOST
+  # Frappe v16 reads the database and Redis settings from the environment
+  # (frappe/config.py), so no credentials are written to the sites volume.
+  - name: FRAPPE_DB_HOST
     value: '$(MYSQL_HOST)'
-  - name: DB_PORT
+  - name: FRAPPE_DB_PORT
     value: '$(MYSQL_PORT)'
-  - name: DB_NAME
+  - name: FRAPPE_DB_NAME
     value: '$(MYSQL_DATABASE)'
-  - name: DB_PASSWORD
+  - name: FRAPPE_DB_USER
+    value: '$(MYSQL_USER)'
+  - name: FRAPPE_DB_PASSWORD
     value: '$(MYSQL_PASSWORD)'
-  - name: MARIADB_ROOT_PASSWORD
-    value: '$(MYSQL_PASSWORD)'
-  - name: REDIS_CACHE
-    value: 'redis://$(REDISHOST):$(REDISPORT)'
-  - name: REDIS_QUEUE
-    value: 'redis://$(REDISHOST):$(REDISPORT)'
-  - name: REDIS_SOCKETIO
-    value: 'redis://$(REDISHOST):$(REDISPORT)'
-  - name: SOCKETIO_PORT
-    value: '9000'
+  - name: FRAPPE_REDIS_CACHE
+    value: '$(REDIS_URL)'
+  - name: FRAPPE_REDIS_QUEUE
+    value: '$(REDIS_URL)'
+  # Site directory name. It must not be an app name (`bench new-site`
+  # refuses "erpnext"); upstream's compose uses "frontend".
+  - name: FRAPPE_SITE
+    value: frontend
+  - name: ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: APP_URL
+    value: '{{STACKBLAZE_APP_URL}}'
   - name: GUNICORN_WORKERS
     value: '2'
   - name: GUNICORN_THREADS
     value: '4'
   - name: GUNICORN_TIMEOUT
     value: '120'
-  - name: FRAPPE_SITE_NAME_HEADER
-    value: '{{STACKBLAZE_APP_HOST}}'
+  # Sites directory: site config, encryption key and uploaded files
+  # (public/ and private/files). Shared by the web and worker pods.
   extraVolumes:
   - accessModes:
     - ReadWriteMany
     emptyDir: false
     mountPath: /home/frappe/frappe-bench/sites
-    name: erpnext-sites
-    size: 5Gi
+    name: '{{STACKBLAZE_APP_NAME}}-sites'
+    size: 10Gi
     storageClass: shared
   cronjobs: []
+  # One image, two processes (PROC_TYPE): web = nginx + gunicorn + socket.io,
+  # worker = RQ worker for every queue + the scheduler.
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 1
   resources:
     requests:
-      cpu: 500m
+      cpu: 250m
       memory: 1Gi
     limits:
       cpu: '2'
       memory: 2Gi
   healthcheck:
     enabled: true
-    path: /
-    startupSeconds: 900
+    path: /api/method/ping
+    # The first start installs ERPNext (several minutes) before nginx listens.
+    startupSeconds: 1200
     timeoutSeconds: 10
     periodSeconds: 10
-  web:
-    replicaCount: 1
-  worker:
-    replicaCount: 0
   image:
     containerPort: '8080'
     pullPolicy: Always
     repository: docker.io/frappe/erpnext
-    tag: version-15
+    tag: v16.62.0
     command:
-    - bash
+    - /bin/bash
     - -c
-    - "set -e\ncd /home/frappe/frappe-bench\nASSETS_PATH=\"/home/frappe/frappe-bench/sites/assets\"\
-      \nBAKED_PATH=\"/home/frappe/frappe-bench/assets\"\necho \"Linking fresh assets\
-      \ to volume...\"\nrm -rf \"$ASSETS_PATH\"\nmkdir -p \"$(dirname \"$ASSETS_PATH\"\
-      )\"\nln -s \"$BAKED_PATH\" \"$ASSETS_PATH\"\nls -1 apps > sites/apps.txt\n[\
-      \ -f sites/common_site_config.json ] || echo '{}' > sites/common_site_config.json\n\
-      bench set-config -g db_host \"$DB_HOST\"\nbench set-config -gp db_port \"$DB_PORT\"\
-      \nbench set-config -g redis_cache \"$REDIS_CACHE\"\nbench set-config -g redis_queue\
-      \ \"$REDIS_QUEUE\"\nbench set-config -g redis_socketio \"$REDIS_SOCKETIO\"\n\
-      bench set-config -gp socketio_port \"$SOCKETIO_PORT\"\nSITE=\"${FRAPPE_SITE_NAME_HEADER:-frontend}\"\
-      \nif [ ! -d \"sites/$SITE\" ]; then\n  wait-for-it -t 120 \"$DB_HOST:$DB_PORT\"\
-      \n  REDIS_HOST=\"${REDIS_CACHE#redis://}\"\n  REDIS_HOST=\"${REDIS_HOST%%/*}\"\
-      \n  wait-for-it -t 120 \"$REDIS_HOST\"\n  bench new-site \"$SITE\" \\\n    --mariadb-user-host-login-scope=%\
-      \ \\\n    --db-root-password=\"$MARIADB_ROOT_PASSWORD\" \\\n    --admin-password=admin\
-      \ \\\n    --install-app erpnext \\\n    --set-default\nfi\nexport BACKEND=127.0.0.1:8000\n\
-      export SOCKETIO=127.0.0.1:9000\nexport UPSTREAM_REAL_IP_ADDRESS=127.0.0.1\n\
-      export UPSTREAM_REAL_IP_HEADER=X-Forwarded-For\nexport UPSTREAM_REAL_IP_RECURSIVE=off\n\
-      export FRAPPE_SITE_NAME_HEADER=\"$SITE\"\nGUNICORN_THREADS=${GUNICORN_THREADS:-4}\n\
-      GUNICORN_WORKERS=${GUNICORN_WORKERS:-2}\nGUNICORN_TIMEOUT=${GUNICORN_TIMEOUT:-120}\n\
-      echo \"Booting Gunicorn with $GUNICORN_WORKERS workers and $GUNICORN_THREADS\
-      \ threads...\"\n/home/frappe/frappe-bench/env/bin/gunicorn \\\n  --chdir=/home/frappe/frappe-bench/sites\
-      \ \\\n  --bind=127.0.0.1:8000 \\\n  --threads=\"$GUNICORN_THREADS\" \\\n  --workers=\"\
-      $GUNICORN_WORKERS\" \\\n  --worker-class=gthread \\\n  --worker-tmp-dir=/dev/shm\
-      \ \\\n  --timeout=\"$GUNICORN_TIMEOUT\" \\\n  --preload \\\n  frappe.app:application\
-      \ &\nnode /home/frappe/frappe-bench/apps/frappe/socketio.js &\nwait-for-it -t\
-      \ 120 127.0.0.1:8000\nexec /usr/local/bin/nginx-entrypoint.sh\n"
+    - |
+      set -euo pipefail
+      umask 0002
+      cd /home/frappe/frappe-bench
+      SITE="$FRAPPE_SITE"
+      MARKER=sites/.stackblaze-app-revisions.json
+
+      # Built assets live in the image, outside the volume (upstream
+      # main-entrypoint.sh links them the same way).
+      rm -rf sites/assets
+      ln -s /home/frappe/frappe-bench/assets sites/assets
+
+      children() { jobs -p; }
+      trap 'kill -TERM $(children) 2>/dev/null; wait; exit 0' TERM INT
+
+      export MYSQL_PWD="$FRAPPE_DB_PASSWORD"
+      db() {
+        mariadb -h "$FRAPPE_DB_HOST" -P "$FRAPPE_DB_PORT" -u "$FRAPPE_DB_USER" \
+          -N -B "$FRAPPE_DB_NAME" -e "$1"
+      }
+
+      if [ "${PROC_TYPE:-web}" = "worker" ]; then
+        # Start once the web pod has installed or migrated the site for this
+        # image.
+        until [ -f "$MARKER" ] && cmp -s app-revisions.json "$MARKER"; do
+          echo "waiting for the web pod to set up the site"
+          sleep 10
+        done
+        bench worker --queue long,default,short &
+        # Start the scheduler only after the setup wizard has set the site's
+        # time zone. Until then Frappe stamps times in its fallback zone
+        # (Asia/Kolkata, frappe/utils/data.py), including the creation time
+        # of every Scheduled Job Type row written by the install. A job's
+        # next run is computed from last_execution or creation
+        # (scheduled_job_type.py), so after the wizard switches to a western
+        # zone those stamps lie hours in the future and every scheduled job,
+        # the email queue included, stalls until then. Pull future stamps
+        # back to now (site time) before the scheduler starts; this also
+        # covers a later time zone change in System Settings.
+        until [ "$(db "SELECT COUNT(*) FROM \`tabInstalled Application\` WHERE app_name = 'erpnext' AND is_setup_complete = 1" 2>/dev/null)" = "1" ] \
+          && [ -n "$(db "SELECT value FROM tabSingles WHERE doctype = 'System Settings' AND field = 'time_zone'" 2>/dev/null)" ]; do
+          sleep 15
+        done
+        (cd sites && /home/frappe/frappe-bench/env/bin/python - <<'PY'
+      import os
+      import frappe
+      from frappe.utils import now_datetime
+      frappe.init(os.environ["FRAPPE_SITE"])
+      frappe.connect()
+      now = now_datetime()
+      fixed = 0
+      for field in ("last_execution", "creation"):
+          fixed += frappe.db.count("Scheduled Job Type", {field: (">", now)})
+          frappe.db.sql(
+              f"UPDATE `tabScheduled Job Type` SET `{field}` = %s WHERE `{field}` > %s",
+              (now, now),
+          )
+      frappe.db.commit()
+      print(f"scheduled job timestamps moved back to site time: {fixed}")
+      PY
+        )
+        echo "setup wizard complete: starting the scheduler"
+        bench schedule &
+        wait -n || true
+        echo "a worker process exited" >&2
+        exit 1
+      fi
+
+      ls -1 apps > sites/apps.txt
+      [ -s sites/common_site_config.json ] || echo '{}' > sites/common_site_config.json
+
+      # Wait for a real login: the operator creates the user after the port
+      # opens.
+      i=0
+      until db 'SELECT 1' >/dev/null 2>&1; do
+        i=$((i + 1))
+        if [ "$i" -ge 120 ]; then echo "MariaDB login failed" >&2; exit 1; fi
+        echo "waiting for MariaDB"
+        sleep 5
+      done
+      i=0
+      until bash -c "exec 3<>/dev/tcp/$REDISHOST/$REDISPORT" 2>/dev/null; do
+        i=$((i + 1))
+        if [ "$i" -ge 120 ]; then echo "Valkey not reachable" >&2; exit 1; fi
+        echo "waiting for Valkey"
+        sleep 5
+      done
+
+      # Common site config, rewritten on every boot: public URL, realtime
+      # port and outgoing mail from the Email add-on.
+      /home/frappe/frappe-bench/env/bin/python - <<'PY'
+      import json, os
+      from email.utils import parseaddr
+      path = "sites/common_site_config.json"
+      conf = json.load(open(path))
+      conf["default_site"] = os.environ["FRAPPE_SITE"]
+      conf["socketio_port"] = 9000
+      conf["host_name"] = os.environ.get("APP_URL", "").rstrip("/")
+      for key in ("mail_server", "mail_port", "mail_login", "mail_password",
+                  "use_tls", "use_ssl", "auto_email_id", "email_sender_name",
+                  "always_use_account_email_id_as_sender"):
+          conf.pop(key, None)
+      host = os.environ.get("SMTP_HOST", "")
+      if host:
+          port = int(os.environ.get("SMTP_PORT") or 587)
+          name, addr = parseaddr(os.environ.get("SMTP_FROM", ""))
+          conf.update(mail_server=host, mail_port=port,
+                      mail_login=os.environ.get("SMTP_USER", ""),
+                      mail_password=os.environ.get("SMTP_PASSWORD", ""),
+                      auto_email_id=addr or os.environ.get("SMTP_USER", ""),
+                      email_sender_name=name or "ERPNext",
+                      # The relay only sends from SMTP_FROM's domain; Frappe
+                      # otherwise sends as the logged-in user's address.
+                      always_use_account_email_id_as_sender=1)
+          conf["use_ssl" if port == 465 else "use_tls"] = 1
+      tmp = path + ".tmp"
+      with open(tmp, "w") as f:
+          json.dump(conf, f, indent=1, sort_keys=True)
+      os.replace(tmp, path)
+      PY
+
+      tables=$(db "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")
+      installed=$(db "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'tabInstalled Application'")
+      if [ "$installed" = "1" ]; then
+        installed=$(db "SELECT COUNT(*) FROM \`tabInstalled Application\` WHERE app_name = 'erpnext'")
+      fi
+
+      if [ "$installed" != "1" ]; then
+        # Only a database that is empty, or that an interrupted first install
+        # of ours left behind, is (re)installed. Anything else is somebody's
+        # data: stop.
+        if [ "$tables" != "0" ] && [ ! -f sites/.stackblaze-installing ]; then
+          echo "The database has tables but no ERPNext install; refusing to overwrite it" >&2
+          exit 1
+        fi
+        echo "First start: creating site $SITE and installing ERPNext (several minutes)"
+        touch sites/.stackblaze-installing
+        db "ALTER DATABASE \`$FRAPPE_DB_NAME\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+        rm -rf "sites/$SITE"
+        bench new-site "$SITE" --no-setup-db --force \
+          --db-name "$FRAPPE_DB_NAME" --db-user "$FRAPPE_DB_USER" \
+          --db-password "$FRAPPE_DB_PASSWORD" \
+          --db-host "$FRAPPE_DB_HOST" --db-port "$FRAPPE_DB_PORT" \
+          --admin-password "$ADMIN_PASSWORD" \
+          --install-app erpnext --set-default
+        # Check the result before serving anything.
+        if [ "$(db "SELECT COUNT(*) FROM \`tabInstalled Application\` WHERE app_name = 'erpnext'")" != "1" ]; then
+          echo "ERPNext install did not complete" >&2
+          exit 1
+        fi
+        bench --site "$SITE" enable-scheduler
+        rm -f sites/.stackblaze-installing
+        cp app-revisions.json "$MARKER"
+      elif ! cmp -s app-revisions.json "$MARKER"; then
+        echo "New image: migrating site $SITE"
+        bench --site "$SITE" migrate
+        cp app-revisions.json "$MARKER"
+      fi
+
+      /home/frappe/frappe-bench/env/bin/gunicorn \
+        --chdir=/home/frappe/frappe-bench/sites \
+        --bind=127.0.0.1:8000 \
+        --threads="$GUNICORN_THREADS" \
+        --workers="$GUNICORN_WORKERS" \
+        --worker-class=gthread \
+        --worker-tmp-dir=/dev/shm \
+        --timeout="$GUNICORN_TIMEOUT" \
+        --preload \
+        frappe.app:application &
+      node /home/frappe/frappe-bench/apps/frappe/socketio.js &
+      wait-for-it -q -t 120 127.0.0.1:8000
+      wait-for-it -q -t 60 127.0.0.1:9000
+      # TLS ends at the platform ingress, which sets X-Forwarded-Proto/-For.
+      BACKEND=127.0.0.1:8000 SOCKETIO=127.0.0.1:9000 \
+        FRAPPE_SITE_NAME_HEADER="$SITE" TRUST_UPSTREAM_FORWARDED_PROTO=on \
+        UPSTREAM_REAL_IP_ADDRESS=0.0.0.0/0 \
+        /usr/local/bin/nginx-entrypoint.sh &
+      wait -n || true
+      echo "a web process exited" >&2
+      exit 1
     run:
       securityContext:
+        # The image's user (frappe, uid 1000, group 0: nginx and bench dirs
+        # are group-writable for gid 0).
+        runAsUser: 1000
+        runAsGroup: 0
         readOnlyRootFilesystem: false
