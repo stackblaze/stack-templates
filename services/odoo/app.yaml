@@ -149,8 +149,12 @@ spec:
       memory: 2Gi
   healthcheck:
     enabled: true
-    # Upstream's health route (auth none, no database needed).
-    path: /web/health
+    # A static file, served before Odoo touches the database. /web/health
+    # goes through the registry, which is locked while apps install or
+    # update: installing Sales from the Apps menu blocks it for 30 s or more
+    # and the platform's liveness probe (3 x 3 s) would restart Odoo in the
+    # middle of the install.
+    path: /web/static/img/favicon.ico
     # The first start creates the database before Odoo listens.
     startupSeconds: 900
     timeoutSeconds: 10
