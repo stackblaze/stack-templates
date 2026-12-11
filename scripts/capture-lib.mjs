@@ -187,6 +187,10 @@ export async function capturePages(page, spec, baseUrl, outDir, slug) {
     else if (!p.waitFor) await sleep(spec.waitAfterNavigationMs ?? 2500);
 
     if (p.steps?.length) await runSteps(page, p.steps);
+    if (p.scrollY) {
+      await page.evaluate((y) => window.scrollTo(0, y), p.scrollY);
+      await sleep(p.scrollWaitMs ?? 2500);
+    }
 
     await page.screenshot({
       path: outPath,
