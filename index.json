@@ -13662,33 +13662,35 @@
   },
   {
    "name": "actual-budget",
-   "description": "Local-first personal finance app with envelope budgeting, bank sync, and end-to-end encryption. Self-hosted YNAB alternative.",
+   "description": "Local-first personal finance app with envelope budgeting, reports, rules and optional bank sync. Your budget syncs across devices through your own server.",
    "source": "https://github.com/actualbudget/actual",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/icon.png",
    "website": "https://actualbudget.org",
-   "installation": "",
-   "architecture": [],
+   "installation": "Open your app URL and sign in with the server password in ACTUAL_SERVER_PASSWORD (under Variables). The template sets it on the first start, before the app is reachable, so nobody else can claim the server. Then choose \"Create test file\" to explore, or \"Start fresh\" to create your own budget; add accounts and transactions by hand or import them from a file (OFX, QIF, CSV, YNAB, nYNAB). Change the password under Settings > Server; the variable is only read while no password exists, so editing it later has no effect. Five wrong passwords block sign-in from that address for 15 minutes. Budgets live in your browser and sync to the server, which stores them on the /data volume; turn on end-to-end encryption under Settings if you want the server to hold only encrypted data. Bank sync is optional and needs your own GoCardless, SimpleFIN, Enable Banking, Pluggy.ai or Akahu account. One password protects the whole server; separate user accounts need an OpenID provider.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "finance",
     "productivity",
     "utilities"
    ],
-   "screenshots": [
-    "https://actualbudget.org/img/og.webp"
-   ],
+   "screenshots": [],
    "links": [
-    "https://actualbudget.org/docs/"
+    "https://actualbudget.org/docs/",
+    "https://actualbudget.org/docs/config/"
    ],
    "addons": [],
-   "stars": 17000,
-   "forks": 0,
-   "watchers": 17000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
-   "language": "JavaScript",
+   "stars": 30818,
+   "forks": 3477,
+   "watchers": 89,
+   "issues": 179,
+   "last_updated": "2026-12-11T20:51:58Z",
+   "last_pushed": "2026-12-11T15:24:39Z",
+   "created_at": "2022-04-29T02:41:34Z",
+   "size": 833632,
+   "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/app.yaml",
    "status": "active",
