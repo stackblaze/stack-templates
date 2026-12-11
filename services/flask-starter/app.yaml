@@ -7,15 +7,15 @@ metadata:
     kubero.dev/template.description: A minimal Python JSON API to build on. Flask served by
       Gunicorn, with a few example endpoints, ready to change and redeploy.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/flask-starter/icon.png
-    kubero.dev/template.installation: 'This deploys the Flask starter image built from
-      github.com/stackblaze/flask-starter: Flask 3.1 on Python 3.15, served by Gunicorn. It
-      answers JSON on GET / (an overview of the endpoints), GET /api/hello?name=you and
-      GET /health. No database or other services are needed. TO CHANGE THE CODE: on GitHub,
-      click "Use this template" on stackblaze/flask-starter to get your own copy. Each push
-      runs its Build image workflow, which publishes ghcr.io/<your-account>/<your-repo>. Make
-      that package public (or give StackBlaze credentials for it), then point this service at
-      your image and tag. The app listens on PORT (8000); WEB_CONCURRENCY sets the number of
-      Gunicorn workers (default 2).'
+    kubero.dev/template.installation: 'This builds github.com/stackblaze/flask-starter from its
+      Dockerfile in your project and runs it: Flask 3.1 on Python 3.15, served by Gunicorn. It
+      answers JSON on GET / (an overview of the endpoints), GET /api/hello?name=you and GET
+      /health. The first deploy includes the build (about 2 minutes). No database or other
+      services are needed. TO CHANGE THE CODE: on GitHub, click "Use this template" on
+      stackblaze/flask-starter to get your own copy, then add it to this project as a new service
+      from your GitHub repository; it builds with the same Dockerfile and redeploys on every push.
+      The app listens on PORT (8000); WEB_CONCURRENCY sets the number of Gunicorn workers (default
+      2).'
     kubero.dev/template.links: '["https://github.com/stackblaze/flask-starter", "https://flask.palletsprojects.com/"]'
     kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/flask-starter/screenshot-canvas.png"]'
     kubero.dev/template.source: https://github.com/stackblaze/flask-starter
@@ -26,7 +26,14 @@ metadata:
     manager: kubero
 spec:
   name: flask-starter
-  deploymentstrategy: docker
+  deploymentstrategy: git
+  buildstrategy: dockerfile
+  # Built on deploy from the public starter repo (no image is published). `branch` is a
+  # commit SHA so a push to the repo never rebuilds anyone's app; bump it to ship changes.
+  gitrepo:
+    clone_url: https://github.com/stackblaze/flask-starter.git
+  branch: b41e8c9f0bf75e1a5bb6549aafc085e2e3d3af57
+  buildContext: .
   addons: []
   envVars: []
   extraVolumes: []
@@ -50,10 +57,9 @@ spec:
     periodSeconds: 10
   image:
     containerPort: '8000'
-    pullPolicy: IfNotPresent
-    # Built by the Build image workflow in github.com/stackblaze/flask-starter.
-    repository: ghcr.io/stackblaze/flask-starter
-    tag: 1.0.0
+    pullPolicy: Always
+    repository: ''
+    tag: ''
     run:
       securityContext:
         runAsUser: 1000
