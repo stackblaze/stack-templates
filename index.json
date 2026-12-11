@@ -5470,11 +5470,11 @@
   },
   {
    "name": "discourse",
-   "description": "Open-source community discussion platform \u00e2\u20ac\u201d modern forum software.",
+   "description": "Open-source community forum: categories, threaded topics, likes, search, trust levels and moderation tools, with email notifications and replies.",
    "source": "https://github.com/discourse/discourse",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/icon.png",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/icon.png",
    "website": "https://www.discourse.org/",
-   "installation": "Set DISCOURSE_HOST to your public hostname before first boot.",
+   "installation": "The first start creates the forum administrator before the site is reachable, so nobody else can claim it. Sign in with the username in ADMIN_USERNAME (forumadmin) and the generated password in ADMIN_PASSWORD (Variables); a short setup wizard (forum name, sign-up rules) follows. ADMIN_EMAIL starts as admin@example.com: set it to your own address in Variables and redeploy, and the start script moves the admin account to it (Discourse otherwise asks staff to confirm an email change from the old address). Mail (sign-up confirmation, password resets, notifications, digests) goes through the platform Email add-on; the sender is the add-on address. The first start runs the database migrations and compiles assets (3 to 6 minutes); later starts take about 2 minutes. Uploads, backups and logs persist on the shared volume at /shared. Background jobs (Sidekiq) run inside the same container. DISCOURSE_SECRET_KEY_BASE is generated once; changing it signs everyone out. Custom domain: set DISCOURSE_HOSTNAME to the bare host name and redeploy. Plugins need a custom image (Discourse builds plugins into the image).",
    "architecture": [],
    "categories": [
     "communication",
@@ -5482,28 +5482,28 @@
     "work"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/discourse/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/screenshot-latest.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/screenshot-categories.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/screenshot-support.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/dashboard.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/screenshot-latest.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/screenshot-topic.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/screenshot-categories.png"
    ],
    "links": [
-    "https://meta.discourse.org/"
+    "https://meta.discourse.org/",
+    "https://github.com/discourse/discourse_docker"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 43000,
-   "forks": 4300,
-   "watchers": 43000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
-   "language": "TypeScript",
+   "stars": 48188,
+   "forks": 9065,
+   "watchers": 872,
+   "issues": 347,
+   "last_updated": "2026-12-11T20:50:49Z",
+   "last_pushed": "2026-12-11T21:08:01Z",
+   "created_at": "2013-01-12T00:25:55Z",
+   "size": 1331100,
+   "language": "Ruby",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/app.yaml",
    "status": "active",
