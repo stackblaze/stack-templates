@@ -201,13 +201,20 @@ spec:
         *"<"*|"") ;;
         *) export MAILER_SENDER="AFFiNE <$MAILER_SENDER>" ;;
       esac
-      # Wait for a real database login, then run upstream's migration job
-      # (server key + prisma + data migrations), as its compose does.
-      i=0
-      until node -e "require('net').connect(+process.env.PGPORT, process.env.PGHOST).on('connect', () => process.exit(0)).on('error', () => process.exit(1))"; do
-        i=$((i + 1)); [ "$i" -lt 90 ] || { echo "Postgres not reachable" >&2; exit 1; }
-        echo "waiting for Postgres"; sleep 2
-      done
+      # Wait for Postgres and Valkey (the server's queues, cache and sessions
+      # log connect errors if Valkey comes up after it), then run upstream's
+      # migration job (server key + prisma + data migrations), as its compose
+      # does; the migration retries cover a database that accepts connections
+      # before its login works.
+      wait_tcp() {
+        i=0
+        until node -e "require('net').connect(+process.argv[2], process.argv[1]).on('connect', () => process.exit(0)).on('error', () => process.exit(1))" "$1" "$2"; do
+          i=$((i + 1)); [ "$i" -lt 90 ] || { echo "$3 not reachable" >&2; exit 1; }
+          echo "waiting for $3"; sleep 2
+        done
+      }
+      wait_tcp "$PGHOST" "$PGPORT" Postgres
+      wait_tcp "$REDIS_SERVER_HOST" "$REDIS_SERVER_PORT" Valkey
       i=0
       until node ./scripts/self-host-predeploy.js; do
         i=$((i + 1)); [ "$i" -lt 10 ] || { echo "migrations failed" >&2; exit 1; }
