@@ -10111,39 +10111,46 @@
   },
   {
    "name": "odoo",
-   "description": "Open-source suite of business apps: CRM, e-commerce, accounting, inventory, project management, HR and more.",
+   "description": "Open-source suite of business apps: CRM, sales, invoicing, inventory, website, project management and more, in one database.",
    "source": "https://github.com/odoo/odoo",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo/icon.png",
    "website": "https://www.odoo.com",
-   "installation": "Odoo requires PostgreSQL ONLY (it does not support MySQL); the postgresql add-on is wired in via HOST/USER/PASSWORD/PORT. On first run the role 'odoo' must be able to CREATE DATABASE so the web installer can provision the Odoo database; the bundled add-on role has this. Rotate the add-on password and the 'admin' master password (set ODOO_RC or use the Database Manager) after install, and lock down /web/database/manager. The /var/lib/odoo volume holds the filestore (attachments, uploads, sessions) and must be persistent. Custom modules go in /mnt/extra-addons. COMPANION SERVICES (deploy as separate apps from the same odoo:18.0 image, sharing the same PostgreSQL add-on and filestore volume): (1) a long-polling/gevent worker for live chat, discuss and websockets, started with command 'odoo gevent' (or 'odoo --workers=N' in multi-worker mode listening on the gevent port 8072); (2) optionally a dedicated cron/scheduler worker (odoo --max-cron-threads=N). In a single-replica deployment the embedded cron and HTTP worker handle scheduling, so the standalone web template alone is functional for evaluation. For production multi-worker mode put a reverse proxy in front (proxy_mode=True) so X-Forwarded-* is honored.",
-   "architecture": [],
+   "installation": "Odoo 20 Community (LGPL-3.0; Enterprise-only apps are not included). The first start creates the database (about 1 to 2 minutes). Sign in at the app URL with login admin and the generated ADMIN_PASSWORD variable, then set your own email and password under My Profile, and install apps (CRM, Sales, Invoicing, Inventory, Website...) from the Apps menu. The database manager and database list are off (ODOO_LIST_DB=False), so nobody can create, drop or restore databases from the web; ODOO_ADMIN_PASSWD is the master password. Attachments, the filestore and web sessions persist on the shared volume at /var/lib/odoo. Mail (invitations, password resets, quotes and invoices sent to customers) goes through the platform Email add-on; Odoo sends as the add-on address on behalf of the user. Incoming mail (aliases, replies into the chatter) needs your own mail server configured in Settings. Odoo runs in threaded mode with scheduled actions and live chat (websocket) in the same process, sized for a small team. The update notification job, which reports usage to Odoo S.A., is switched off on every start (set ODOO_DISABLE_UPDATE_NOTIFICATION=false to keep it). After an image update the start script runs a module update (-u all) once. Custom or third-party modules need your own image based on odoo:20.0 with the modules in /mnt/extra-addons.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "erp",
     "crm",
     "e-commerce"
    ],
    "screenshots": [
-    "https://www.odoo.com/web/image/54404732-3d9bec26/SPI_homepage.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo/screenshot-crm-pipeline.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo/screenshot-sales-orders.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo/screenshot-invoices.png"
    ],
    "links": [
-    "https://www.odoo.com/documentation",
-    "https://github.com/odoo/docker"
+    "https://www.odoo.com/documentation/20.0/administration/on_premise.html",
+    "https://github.com/odoo/docker",
+    "https://hub.docker.com/_/odoo"
    ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 41000,
-   "forks": 4100,
-   "watchers": 41000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 56443,
+   "forks": 34555,
+   "watchers": 1530,
+   "issues": 11693,
+   "last_updated": "2026-12-11T20:27:17Z",
+   "last_pushed": "2026-12-11T20:52:28Z",
+   "created_at": "2014-05-13T15:38:58Z",
+   "size": 18858012,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo/app.yaml",
-   "status": "unsupported",
+   "status": "active",
    "license": "GNU Lesser General Public License v3.0",
    "spdx_id": "LGPL-3.0",
    "dirname": "odoo",
