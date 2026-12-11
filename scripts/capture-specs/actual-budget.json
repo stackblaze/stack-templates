@@ -1,0 +1,116 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/",
+    "steps": [
+      {
+        "waitForSelector": "input[type=password]",
+        "timeout": 60000
+      },
+      {
+        "fill": {
+          "input[type=password]": "${ACTUAL_SERVER_PASSWORD}"
+        }
+      },
+      {
+        "press": {
+          "selector": "input[type=password]",
+          "key": "Enter"
+        }
+      },
+      {
+        "waitForSelector": "text=Household Budget",
+        "timeout": 30000
+      },
+      {
+        "click": "text=Household Budget"
+      },
+      {
+        "waitForSelector": "text=To Budget",
+        "timeout": 60000
+      },
+      {
+        "sleep": 2000
+      }
+    ],
+    "waitAfterMs": 1000
+  },
+  "pages": [
+    {
+      "name": "budget",
+      "path": "/budget",
+      "waitFor": "text=To Budget",
+      "waitMs": 3000,
+      "steps": [
+        {
+          "waitForSelector": "text=Server online",
+          "timeout": 60000
+        },
+        {
+          "optionalClick": "role=button[name=/^Close$/i]"
+        },
+        {
+          "mouseMove": {
+            "x": 1900,
+            "y": 1060
+          }
+        },
+        {
+          "sleep": 800
+        }
+      ]
+    },
+    {
+      "name": "transactions",
+      "path": "/accounts",
+      "waitFor": "text=Green Valley Grocery",
+      "waitMs": 3000,
+      "steps": [
+        {
+          "waitForSelector": "text=Server online",
+          "timeout": 60000
+        },
+        {
+          "optionalClick": "role=button[name=/^Close$/i]"
+        },
+        {
+          "mouseMove": {
+            "x": 1900,
+            "y": 1060
+          }
+        },
+        {
+          "sleep": 800
+        }
+      ]
+    },
+    {
+      "name": "reports",
+      "path": "/reports",
+      "waitFor": "text=Net Worth",
+      "waitMs": 5000,
+      "steps": [
+        {
+          "waitForSelector": "text=Server online",
+          "timeout": 60000
+        },
+        {
+          "optionalClick": "role=button[name=/^Close$/i]"
+        },
+        {
+          "mouseMove": {
+            "x": 1900,
+            "y": 1060
+          }
+        },
+        {
+          "sleep": 800
+        }
+      ]
+    }
+  ]
+}
