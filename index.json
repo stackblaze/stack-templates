@@ -7890,7 +7890,7 @@
    "name": "erpnext",
    "description": "Open-source ERP suite (accounting, inventory, HR, CRM, manufacturing, projects) built on the Frappe framework.",
    "source": "https://github.com/frappe/erpnext",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/erpnext/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/icon.png",
    "website": "https://erpnext.com",
    "installation": "The whole ERPNext stack runs from one image (frappe/erpnext): the web pod serves nginx, the Frappe app server and the realtime (socket.io) server; the worker pod runs the background job workers and the scheduler. MariaDB holds the data, Valkey holds the cache and the job queue, and uploaded files live on the sites volume. On the first start the web pod creates the site and installs ERPNext, which takes a few minutes. FIRST LOGIN: open the app URL and sign in as user Administrator with the password in the ADMIN_PASSWORD variable, then complete the setup wizard (company, currency, fiscal year). Changing ADMIN_PASSWORD later does not change the password; change it in ERPNext. EMAIL: outgoing mail (password resets, invitations, notifications) goes through the Email add-on with no setup, always from the add-on's sender address; to send from your own domain or receive mail, add an Email Account in ERPNext. Image updates run the database migration on the next start of the web pod. Keep the web pod at one replica.",
    "architecture": [],
@@ -7900,9 +7900,9 @@
     "crm"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/erpnext/screenshot-invoices.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/erpnext/screenshot-invoice.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/erpnext/screenshot-profit-and-loss.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/screenshot-invoices.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/screenshot-invoice.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/screenshot-profit-and-loss.png"
    ],
    "links": [
     "https://docs.frappe.io/erpnext",
