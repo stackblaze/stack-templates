@@ -174,7 +174,7 @@ spec:
         export ODOO_FROM_FILTER="$(printf '%s' "$ODOO_EMAIL_FROM" | sed -E 's/.*<([^>]+)>.*/\1/')"
       fi
 
-      sql() { psql -X -v ON_ERROR_STOP=1 -tA -c "$1"; }
+      sql() { LC_ALL=C.UTF-8 psql -X -v ON_ERROR_STOP=1 -tA -c "$1"; }
 
       # Wait for a real login (the operator creates the role after the port
       # opens).
@@ -213,9 +213,9 @@ spec:
       admin.password = os.environ['ADMIN_PASSWORD']
       icp = env['ir.config_parameter'].sudo()
       if os.environ.get('APP_URL'):
-          icp.set_param('web.base.url', os.environ['APP_URL'].rstrip('/'))
-      icp.set_param('stackblaze.release', os.environ['RELEASE'])
-      icp.set_param('stackblaze.bootstrapped', '1')
+          icp.set_str('web.base.url', os.environ['APP_URL'].rstrip('/'))
+      icp.set_str('stackblaze.release', os.environ['RELEASE'])
+      icp.set_str('stackblaze.bootstrapped', '1')
       env.cr.commit()
       PY
         [ "$(param stackblaze.bootstrapped)" = "1" ] || { echo "bootstrap failed" >&2; exit 1; }

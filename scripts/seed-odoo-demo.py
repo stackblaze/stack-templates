@@ -58,7 +58,7 @@ def install(names):
 
 
 uid = login()
-if call('ir.config_parameter', 'get_param', 'stackblaze.demo_seeded'):
+if call('ir.config_parameter', 'get_str', 'stackblaze.demo_seeded'):
     print('already seeded')
     sys.exit(0)
 
@@ -118,6 +118,6 @@ draft = call('account.move', 'search', [['move_type', '=', 'out_invoice'], ['sta
 if draft:
     call('account.move', 'action_post', draft)
 
-call('ir.config_parameter', 'set_param', 'stackblaze.demo_seeded', '1')
+call('ir.config_parameter', 'set_str', 'stackblaze.demo_seeded', '1')
 print(f'seeded: {len(partners)} customers, {len(prod)} products, {len(opps)} opportunities, '
       f'{len(orders)} orders, {len(draft)} invoices')
