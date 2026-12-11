@@ -222,11 +222,19 @@ spec:
       # instance variable of its name. Kubernetes adds service-link variables
       # named after the services in the namespace (an app called discourse
       # gets DISCOURSE_<suffix>_KUBEROAPP_SERVICE_HOST, ...), and one that
-      # starts with a digit crashes Rails on load. Drop them.
+      # starts with a digit crashes Rails on load. Drop them here, and in the
+      # image's rails / rake / discourse helpers, which a console session
+      # (kubectl exec) runs with the pod's original environment.
+      cat > /usr/local/lib/stackblaze-clean-env.sh <<'EOF'
       for v in $(compgen -e); do
         case "$v" in
           DISCOURSE_[0-9]*|DISCOURSE_*_SERVICE_HOST|DISCOURSE_*_SERVICE_PORT*|DISCOURSE_*_PORT_[0-9]*_TCP*|DISCOURSE_*_PORT_[0-9]*_UDP*|DISCOURSE_*KUBEROAPP*) unset "$v" ;;
         esac
+      done
+      EOF
+      . /usr/local/lib/stackblaze-clean-env.sh
+      for f in /usr/local/bin/rails /usr/local/bin/rake /usr/local/bin/discourse; do
+        grep -q stackblaze-clean-env "$f" || sed -i '1a . /usr/local/lib/stackblaze-clean-env.sh' "$f"
       done
 
       # Sender: the bare address of SMTP_FROM, which may carry a display name.
