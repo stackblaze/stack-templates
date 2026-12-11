@@ -69,12 +69,21 @@ uid = login()
 company = call('res.users', 'read', [uid], ['company_id'])[0]['company_id'][0]
 call('res.company', 'write', [company], {'name': 'Larkspur Design Co.', 'email': 'hello@larkspur.example',
                                          'street': '18 Harbor Lane', 'city': 'Portland', 'zip': '97209'})
-call('res.users', 'write', [uid], {'name': 'Jordan Vale', 'email': 'jordan@larkspur.example'})
+# tour_enabled off: no onboarding tour pointers in the screenshots.
+call('res.users', 'write', [uid], {'name': 'Jordan Vale', 'email': 'jordan@larkspur.example', 'tour_enabled': False})
 
 customers = ['Brightwater Hotels', 'Cedar & Pine Cafe', 'Kestrel Analytics', 'Maplestone Dental', 'Orchard Lane Bakery',
              'Pioneer Coworking', 'Quayside Architects', 'Riverbend Clinic', 'Silverleaf Books', 'Tidewater Yoga Studio',
              'Willow Creek Library', 'Harborview Realty']
-partners = {n: call('res.partner', 'create', {'name': n, 'is_company': True,
+
+
+def get_or_create(model, name, vals):
+    # Re-runs after a partial seed reuse what is already there.
+    found = call(model, 'search', [['name', '=', name]], limit=1)
+    return found[0] if found else call(model, 'create', dict(vals, name=name))
+
+
+partners = {n: get_or_create('res.partner', n, {'is_company': True,
                                                'email': 'office@' + n.lower().replace(' & ', '-').replace(' ', '') + '.example',
                                                'city': random.choice(['Portland', 'Seattle', 'Boise', 'Eugene', 'Tacoma'])})
             for n in customers}
@@ -82,11 +91,11 @@ partners = {n: call('res.partner', 'create', {'name': n, 'is_company': True,
 products = [('Oak Meeting Table', 1850), ('Ergonomic Task Chair', 420), ('Acoustic Wall Panel', 135),
             ('Pendant Lamp, Brass', 240), ('Standing Desk', 780), ('Lounge Sofa, 3 Seat', 2350),
             ('Interior Design Consultation (hour)', 95), ('Installation Service (day)', 640)]
-prod = {n: call('product.product', 'create', {'name': n, 'list_price': p, 'sale_ok': True,
+prod = {n: get_or_create('product.product', n, {'list_price': p, 'sale_ok': True,
                                                'type': 'service' if '(' in n else 'consu'})
         for n, p in products}
 
-stages = call('crm.stage', 'search_read', [], fields=['name'], order='sequence')
+stages = call('crm.stage', 'search_read', [], fields=['name', 'is_won'], order='sequence')
 opps = [('Lobby refresh', 'Brightwater Hotels', 18500), ('Cafe seating, 40 seats', 'Cedar & Pine Cafe', 9600),
         ('Analyst floor, 24 desks', 'Kestrel Analytics', 26400), ('Waiting room redesign', 'Maplestone Dental', 7200),
         ('Bakery counter and lighting', 'Orchard Lane Bakery', 5400), ('Phone booths and panels', 'Pioneer Coworking', 12800),
@@ -95,10 +104,15 @@ opps = [('Lobby refresh', 'Brightwater Hotels', 18500), ('Cafe seating, 40 seats
         ('Children\'s corner', 'Willow Creek Library', 6100), ('Show office', 'Harborview Realty', 11700),
         ('Second floor fit-out', 'Kestrel Analytics', 31000), ('Terrace furniture', 'Brightwater Hotels', 14200)]
 for i, (name, cust, rev) in enumerate(opps):
+    stage = stages[i % len(stages)]
+    if call('crm.lead', 'search', [['name', '=', name], ['partner_id', '=', partners[cust]]], limit=1):
+        continue
+    # A lead in a Won stage keeps probability 100 (Odoo 20 refuses otherwise).
     call('crm.lead', 'create', {'name': name, 'type': 'opportunity', 'partner_id': partners[cust],
-                                'expected_revenue': rev, 'probability': random.choice([20, 40, 60, 80]),
+                                'expected_revenue': rev,
+                                'probability': 100 if stage['is_won'] else random.choice([20, 40, 60, 80]),
                                 'priority': random.choice(['0', '1', '2', '3']),
-                                'stage_id': stages[i % len(stages)]['id']})
+                                'stage_id': stage['id']})
 
 orders = []
 for cust in customers[:10]:
