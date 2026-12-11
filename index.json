@@ -5371,7 +5371,7 @@
    "name": "plausible",
    "description": "Simple, cookie-free, privacy-friendly website analytics. A lightweight, open source alternative to Google Analytics.",
    "source": "https://github.com/plausible/analytics",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/icon.png",
    "website": "https://plausible.io/",
    "installation": "Sign in with the email in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables). The account is created on the first start, before the app serves any request, so the sign-up page is never open to strangers; after that, registration is invite only (DISABLE_REGISTRATION=invite_only): invite teammates from a site's Settings > People. Change the email and password under Account settings (ADMIN_* are only used while no account exists). Add a site, then paste its tracking snippet into your site's <head>; events can also be sent to /api/event. Mail (invites, password resets, weekly reports) goes through the Email add-on. Visitor countries come from the bundled DB-IP country database; set MAXMIND_LICENSE_KEY for city-level data. Do not change SECRET_KEY_BASE or TOTP_VAULT_KEY after first use: they sign sessions and encrypt two-factor secrets. Plausible Community Edition is AGPL-3.0; a few Plausible Cloud features (funnels, revenue goals, SSO) are not part of it.",
    "architecture": [],
@@ -5380,9 +5380,9 @@
     "utilities"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/screenshot-dashboard.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/screenshot-breakdowns.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/screenshot-goals.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-breakdowns.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-goals.png"
    ],
    "links": [
     "https://plausible.io/docs",
@@ -11943,7 +11943,7 @@
    "name": "temporal",
    "description": "Durable execution platform that runs reliable, fault-tolerant workflows and activities as code, with the Temporal Web UI to inspect and manage them.",
    "source": "https://github.com/temporalio/temporal",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/icon.png",
    "website": "https://temporal.io",
    "installation": "Open the app URL and sign in to the Temporal Web UI with the user in UI_BASIC_AUTH_USER (admin) and the password generated in UI_BASIC_AUTH_PASSWORD (both under Variables). The first start creates the database schema and the `default` namespace (72h retention) and takes 1-2 minutes. CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233, which is private to your project: deploy your workers as apps in the same project and set their Temporal address to `<this app name>-kuberoapp:7233` (namespace `default`). The gRPC port is not published on the internet, so workers running outside StackBlaze (your laptop, another cloud) cannot connect: the public URL serves only the Web UI, over HTTPS. The server has no authentication of its own, so anything that can reach 7233 can run and change workflows; only apps in this project can. Single node: the server (all roles), the Web UI and the login proxy run in one container on the Postgres add-on (default store and visibility, SQL visibility, no Elasticsearch). For SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL, ...); the basic-auth login stays in front.",
    "architecture": [],
@@ -11952,9 +11952,9 @@
     "automation"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal/screenshot-workflows.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal/screenshot-workflow.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal/screenshot-workflow-failed.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflows.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow-failed.png"
    ],
    "links": [
     "https://docs.temporal.io/",
@@ -13668,7 +13668,7 @@
    "name": "actual-budget",
    "description": "Local-first personal finance app with envelope budgeting, reports, rules and optional bank sync. Your budget syncs across devices through your own server.",
    "source": "https://github.com/actualbudget/actual",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/icon.png",
    "website": "https://actualbudget.org",
    "installation": "Open your app URL and sign in with the server password in ACTUAL_SERVER_PASSWORD (under Variables). The template sets it on the first start, before the app is reachable, so nobody else can claim the server. Then create a budget file, or import an existing budget (Actual or YNAB) or transactions from a file (OFX, QIF, CSV). Change the password from the server menu at the top right (Server online > Change password); the variable is only read while no password exists, so editing it later has no effect. Five wrong passwords block sign-in from that address for 15 minutes. Budgets live in your browser and sync to the server, which stores them on the /data volume; turn on end-to-end encryption under Settings if you want the server to hold only encrypted data. Bank sync is optional and needs your own GoCardless, SimpleFIN, Enable Banking, Pluggy.ai or Akahu account. One password protects the whole server; separate user accounts need an OpenID provider.",
    "architecture": [
@@ -13681,9 +13681,9 @@
     "utilities"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/screenshot-budget.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/screenshot-transactions.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/screenshot-reports.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/screenshot-budget.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/screenshot-transactions.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/screenshot-reports.png"
    ],
    "links": [
     "https://actualbudget.org/docs/",
@@ -14324,7 +14324,7 @@
   "name": "Meilisearch",
   "description": "Fast, typo-tolerant search API for your sites and apps. Send it JSON documents, then get relevant results with filters, facets, sorting and highlighting in milliseconds.",
   "source": "https://github.com/meilisearch/meilisearch",
-  "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/meilisearch/icon.png",
+  "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2848ca41/services/meilisearch/icon.png",
   "website": "https://www.meilisearch.com",
   "installation": "Meilisearch runs in production mode with a generated master key in MEILI_MASTER_KEY (under Variables): every route except GET /health needs a key. Call GET /keys with the master key as a Bearer token to get the Default Search API Key (safe for front ends) and the Default Admin API Key (for your backend), then create indexes and add documents through the API or an official SDK. Production mode has no built-in search preview page. Data lives on the volume at /meili_data. Community edition (MIT); Enterprise features such as sharding and S3 snapshots are not included.",
   "architecture": [],
@@ -14333,7 +14333,7 @@
    "data"
   ],
   "screenshots": [
-   "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/meilisearch/screenshot-canvas.png"
+   "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2848ca41/services/meilisearch/screenshot-canvas.png"
   ],
   "links": [
    "https://www.meilisearch.com/docs"
