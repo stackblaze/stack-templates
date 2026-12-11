@@ -15,11 +15,11 @@ metadata:
       CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233,
       which is private to your project: deploy your workers as apps in the same
       project and set their Temporal address to `<this app name>-kuberoapp:7233`
-      (namespace `default`). From your own machine, `stackblaze proxy 7233` forwards
-      localhost:7233 to the server for development. The gRPC port is not published
-      on the internet (the public URL serves only the Web UI, over HTTPS), and the
-      server has no authentication of its own, so anything that can reach 7233 can
-      run and change workflows: keep it inside the project. Single node: the server
+      (namespace `default`). The gRPC port is not published on the internet, so workers
+      running outside StackBlaze (your laptop, another cloud) cannot connect: the public
+      URL serves only the Web UI, over HTTPS. The server has no authentication of its
+      own, so anything that can reach 7233 can run and change workflows; only apps in
+      this project can. Single node: the server
       (all roles), the Web UI and the login proxy run in one container on the Postgres
       add-on (default store and visibility, SQL visibility, no Elasticsearch). For
       SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL,
