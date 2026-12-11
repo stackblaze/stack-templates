@@ -6,7 +6,7 @@ metadata:
     kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
     kubero.dev/template.description: "Docs, whiteboards and databases in one workspace, with real-time collaboration.\nA self-hosted alternative to Notion and Miro."
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/icon.png
-    kubero.dev/template.installation: 'Sign in at the app URL with admin@example.com and the password in AFFINE_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so the setup page is never public). Change the admin email and password in your account settings, and manage the server at /admin. Public sign-up starts off: invite people to a workspace, or turn sign-up on in Admin → Settings → Server. Self-hosted AFFiNE Community Edition is free with built-in limits per workspace (10 members, 100 MB per file, 100 GB of storage, 30 days of history); a paid AFFiNE self-host Team licence raises them. AI features need your own model provider key, set in Admin → Settings. Invites, magic sign-in links and password resets are sent through the Email add-on. Files and images are stored on the shared volume at /root/.affine (with the server key); full-text search across a workspace runs in the browser (the server indexer is off).'
+    kubero.dev/template.installation: 'Sign in at the app URL with admin@example.com and the password in AFFINE_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so the setup page is never public). Change the admin email and password in your account settings, and manage the server at /admin. Public sign-up starts off: invite people to a workspace, or turn sign-up on in Admin → Settings. The new-account invite limits AFFiNE uses against spam on its public cloud are relaxed for this private server, so you can invite your team right away. Self-hosted AFFiNE Community Edition is free with built-in limits per workspace (10 members, 100 MB per file, 100 GB of storage, 30 days of history); a paid AFFiNE self-host Team licence raises them. AI features need your own model provider key, set in Admin → Settings. Invites, magic sign-in links and password resets are sent through the Email add-on. Files and images are stored on the shared volume at /root/.affine (with the server key); full-text search across a workspace runs in the browser (the server indexer is off).'
     kubero.dev/template.links: '["https://docs.affine.pro/self-host-affine", "https://docs.affine.pro/self-host-affine/install/docker-compose-recommend"]'
     kubero.dev/template.screenshots: '["https://affine.pro/og.jpeg"]'
     kubero.dev/template.source: https://github.com/toeverything/AFFiNE
@@ -215,8 +215,8 @@ spec:
       done
       # First start: create the admin account while the server listens on
       # loopback only, so the public setup page (/admin/setup) is never open
-      # (the pod is not Ready and nothing outside can reach it). Sign-up is
-      # turned off once, through the admin settings, which can turn it on.
+      # (the pod is not Ready and nothing outside can reach it). Settings below
+      # are written once to the admin settings, where they can be changed.
       MARK=/root/.affine/config/.stackblaze-admin
       if [ ! -f "$MARK" ]; then
         echo "first start: creating the admin account"
@@ -229,7 +229,7 @@ spec:
         const r = await fetch(base + '/graphql', {
           method: 'POST',
           headers: { 'content-type': 'application/json', ...headers },
-          body: JSON.stringify({ query, variables }),
+          body: JSON.stringify({ query, variables, operationName: /^\w+ (\w+)/.exec(query)[1] }),
         });
         const j = await r.json();
         if (j.errors) throw new Error(JSON.stringify(j.errors));
@@ -241,7 +241,7 @@ spec:
         if (!up) await sleep(1000);
       }
       if (!up) throw new Error('server did not start');
-      const { serverConfig } = await gql('{ serverConfig { initialized } }');
+      const { serverConfig } = await gql('query init { serverConfig { initialized } }');
       if (serverConfig.initialized) {
         console.log('admin account already exists');
         process.exit(0);
@@ -258,12 +258,20 @@ spec:
       if (!res.ok) throw new Error('create admin: ' + res.status + ' ' + (await res.text()));
       const cookies = res.headers.getSetCookie().map((c) => c.split(';')[0]);
       const csrf = (cookies.find((c) => c.startsWith('affine_csrf_token=')) || '').split('=')[1] || '';
+      // Private server: sign-up off. AFFiNE Cloud's anti-spam limits for new
+      // accounts would block every invite and share link for 24 h after the
+      // deploy (newAccountShareActionDelay) and then cap invites per day, so
+      // they are relaxed here (all three can be changed in Admin settings).
       await gql(
-        'mutation($u: [UpdateAppConfigInput!]!) { updateAppConfig(updates: $u) }',
-        { u: [{ module: 'auth', key: 'allowSignup', value: false }] },
+        'mutation cfg($u: [UpdateAppConfigInput!]!) { updateAppConfig(updates: $u) }',
+        { u: [
+          { module: 'auth', key: 'allowSignup', value: false },
+          { module: 'auth', key: 'newAccountShareActionDelay', value: 0 },
+          { module: 'auth', key: 'inviteQuotaShadowMode', value: true },
+        ] },
         { cookie: cookies.join('; '), 'x-affine-csrf-token': csrf },
       );
-      console.log('admin account created; public sign-up turned off');
+      console.log('admin account created; sign-up off, invite limits relaxed');
       JS
         ok=0
         node /tmp/sb-admin.mjs && ok=1
