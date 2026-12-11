@@ -5369,40 +5369,42 @@
   },
   {
    "name": "plausible",
-   "description": "Privacy-friendly alternative to Google Analytics \u00e2\u20ac\u201d lightweight and open source.",
+   "description": "Simple, cookie-free, privacy-friendly website analytics. A lightweight, open source alternative to Google Analytics.",
    "source": "https://github.com/plausible/analytics",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b034abb844fe2bb6ce82bbf34bb651285f059a6/services/plausible/icon.png",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/icon.png",
    "website": "https://plausible.io/",
-   "installation": "Requires ClickHouse and PostgreSQL addons. Rotate SECRET_KEY_BASE and TOTP_VAULT_KEY.",
+   "installation": "Sign in with the email in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables). The account is created on the first start, before the app serves any request, so the sign-up page is never open to strangers; after that, registration is invite only (DISABLE_REGISTRATION=invite_only): invite teammates from a site's Settings > People. Change the email and password under Account settings (ADMIN_* are only used while no account exists). Add a site, then paste its tracking snippet into your site's <head>; events can also be sent to /api/event. Mail (invites, password resets, weekly reports) goes through the Email add-on. Visitor countries come from the bundled DB-IP country database; set MAXMIND_LICENSE_KEY for city-level data. Do not change SECRET_KEY_BASE or TOTP_VAULT_KEY after first use: they sign sessions and encrypt two-factor secrets. Plausible Community Edition is AGPL-3.0; a few Plausible Cloud features (funnels, revenue goals, SSO) are not part of it.",
    "architecture": [],
    "categories": [
     "data",
-    "utilities",
-    "work"
+    "utilities"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/plausible/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b034abb844fe2bb6ce82bbf34bb651285f059a6/services/plausible/dashboard.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/screenshot-dashboard.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/screenshot-breakdowns.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/screenshot-goals.png"
    ],
    "links": [
-    "https://plausible.io/docs/"
+    "https://plausible.io/docs",
+    "https://github.com/plausible/community-edition"
    ],
    "addons": [
     "Cluster",
-    "ClickHouseInstallation"
+    "ClickHouseInstallation",
+    "Smtp"
    ],
-   "stars": 25000,
-   "forks": 2500,
-   "watchers": 25000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
-   "language": "TypeScript",
+   "stars": 30081,
+   "forks": 1970,
+   "watchers": 165,
+   "issues": 49,
+   "last_updated": "2026-12-11T20:32:31Z",
+   "last_pushed": "2026-12-11T13:25:54Z",
+   "created_at": "2018-12-04T22:33:36Z",
+   "size": 751264,
+   "language": "Elixir",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/app.yaml",
-   "status": "unsupported",
+   "status": "active",
    "license": "GNU Affero General Public License v3.0",
    "spdx_id": "AGPL-3.0",
    "dirname": "plausible",
