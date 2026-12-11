@@ -2478,37 +2478,43 @@
   },
   {
    "name": "ntfy",
-   "description": "ntfy (pronounced \"notify\") is a simple HTTP-based pub-sub notification service. With ntfy, you can send notifications to your phone or desktop via scripts from any computer, without having to sign up or pay any fees",
+   "description": "Send push notifications to your phone or desktop with a simple HTTP PUT or POST. Your own private ntfy server: topics, web app, Android and iOS apps, attachments and access control.",
    "source": "https://github.com/binwiederhier/ntfy",
-   "icon": "https://ntfy.sh/_next/static/media/logo.077f6a13.svg",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/icon.png",
    "website": "https://ntfy.sh/",
-   "installation": "",
+   "installation": "The server is private: anonymous visitors can neither publish nor subscribe (auth-default-access deny-all, sign-up off). Sign in to the web app at your app URL as user \"admin\" with the password in NTFY_ADMIN_PASSWORD (under Variables). Scripts publish with the access token in NTFY_ADMIN_TOKEN, for example: curl -H \"Authorization: Bearer $NTFY_ADMIN_TOKEN\" -d \"Backup done\" https://<your app URL>/backups. In the Android or iOS app, add your server URL and the same user (or use the token). Add more users or topic rules with the NTFY_AUTH_USERS (\"name:bcrypt-hash:user\", hash from \"ntfy user hash\"), NTFY_AUTH_ACCESS (\"name:topic:rw\", or \"everyone:topic:ro\" for a public read-only topic) and NTFY_AUTH_TOKENS variables; the admin entries are added to them at start. Messages are kept 12 hours (NTFY_CACHE_DURATION) in PostgreSQL; attachments up to 15 MB are kept 3 hours on the volume. Instant delivery to the iOS app needs NTFY_UPSTREAM_BASE_URL=https://ntfy.sh (it forwards only a poll request with the message ID, upstream's documented setup); email notifications need an SMTP server (NTFY_SMTP_SENDER_* variables).",
    "architecture": [],
    "categories": [
-    "accessories",
-    "communication"
+    "communication",
+    "development",
+    "monitoring"
    ],
    "screenshots": [
-    "https://ntfy.sh/static/img/screenshot-web-detail.png",
-    "https://ntfy.sh/static/img/screenshot-curl.png",
-    "https://ntfy.sh/static/img/screenshot-phone-notification.jpg",
-    "https://ntfy.sh/static/img/screenshot-phone-detail.jpg"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/screenshot-topic.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/screenshot-deploys.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/screenshot-all.png"
    ],
-   "links": [],
-   "addons": [],
-   "stars": 30138,
-   "forks": 1263,
-   "watchers": 30138,
-   "issues": 376,
-   "last_updated": "2026-05-11T11:53:27Z",
-   "last_pushed": "2026-05-09T17:43:58Z",
+   "links": [
+    "https://docs.ntfy.sh/",
+    "https://docs.ntfy.sh/config/#access-control",
+    "https://docs.ntfy.sh/publish/"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 36038,
+   "forks": 1805,
+   "watchers": 36038,
+   "issues": 414,
+   "last_updated": "2026-12-11T20:52:42Z",
+   "last_pushed": "2026-12-08T21:42:07Z",
    "created_at": "2021-10-23T19:25:32Z",
-   "size": 42078,
+   "size": 44820,
    "language": "Go",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/app.yaml",
    "status": "active",
-   "license": "Apache License 2.0",
+   "license": "Apache License 2.0 / GPL-2.0 (dual)",
    "spdx_id": "Apache-2.0",
    "dirname": "ntfy",
    "deploymentTypes": [
