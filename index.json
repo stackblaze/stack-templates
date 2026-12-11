@@ -14191,6 +14191,49 @@
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/flask-starter/app.yaml"
     }
    ]
+  },
+  {
+   "name": "Meilisearch",
+   "description": "Fast, typo-tolerant search API for your sites and apps. Send it JSON documents, then get relevant results with filters, facets, sorting and highlighting in milliseconds.",
+   "source": "https://github.com/meilisearch/meilisearch",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2848ca41/services/meilisearch/icon.png",
+   "website": "https://www.meilisearch.com",
+   "installation": "Meilisearch runs in production mode with a generated master key in MEILI_MASTER_KEY (under Variables). Every route except GET /health needs a key, so the instance is closed from the first start. Do not put the master key in a browser or app: send it as \"Authorization: Bearer <key>\" to GET /keys, which lists the \"Default Search API Key\" (safe for front ends: search only) and the \"Default Admin API Key\" (for your backend: add documents, change settings). Create indexes and add documents through the API or any official SDK, using your app URL as the host. Production mode has no built-in web search preview; that page only exists in development mode. Data (indexes, tasks, keys, dumps and snapshots) lives on the volume at /meili_data. This is the MIT-licensed community edition; sharding, replication and S3 snapshots are Enterprise Edition features that are not included. Telemetry is off (MEILI_NO_ANALYTICS). To upgrade to a newer Meilisearch release, create a dump first (POST /dumps), or set MEILI_UPGRADE_DB=true for the in-place upgrade. Meilisearch runs as a single replica.",
+   "architecture": [],
+   "categories": [
+    "development",
+    "data"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2848ca41/services/meilisearch/screenshot-canvas.png"
+   ],
+   "links": [
+    "https://www.meilisearch.com/docs"
+   ],
+   "addons": [],
+   "stars": 60192,
+   "forks": 2821,
+   "watchers": 60192,
+   "issues": 309,
+   "last_updated": "2026-12-11T21:00:49Z",
+   "last_pushed": "2026-12-10T15:57:15Z",
+   "created_at": "2018-04-23T11:45:28Z",
+   "size": 92986,
+   "language": "Rust",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/meilisearch/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "meilisearch",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/meilisearch/app.yaml"
+    }
+   ]
   }
  ],
  "categories": {
