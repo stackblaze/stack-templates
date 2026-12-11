@@ -1503,28 +1503,40 @@
   },
   {
    "name": "rsshub",
-   "description": "RSSHub is an open source, easy to use, and extensible RSS feed generator. It is capable of generating RSS feeds from pretty much everything.",
+   "description": "Turn websites, social accounts and forums into RSS feeds you can follow in any reader.\nThousands of ready-made routes, with a cache and a headless browser built in.",
    "source": "https://github.com/DIYgod/RSSHub",
-   "icon": "https://raw.githubusercontent.com/DIYgod/RSSHub/master/lib/assets/logo.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/icon.png",
    "website": "https://docs.rsshub.app/",
-   "installation": "",
-   "architecture": [],
+   "installation": "Your instance is private: every feed needs the access key generated in ACCESS_KEY (under Variables). Add it to a route as ?key=<ACCESS_KEY>, for example https://<your app>/hackernews/best?key=<ACCESS_KEY>, or share a single feed without the key as ?code=<md5 of the route path followed by the key>, for example md5(\"/hackernews/best\" + key). Only the home page and robots.txt are public. Remove ACCESS_KEY to run a public instance (anyone can then use your app to fetch pages). Feeds are cached in Valkey (5 minutes per feed by default, CACHE_EXPIRE). Routes that need a browser use the bundled Chromium. Some routes need API keys or cookies for the site they read (for example GITHUB_ACCESS_TOKEN, TWITTER_AUTH_TOKEN): add them as variables, see https://docs.rsshub.app/deploy/config#route-specific-configurations. Route list: https://docs.rsshub.app/routes.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
-    "utilities"
+    "utilities",
+    "media"
    ],
    "screenshots": [
-    "https://github.com/user-attachments/assets/68c66528-8c79-4a8a-8e43-ade7d936ab80"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/screenshot-home.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/screenshot-feed.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/screenshot-access-denied.png"
    ],
-   "links": [],
-   "addons": [],
-   "stars": 43963,
-   "forks": 9764,
-   "watchers": 43963,
-   "issues": 362,
-   "last_updated": "2026-05-11T12:41:25Z",
-   "last_pushed": "2026-05-11T11:02:30Z",
+   "links": [
+    "https://docs.rsshub.app/deploy/",
+    "https://docs.rsshub.app/deploy/config",
+    "https://docs.rsshub.app/routes/popular"
+   ],
+   "addons": [
+    "Valkey"
+   ],
+   "stars": 47646,
+   "forks": 10340,
+   "watchers": 47646,
+   "issues": 17,
+   "last_updated": "2026-12-11T19:50:05Z",
+   "last_pushed": "2026-12-11T18:34:48Z",
    "created_at": "2018-04-02T14:43:21Z",
-   "size": 1054309,
+   "size": 1412556,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/rsshub/app.yaml",
@@ -2478,37 +2490,43 @@
   },
   {
    "name": "ntfy",
-   "description": "ntfy (pronounced \"notify\") is a simple HTTP-based pub-sub notification service. With ntfy, you can send notifications to your phone or desktop via scripts from any computer, without having to sign up or pay any fees",
+   "description": "Send push notifications to your phone or desktop with a simple HTTP PUT or POST. Your own private ntfy server: topics, web app, Android and iOS apps, attachments and access control.",
    "source": "https://github.com/binwiederhier/ntfy",
-   "icon": "https://ntfy.sh/_next/static/media/logo.077f6a13.svg",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/icon.png",
    "website": "https://ntfy.sh/",
-   "installation": "",
+   "installation": "The server is private: anonymous visitors can neither publish nor subscribe (auth-default-access deny-all, sign-up off). Sign in to the web app at your app URL as user \"admin\" with the password in NTFY_ADMIN_PASSWORD (under Variables). Scripts publish with the access token in NTFY_ADMIN_TOKEN, for example: curl -H \"Authorization: Bearer $NTFY_ADMIN_TOKEN\" -d \"Backup done\" https://<your app URL>/backups. In the Android or iOS app, add your server URL and the same user (or use the token). Add more users or topic rules with the NTFY_AUTH_USERS (\"name:bcrypt-hash:user\", hash from \"ntfy user hash\"), NTFY_AUTH_ACCESS (\"name:topic:rw\", or \"everyone:topic:ro\" for a public read-only topic) and NTFY_AUTH_TOKENS variables; the admin entries are added to them at start. Messages are kept 12 hours (NTFY_CACHE_DURATION) in PostgreSQL; attachments up to 15 MB are kept 3 hours on the volume. Instant delivery to the iOS app needs NTFY_UPSTREAM_BASE_URL=https://ntfy.sh (it forwards only a poll request with the message ID, upstream's documented setup); email notifications need an SMTP server (NTFY_SMTP_SENDER_* variables).",
    "architecture": [],
    "categories": [
-    "accessories",
-    "communication"
+    "communication",
+    "development",
+    "monitoring"
    ],
    "screenshots": [
-    "https://ntfy.sh/static/img/screenshot-web-detail.png",
-    "https://ntfy.sh/static/img/screenshot-curl.png",
-    "https://ntfy.sh/static/img/screenshot-phone-notification.jpg",
-    "https://ntfy.sh/static/img/screenshot-phone-detail.jpg"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/screenshot-topic.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/screenshot-deploys.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/screenshot-all.png"
    ],
-   "links": [],
-   "addons": [],
-   "stars": 30138,
-   "forks": 1263,
-   "watchers": 30138,
-   "issues": 376,
-   "last_updated": "2026-05-11T11:53:27Z",
-   "last_pushed": "2026-05-09T17:43:58Z",
+   "links": [
+    "https://docs.ntfy.sh/",
+    "https://docs.ntfy.sh/config/#access-control",
+    "https://docs.ntfy.sh/publish/"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 36038,
+   "forks": 1805,
+   "watchers": 36038,
+   "issues": 414,
+   "last_updated": "2026-12-11T20:52:42Z",
+   "last_pushed": "2026-12-08T21:42:07Z",
    "created_at": "2021-10-23T19:25:32Z",
-   "size": 42078,
+   "size": 44820,
    "language": "Go",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/app.yaml",
    "status": "active",
-   "license": "Apache License 2.0",
+   "license": "Apache License 2.0 / GPL-2.0 (dual)",
    "spdx_id": "Apache-2.0",
    "dirname": "ntfy",
    "deploymentTypes": [
@@ -5369,40 +5387,42 @@
   },
   {
    "name": "plausible",
-   "description": "Privacy-friendly alternative to Google Analytics \u00e2\u20ac\u201d lightweight and open source.",
+   "description": "Simple, cookie-free, privacy-friendly website analytics. A lightweight, open source alternative to Google Analytics.",
    "source": "https://github.com/plausible/analytics",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b034abb844fe2bb6ce82bbf34bb651285f059a6/services/plausible/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/icon.png",
    "website": "https://plausible.io/",
-   "installation": "Requires ClickHouse and PostgreSQL addons. Rotate SECRET_KEY_BASE and TOTP_VAULT_KEY.",
+   "installation": "Sign in with the email in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables). The account is created on the first start, before the app serves any request, so the sign-up page is never open to strangers; after that, registration is invite only (DISABLE_REGISTRATION=invite_only): invite teammates from a site's Settings > People. Change the email and password under Account settings (ADMIN_* are only used while no account exists). Add a site, then paste its tracking snippet into your site's <head>; events can also be sent to /api/event. Mail (invites, password resets, weekly reports) goes through the Email add-on. Visitor countries come from the bundled DB-IP country database; set MAXMIND_LICENSE_KEY for city-level data. Do not change SECRET_KEY_BASE or TOTP_VAULT_KEY after first use: they sign sessions and encrypt two-factor secrets. Plausible Community Edition is AGPL-3.0; a few Plausible Cloud features (funnels, revenue goals, SSO) are not part of it.",
    "architecture": [],
    "categories": [
     "data",
-    "utilities",
-    "work"
+    "utilities"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/plausible/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b034abb844fe2bb6ce82bbf34bb651285f059a6/services/plausible/dashboard.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-breakdowns.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-goals.png"
    ],
    "links": [
-    "https://plausible.io/docs/"
+    "https://plausible.io/docs",
+    "https://github.com/plausible/community-edition"
    ],
    "addons": [
     "Cluster",
-    "ClickHouseInstallation"
+    "ClickHouseInstallation",
+    "Smtp"
    ],
-   "stars": 25000,
-   "forks": 2500,
-   "watchers": 25000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
-   "language": "TypeScript",
+   "stars": 30081,
+   "forks": 1970,
+   "watchers": 165,
+   "issues": 49,
+   "last_updated": "2026-12-11T20:32:31Z",
+   "last_pushed": "2026-12-11T13:25:54Z",
+   "created_at": "2018-12-04T22:33:36Z",
+   "size": 751264,
+   "language": "Elixir",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/app.yaml",
-   "status": "unsupported",
+   "status": "active",
    "license": "GNU Affero General Public License v3.0",
    "spdx_id": "AGPL-3.0",
    "dirname": "plausible",
@@ -5470,11 +5490,11 @@
   },
   {
    "name": "discourse",
-   "description": "Open-source community discussion platform \u00e2\u20ac\u201d modern forum software.",
+   "description": "Open-source community forum: categories, threaded topics, likes, search, trust levels and moderation tools, with email notifications and replies.",
    "source": "https://github.com/discourse/discourse",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/icon.png",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/icon.png",
    "website": "https://www.discourse.org/",
-   "installation": "Set DISCOURSE_HOST to your public hostname before first boot.",
+   "installation": "The first start creates the forum administrator before the site is reachable, so nobody else can claim it. Sign in with the username in ADMIN_USERNAME (forumadmin) and the generated password in ADMIN_PASSWORD (Variables); a short setup wizard (forum name, sign-up rules) follows. ADMIN_EMAIL starts as admin@example.com: set it to your own address in Variables and redeploy, and the start script moves the admin account to it (Discourse otherwise asks staff to confirm an email change from the old address). Mail (sign-up confirmation, password resets, notifications, digests) goes through the platform Email add-on; the sender is the add-on address. The first start runs the database migrations and compiles assets (3 to 6 minutes); later starts take about 2 minutes. Uploads, backups and logs persist on the shared volume at /shared. Background jobs (Sidekiq) run inside the same container. DISCOURSE_SECRET_KEY_BASE is generated once; changing it signs everyone out. Custom domain: set DISCOURSE_HOSTNAME to the bare host name and redeploy. Plugins need a custom image (Discourse builds plugins into the image).",
    "architecture": [],
    "categories": [
     "communication",
@@ -5482,28 +5502,28 @@
     "work"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/discourse/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/screenshot-latest.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/screenshot-categories.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/screenshot-support.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/dashboard.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/screenshot-latest.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/screenshot-topic.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/screenshot-categories.png"
    ],
    "links": [
-    "https://meta.discourse.org/"
+    "https://meta.discourse.org/",
+    "https://github.com/discourse/discourse_docker"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 43000,
-   "forks": 4300,
-   "watchers": 43000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
-   "language": "TypeScript",
+   "stars": 48188,
+   "forks": 9065,
+   "watchers": 872,
+   "issues": 347,
+   "last_updated": "2026-12-11T20:50:49Z",
+   "last_pushed": "2026-12-11T21:08:01Z",
+   "created_at": "2013-01-12T00:25:55Z",
+   "size": 1331100,
+   "language": "Ruby",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/app.yaml",
    "status": "active",
@@ -10105,39 +10125,46 @@
   },
   {
    "name": "odoo",
-   "description": "Open-source suite of business apps: CRM, e-commerce, accounting, inventory, project management, HR and more.",
+   "description": "Open-source suite of business apps: CRM, sales, invoicing, inventory, website, project management and more, in one database.",
    "source": "https://github.com/odoo/odoo",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/icon.png",
    "website": "https://www.odoo.com",
-   "installation": "Odoo requires PostgreSQL ONLY (it does not support MySQL); the postgresql add-on is wired in via HOST/USER/PASSWORD/PORT. On first run the role 'odoo' must be able to CREATE DATABASE so the web installer can provision the Odoo database; the bundled add-on role has this. Rotate the add-on password and the 'admin' master password (set ODOO_RC or use the Database Manager) after install, and lock down /web/database/manager. The /var/lib/odoo volume holds the filestore (attachments, uploads, sessions) and must be persistent. Custom modules go in /mnt/extra-addons. COMPANION SERVICES (deploy as separate apps from the same odoo:18.0 image, sharing the same PostgreSQL add-on and filestore volume): (1) a long-polling/gevent worker for live chat, discuss and websockets, started with command 'odoo gevent' (or 'odoo --workers=N' in multi-worker mode listening on the gevent port 8072); (2) optionally a dedicated cron/scheduler worker (odoo --max-cron-threads=N). In a single-replica deployment the embedded cron and HTTP worker handle scheduling, so the standalone web template alone is functional for evaluation. For production multi-worker mode put a reverse proxy in front (proxy_mode=True) so X-Forwarded-* is honored.",
-   "architecture": [],
+   "installation": "Odoo 20 Community (LGPL-3.0; Enterprise-only apps are not included). The first start creates the database (about 1 to 2 minutes). Sign in at the app URL with login admin and the generated ADMIN_PASSWORD variable, then set your own email and password under My Profile, and install apps (CRM, Sales, Invoicing, Inventory, Website...) from the Apps menu. The database manager and database list are off (ODOO_LIST_DB=False), so nobody can create, drop or restore databases from the web; ODOO_ADMIN_PASSWD is the master password. Attachments, the filestore and web sessions persist on the shared volume at /var/lib/odoo. Mail (invitations, password resets, quotes and invoices sent to customers) goes through the platform Email add-on; Odoo sends as the add-on address on behalf of the user. Incoming mail (aliases, replies into the chatter) needs your own mail server configured in Settings. Odoo runs in threaded mode with scheduled actions and live chat (websocket) in the same process, sized for a small team. The update notification job, which reports usage to Odoo S.A., is switched off on every start (set ODOO_DISABLE_UPDATE_NOTIFICATION=false to keep it). After an image update the start script runs a module update (-u all) once. Custom or third-party modules need your own image based on odoo:20.0 with the modules in /mnt/extra-addons.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "erp",
     "crm",
     "e-commerce"
    ],
    "screenshots": [
-    "https://www.odoo.com/web/image/54404732-3d9bec26/SPI_homepage.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-crm-pipeline.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-sales-orders.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-invoices.png"
    ],
    "links": [
-    "https://www.odoo.com/documentation",
-    "https://github.com/odoo/docker"
+    "https://www.odoo.com/documentation/20.0/administration/on_premise.html",
+    "https://github.com/odoo/docker",
+    "https://hub.docker.com/_/odoo"
    ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 41000,
-   "forks": 4100,
-   "watchers": 41000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 56443,
+   "forks": 34555,
+   "watchers": 1530,
+   "issues": 11693,
+   "last_updated": "2026-12-11T20:27:17Z",
+   "last_pushed": "2026-12-11T20:52:28Z",
+   "created_at": "2014-05-13T15:38:58Z",
+   "size": 18858012,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo/app.yaml",
-   "status": "unsupported",
+   "status": "active",
    "license": "GNU Lesser General Public License v3.0",
    "spdx_id": "LGPL-3.0",
    "dirname": "odoo",
@@ -11947,39 +11974,41 @@
   },
   {
    "name": "temporal",
-   "description": "Durable execution platform that runs reliable, fault-tolerant workflows and activities as code at scale.",
+   "description": "Durable execution platform that runs reliable, fault-tolerant workflows and activities as code, with the Temporal Web UI to inspect and manage them.",
    "source": "https://github.com/temporalio/temporal",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/icon.png",
    "website": "https://temporal.io",
-   "installation": "This template deploys the PRIMARY Temporal server using the all-in-one `temporalio/auto-setup` image. On first boot auto-setup creates the database schema and starts all four server roles (frontend, history, matching, internal worker) in a single pod. PORTS: the server speaks gRPC on 7233 (the address SDK clients/workers connect to) and exposes an HTTP API on 7243 (the containerPort published here). Add-on: a Postgres add-on backs both the default and visibility keyspaces (DBNAME=temporal, VISIBILITY_DBNAME=temporal_visibility, auto-created by auto-setup). NOTE: auto-setup is the convenience bundle for self-hosting; Temporal recommends the separate `temporalio/server` + `temporalio/admin-tools` images with externally-managed schema for large production deployments, and advanced/large visibility setups can additionally use Elasticsearch or OpenSearch (set ENABLE_ES=true + ES_SEEDS) which is NOT provisioned here. COMPANION SERVICES to deploy as their own Kubero apps: (1) WEB UI -> image `temporalio/ui:latest` (listens on HTTP 8080), set TEMPORAL_ADDRESS=temporal-<pod/service>:7233 and TEMPORAL_CORS_ORIGINS={{STACKBLAZE_APP_URL}}; this is the human-facing dashboard. (2) ADMIN/CLI -> image `temporalio/admin-tools:latest` for running `tctl`/`temporal` operator commands and manual schema upgrades. (3) Your own WORKERS are separate apps built from your code with the Temporal SDK, pointed at this server's 7233 gRPC endpoint. ROTATE the default Postgres password before going live. Set TEMPORAL_ADDRESS/namespaces via tctl after boot; a `default` namespace is auto-registered.",
+   "installation": "Open the app URL and sign in to the Temporal Web UI with the user in UI_BASIC_AUTH_USER (admin) and the password generated in UI_BASIC_AUTH_PASSWORD (both under Variables). The first start creates the database schema and the `default` namespace (72h retention) and takes 1-2 minutes. CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233, which is private to your project: deploy your workers as apps in the same project and set their Temporal address to `<this app name>-kuberoapp:7233` (namespace `default`). The gRPC port is not published on the internet, so workers running outside StackBlaze (your laptop, another cloud) cannot connect: the public URL serves only the Web UI, over HTTPS. The server has no authentication of its own, so anything that can reach 7233 can run and change workflows; only apps in this project can. Single node: the server (all roles), the Web UI and the login proxy run in one container on the Postgres add-on (default store and visibility, SQL visibility, no Elasticsearch). For SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL, ...); the basic-auth login stays in front.",
    "architecture": [],
    "categories": [
     "development",
-    "automation",
-    "data"
+    "automation"
    ],
    "screenshots": [
-    "https://temporal.io/images/open-graph/shiny.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflows.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow-failed.png"
    ],
    "links": [
-    "https://docs.temporal.io/self-hosted-guide/deployment",
-    "https://docs.temporal.io/self-hosted-guide/setup"
+    "https://docs.temporal.io/",
+    "https://docs.temporal.io/self-hosted-guide",
+    "https://docs.temporal.io/develop"
    ],
    "addons": [
     "Cluster"
    ],
-   "stars": 14600,
-   "forks": 1460,
-   "watchers": 14600,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 25020,
+   "forks": 2211,
+   "watchers": 126,
+   "issues": 1082,
+   "last_updated": "2026-12-11T20:15:48Z",
+   "last_pushed": "2026-12-11T20:42:35Z",
+   "created_at": "2019-10-16T22:15:35Z",
+   "size": 186162,
    "language": "Go",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal/app.yaml",
-   "status": "unsupported",
+   "status": "active",
    "license": "MIT License",
    "spdx_id": "MIT",
    "dirname": "temporal",
@@ -13670,33 +13699,39 @@
   },
   {
    "name": "actual-budget",
-   "description": "Local-first personal finance app with envelope budgeting, bank sync, and end-to-end encryption. Self-hosted YNAB alternative.",
+   "description": "Local-first personal finance app with envelope budgeting, reports, rules and optional bank sync. Your budget syncs across devices through your own server.",
    "source": "https://github.com/actualbudget/actual",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/icon.png",
    "website": "https://actualbudget.org",
-   "installation": "",
-   "architecture": [],
+   "installation": "Open your app URL and sign in with the server password in ACTUAL_SERVER_PASSWORD (under Variables). The template sets it on the first start, before the app is reachable, so nobody else can claim the server. Then create a budget file, or import an existing budget (Actual or YNAB) or transactions from a file (OFX, QIF, CSV). Change the password from the server menu at the top right (Server online > Change password); the variable is only read while no password exists, so editing it later has no effect. Five wrong passwords block sign-in from that address for 15 minutes. Budgets live in your browser and sync to the server, which stores them on the /data volume; turn on end-to-end encryption under Settings if you want the server to hold only encrypted data. Bank sync is optional and needs your own GoCardless, SimpleFIN, Enable Banking, Pluggy.ai or Akahu account. One password protects the whole server; separate user accounts need an OpenID provider.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "finance",
     "productivity",
     "utilities"
    ],
    "screenshots": [
-    "https://actualbudget.org/img/og.webp"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/screenshot-budget.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/screenshot-transactions.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/screenshot-reports.png"
    ],
    "links": [
-    "https://actualbudget.org/docs/"
+    "https://actualbudget.org/docs/",
+    "https://actualbudget.org/docs/config/"
    ],
    "addons": [],
-   "stars": 17000,
-   "forks": 0,
-   "watchers": 17000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
-   "language": "JavaScript",
+   "stars": 30818,
+   "forks": 3477,
+   "watchers": 89,
+   "issues": 179,
+   "last_updated": "2026-12-11T20:51:58Z",
+   "last_pushed": "2026-12-11T15:24:39Z",
+   "created_at": "2022-04-29T02:41:34Z",
+   "size": 833632,
+   "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/app.yaml",
    "status": "active",
@@ -14315,6 +14350,49 @@
     "label": "Standard",
     "default": true,
     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/flask-starter/app.yaml"
+   }
+  ]
+ },
+ {
+  "name": "Meilisearch",
+  "description": "Fast, typo-tolerant search API for your sites and apps. Send it JSON documents, then get relevant results with filters, facets, sorting and highlighting in milliseconds.",
+  "source": "https://github.com/meilisearch/meilisearch",
+  "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2848ca41/services/meilisearch/icon.png",
+  "website": "https://www.meilisearch.com",
+  "installation": "Meilisearch runs in production mode with a generated master key in MEILI_MASTER_KEY (under Variables): every route except GET /health needs a key. Call GET /keys with the master key as a Bearer token to get the Default Search API Key (safe for front ends) and the Default Admin API Key (for your backend), then create indexes and add documents through the API or an official SDK. Production mode has no built-in search preview page. Data lives on the volume at /meili_data. Community edition (MIT); Enterprise features such as sharding and S3 snapshots are not included.",
+  "architecture": [],
+  "categories": [
+   "development",
+   "data"
+  ],
+  "screenshots": [
+   "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2848ca41/services/meilisearch/screenshot-canvas.png"
+  ],
+  "links": [
+   "https://www.meilisearch.com/docs"
+  ],
+  "addons": [],
+  "stars": 60192,
+  "forks": 2821,
+  "watchers": 60192,
+  "issues": 309,
+  "last_updated": "2026-12-11T21:00:49Z",
+  "last_pushed": "2026-12-10T15:57:15Z",
+  "created_at": "2018-04-23T11:45:28Z",
+  "size": 92986,
+  "language": "Rust",
+  "gitops": false,
+  "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/meilisearch/app.yaml",
+  "status": "active",
+  "license": "MIT License",
+  "spdx_id": "MIT",
+  "dirname": "meilisearch",
+  "deploymentTypes": [
+   {
+    "id": "standard",
+    "label": "Standard",
+    "default": true,
+    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/meilisearch/app.yaml"
    }
   ]
  }

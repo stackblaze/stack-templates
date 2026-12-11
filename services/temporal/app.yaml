@@ -5,33 +5,30 @@ metadata:
   annotations:
     kubero.dev/template.architecture: '[]'
     kubero.dev/template.description: Durable execution platform that runs reliable,
-      fault-tolerant workflows and activities as code at scale.
-    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal/icon.png
-    kubero.dev/template.installation: 'This template deploys the PRIMARY Temporal
-      server using the all-in-one `temporalio/auto-setup` image. On first boot auto-setup
-      creates the database schema and starts all four server roles (frontend, history,
-      matching, internal worker) in a single pod. PORTS: the server speaks gRPC on
-      7233 (the address SDK clients/workers connect to) and exposes an HTTP API on
-      7243 (the containerPort published here). Add-on: a Postgres add-on backs both
-      the default and visibility keyspaces (DBNAME=temporal, VISIBILITY_DBNAME=temporal_visibility,
-      auto-created by auto-setup). NOTE: auto-setup is the convenience bundle for
-      self-hosting; Temporal recommends the separate `temporalio/server` + `temporalio/admin-tools`
-      images with externally-managed schema for large production deployments, and
-      advanced/large visibility setups can additionally use Elasticsearch or OpenSearch
-      (set ENABLE_ES=true + ES_SEEDS) which is NOT provisioned here. COMPANION SERVICES
-      to deploy as their own Kubero apps: (1) WEB UI -> image `temporalio/ui:latest`
-      (listens on HTTP 8080), set TEMPORAL_ADDRESS=temporal-<pod/service>:7233 and
-      TEMPORAL_CORS_ORIGINS={{STACKBLAZE_APP_URL}}; this is the human-facing dashboard.
-      (2) ADMIN/CLI -> image `temporalio/admin-tools:latest` for running `tctl`/`temporal`
-      operator commands and manual schema upgrades. (3) Your own WORKERS are separate
-      apps built from your code with the Temporal SDK, pointed at this server''s 7233
-      gRPC endpoint. ROTATE the default Postgres password before going live. Set TEMPORAL_ADDRESS/namespaces
-      via tctl after boot; a `default` namespace is auto-registered.'
-    kubero.dev/template.links: '["https://docs.temporal.io/self-hosted-guide/deployment",
-      "https://docs.temporal.io/self-hosted-guide/setup"]'
-    kubero.dev/template.screenshots: '["https://temporal.io/images/open-graph/shiny.png"]'
+      fault-tolerant workflows and activities as code, with the Temporal Web UI
+      to inspect and manage them.
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/icon.png
+    kubero.dev/template.installation: 'Open the app URL and sign in to the Temporal
+      Web UI with the user in UI_BASIC_AUTH_USER (admin) and the password generated
+      in UI_BASIC_AUTH_PASSWORD (both under Variables). The first start creates the
+      database schema and the `default` namespace (72h retention) and takes 1-2 minutes.
+      CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233,
+      which is private to your project: deploy your workers as apps in the same
+      project and set their Temporal address to `<this app name>-kuberoapp:7233`
+      (namespace `default`). The gRPC port is not published on the internet, so workers
+      running outside StackBlaze (your laptop, another cloud) cannot connect: the public
+      URL serves only the Web UI, over HTTPS. The server has no authentication of its
+      own, so anything that can reach 7233 can run and change workflows; only apps in
+      this project can. Single node: the server
+      (all roles), the Web UI and the login proxy run in one container on the Postgres
+      add-on (default store and visibility, SQL visibility, no Elasticsearch). For
+      SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL,
+      ...); the basic-auth login stays in front.'
+    kubero.dev/template.links: '["https://docs.temporal.io/", "https://docs.temporal.io/self-hosted-guide",
+      "https://docs.temporal.io/develop"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflows.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow-failed.png"]'
     kubero.dev/template.source: https://github.com/temporalio/temporal
-    kubero.dev/template.categories: '["development", "automation", "data"]'
+    kubero.dev/template.categories: '["development", "automation"]'
     kubero.dev/template.title: Temporal
     kubero.dev/template.website: https://temporal.io
   labels:
@@ -75,7 +72,8 @@ spec:
               - GRANT ALL ON SCHEMA public TO temporal
               - GRANT CREATE ON SCHEMA public TO temporal
               - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO temporal
-              - ALTER ROLE temporal CREATEDB
+              # The app creates its second database (temporal_visibility)
+              # as this user on first start.
               postInitSQL:
               - ALTER ROLE temporal CREATEDB
           enableSuperuserAccess: true
@@ -89,7 +87,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: temporal
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -98,44 +96,41 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: temporal
-          password: temporal
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # The image's start script maps the injected PGHOST/PGPORT/PGUSER/
+  # PGPASSWORD/PGDATABASE onto Temporal's own settings.
   envVars:
-  - name: DB
-    value: postgres12
-  - name: DB_PORT
-    value: '$(PGPORT)'
-  - name: POSTGRES_SEEDS
-    value: '$(PGHOST)'
-  - name: POSTGRES_USER
-    value: '$(PGUSER)'
-  - name: POSTGRES_PWD
-    value: '$(PGPASSWORD)'
-  - name: DBNAME
-    value: '$(PGDATABASE)'
+  # Web UI login (HTTP basic auth in front of the UI; the start script
+  # refuses to serve the UI without a 12+ character password).
+  - name: UI_BASIC_AUTH_USER
+    value: admin
+  - name: UI_BASIC_AUTH_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: VISIBILITY_DBNAME
     value: temporal_visibility
-  - name: SKIP_DEFAULT_NAMESPACE_CREATION
-    value: 'false'
   - name: DEFAULT_NAMESPACE
     value: default
   - name: DEFAULT_NAMESPACE_RETENTION
     value: 72h
-  - name: SKIP_ADD_CUSTOM_SEARCH_ATTRIBUTES
+  # Fixed at first start; cannot be changed later without a new database.
+  - name: NUM_HISTORY_SHARDS
+    value: '4'
+  # The UI otherwise fetches a news feed from temporal.io.
+  - name: TEMPORAL_DISABLE_NEWS_FETCH
+    value: 'true'
+  - name: TEMPORAL_NOTIFY_ON_NEW_VERSION
     value: 'false'
-  - name: TEMPORAL_ADDRESS
-    value: 127.0.0.1:7233
-  - name: TEMPORAL_BROADCAST_ADDRESS
-    value: 0.0.0.0
-  - name: BIND_ON_IP
-    value: 0.0.0.0
-  - name: ENABLE_ES
-    value: 'false'
+  # gRPC for SDK clients and workers. In-project only: the ClusterIP Service
+  # gets port 7233, nothing is published off-cluster (no `expose`).
+  additionalPorts:
+  - name: grpc
+    port: 7233
   extraVolumes: []
   cronjobs: []
   healthcheck:
     enabled: true
-    path: /api/v1/system-info
-    startupSeconds: 600
+    path: /healthz
+    startupSeconds: 300
     timeoutSeconds: 5
     periodSeconds: 10
   web:
@@ -143,10 +138,20 @@ spec:
   worker:
     replicaCount: 0
   image:
-    containerPort: '7243'
-    pullPolicy: Always
-    repository: ghcr.io/stackblaze/stack-templates/temporal-auto-setup
-    tag: '1.29'
+    containerPort: '8080'
+    pullPolicy: IfNotPresent
+    repository: ghcr.io/stackblaze/stack-templates/temporal
+    tag: '1.32.3'
     run:
       securityContext:
+        # The image's user (temporal, uid/gid 1000).
+        runAsUser: 1000
+        runAsGroup: 1000
         readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi

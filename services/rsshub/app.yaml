@@ -2,36 +2,154 @@ apiVersion: application.kubero.dev/v1alpha1
 kind: KuberoApp
 metadata:
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: RSSHub is an open source, easy to use, and extensible
-      RSS feed generator. It is capable of generating RSS feeds from pretty much everything.
-    kubero.dev/template.icon: https://raw.githubusercontent.com/DIYgod/RSSHub/master/lib/assets/logo.png
-    kubero.dev/template.installation: ''
-    kubero.dev/template.links: '[]'
-    kubero.dev/template.screenshots: '["https://github.com/user-attachments/assets/68c66528-8c79-4a8a-8e43-ade7d936ab80"]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Turn websites, social accounts and forums into RSS feeds you can follow in any reader.\nThousands of ready-made routes, with a cache and a headless browser built in."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/icon.png
+    kubero.dev/template.installation: 'Your instance is private: every feed needs
+      the access key generated in ACCESS_KEY (under Variables). Add it to a
+      route as ?key=<ACCESS_KEY>, for example
+      https://<your app>/hackernews/best?key=<ACCESS_KEY>, or share a single
+      feed without the key as ?code=<md5 of the route path followed by the
+      key>, for example md5("/hackernews/best" + key). Only the home page and
+      robots.txt are public. Remove ACCESS_KEY to run a public instance (anyone
+      can then use your app to fetch pages). Feeds are cached in Valkey (5
+      minutes per feed by default, CACHE_EXPIRE). Routes that need a browser
+      use the bundled Chromium. Some routes need API keys or cookies for the
+      site they read (for example GITHUB_ACCESS_TOKEN, TWITTER_AUTH_TOKEN):
+      add them as variables, see https://docs.rsshub.app/deploy/config#route-specific-configurations.
+      Route list: https://docs.rsshub.app/routes.'
+    kubero.dev/template.links: '["https://docs.rsshub.app/deploy/", "https://docs.rsshub.app/deploy/config", "https://docs.rsshub.app/routes/popular"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/screenshot-home.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/screenshot-feed.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/screenshot-access-denied.png"]'
     kubero.dev/template.source: https://github.com/DIYgod/RSSHub
-    kubero.dev/template.categories: '["utilities"]'
+    kubero.dev/template.categories: '["utilities", "media"]'
     kubero.dev/template.title: RSSHub
     kubero.dev/template.website: https://docs.rsshub.app/
   labels:
     manager: kubero
   name: rsshub
 spec:
-  addons: []
-  cronjobs: []
-  deploymentstrategy: docker
-  envVars: []
-  extraVolumes: []
-  image:
-    containerPort: '1200'
-    pullPolicy: Always
-    repository: docker.io/diygod/rsshub
-    tag: chromium-bundled
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
   name: rsshub
+  deploymentstrategy: docker
+  # Feed cache (upstream docker-compose.yml: CACHE_TYPE=redis + REDIS_URL).
+  # The platform injects REDIS_URL (redis://<host>:<port>), which RSSHub reads
+  # as is (lib/config.ts).
+  addons:
+  - displayName: Valkey
+    env: []
+    icon: /img/addons/redis.svg
+    id: kubero-operator
+    kind: Valkey
+    resourceDefinitions:
+      Valkey:
+        apiVersion: rds.valkey.buf.red/v1alpha1
+        kind: Valkey
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-valkey'
+        spec:
+          version: '8.0'
+          arch: replica
+          replicas:
+            shards: 1
+            replicasOfShard: 1
+          access:
+            serviceType: ClusterIP
+          storage:
+            capacity: 1Gi
+            storageClassName: fast
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+  cronjobs: []
+  envVars:
+  - name: NODE_ENV
+    value: production
+  # Access control (lib/middleware/access-control.ts): every route except
+  # /, /robots.txt, /favicon.ico and /logo.png needs ?key=<ACCESS_KEY> or
+  # ?code=md5(<path> + ACCESS_KEY). Without it the app is an open proxy that
+  # fetches any supported site for anyone who finds the URL.
+  - name: ACCESS_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  - name: CACHE_TYPE
+    value: redis
+  # Upstream defaults to DEBUG_INFO=true, which lists every requested route
+  # path and the server's details on the public home page.
+  - name: DEBUG_INFO
+    value: 'false'
+  # A private instance should not be indexed (serves Disallow: / in robots.txt).
+  - name: DISALLOW_ROBOT
+    value: 'true'
+  # Log to stdout only; the app directory is not writable by uid 1000.
+  - name: NO_LOGFILES
+    value: 'true'
+  - name: TZ
+    value: UTC
+  extraVolumes: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+    limits:
+      cpu: '1'
+      memory: 2Gi
+  # /healthz sits behind ACCESS_KEY (403 without the key); the home page is
+  # one of the few public paths and only answers once the server is up.
+  healthcheck:
+    enabled: true
+    path: /
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '1200'
+    pullPolicy: IfNotPresent
+    repository: docker.io/diygod/rsshub
+    # Release v2026.12.10-8833.gd9fed43 (upstream publishes a release per
+    # commit; the commit tag is immutable, unlike the date tags). The
+    # chromium-bundled variant carries Chromium for the routes that need a
+    # browser, instead of upstream compose's separate browserless service.
+    tag: chromium-bundled-d9fed43cea9457758a238b831f4f30369250c521
+    # On a fresh deploy Valkey can come up after the app, which then logs
+    # "Redis error: connect ETIMEDOUT" until it connects. Wait for a PONG
+    # (up to 5 minutes), then run upstream's start (ENTRYPOINT dumb-init, CMD
+    # npm run start).
+    command:
+    - dumb-init
+    - --
+    - /bin/sh
+    - -c
+    - |
+      node -e '
+      const net = require("net");
+      const host = process.env.REDISHOST, port = Number(process.env.REDISPORT || 6379);
+      if (!host) process.exit(0);
+      let tries = 0;
+      const attempt = () => {
+        const s = net.connect({ host, port, timeout: 2000 });
+        let done = false;
+        const retry = () => {
+          if (done) return; done = true; s.destroy();
+          if (++tries >= 150) { console.log("Valkey not reachable, starting anyway"); process.exit(0); }
+          if (tries === 1) console.log("waiting for Valkey");
+          setTimeout(attempt, 2000);
+        };
+        s.on("connect", () => s.write("PING\r\n"));
+        s.on("data", (d) => { if (String(d).includes("PONG")) { done = true; s.destroy(); process.exit(0); } retry(); });
+        s.on("timeout", retry); s.on("error", retry); s.on("close", retry);
+      };
+      attempt();
+      '
+      exec npm run start
+    run:
+      securityContext:
+        # The image has no USER (root); run as the node image's "node" user.
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false
