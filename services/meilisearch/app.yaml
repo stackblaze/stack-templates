@@ -1,0 +1,146 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: meilisearch
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: Fast, typo-tolerant search API for your sites
+      and apps. Send it JSON documents, then get relevant results with filters,
+      facets, sorting and highlighting in milliseconds.
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/meilisearch/icon.png
+    kubero.dev/template.installation: 'Meilisearch runs in production mode with
+      a generated master key in MEILI_MASTER_KEY (under Variables). Every route
+      except GET /health needs a key, so the instance is closed from the first
+      start. Do not put the master key in a browser or app: send it as
+      "Authorization: Bearer <key>" to GET /keys, which lists the "Default Search
+      API Key" (safe for front ends: search only) and the "Default Admin API Key"
+      (for your backend: add documents, change settings). Create indexes and add
+      documents through the API or any official SDK, using your app URL as the
+      host. Production mode has no built-in web search preview; that page only
+      exists in development mode. Data (indexes, tasks, keys, dumps and
+      snapshots) lives on the volume at /meili_data. This is the MIT-licensed
+      community edition; sharding, replication and S3 snapshots are Enterprise
+      Edition features that are not included. Telemetry is off
+      (MEILI_NO_ANALYTICS). To upgrade to a newer Meilisearch release, create a
+      dump first (POST /dumps), or set MEILI_UPGRADE_DB=true for the in-place
+      upgrade. Meilisearch runs as a single replica.'
+    kubero.dev/template.links: '["https://www.meilisearch.com/docs", "https://www.meilisearch.com/docs/learn/self_hosted/configure_meilisearch_at_launch"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/meilisearch/screenshot-canvas.png"]'
+    kubero.dev/template.source: https://github.com/meilisearch/meilisearch
+    kubero.dev/template.categories: '["development", "data"]'
+    kubero.dev/template.title: Meilisearch
+    kubero.dev/template.website: https://www.meilisearch.com
+spec:
+  name: meilisearch
+  deploymentstrategy: docker
+  # No add-ons: Meilisearch keeps everything in its own embedded LMDB store
+  # (data.ms) on the volume. No external database, cache, S3 (S3 snapshots
+  # are Enterprise Edition only) or SMTP.
+  addons: []
+  cronjobs: []
+  envVars:
+  # Production mode refuses to start without a master key of at least 16
+  # bytes and protects every route except GET /health.
+  - name: MEILI_ENV
+    value: production
+  - name: MEILI_MASTER_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  # Upstream's built-in telemetry, off.
+  - name: MEILI_NO_ANALYTICS
+    value: 'true'
+  # Upstream's defaults, relative to the image's WORKDIR /meili_data, written
+  # out so they stay on the volume.
+  - name: MEILI_DB_PATH
+    value: /meili_data/data.ms
+  - name: MEILI_DUMP_DIR
+    value: /meili_data/dumps
+  - name: MEILI_SNAPSHOT_DIR
+    value: /meili_data/snapshots
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /meili_data
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 10Gi
+    storageClass: shared
+  # LMDB allows only one writer, and its lock lives in shared memory that is
+  # not coherent between nodes: stop the old pod before the new one opens the
+  # database (kubero-server #2297 + the kuberoapp chart).
+  rolloutStrategy: Recreate
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  # Indexing memory defaults to 2/3 of the container limit (cgroup aware).
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  healthcheck:
+    enabled: true
+    # Upstream's unauthenticated health route.
+    path: /health
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '7700'
+    pullPolicy: IfNotPresent
+    # Community edition (MIT), the official image; pinned release, never
+    # :latest. getmeili/meilisearch-enterprise is the BUSL-1.1 build.
+    repository: docker.io/getmeili/meilisearch
+    tag: v1.60.1
+    # One server per data directory. LMDB keeps its writer lock in shared
+    # memory (data.ms/*/lock.mdb), which is not coherent between nodes: with
+    # RollingUpdate the new pod opened the database while the old one was
+    # still serving, saw the old pod's lock as held and hung forever (seen on
+    # dev), so every redeploy stalled. Until the platform's Recreate rollout
+    # reaches the operator, the pods hand over the volume themselves:
+    # 1. A pod's first start (marker in its /tmp emptyDir, which survives
+    #    container restarts) writes its name to /meili_data/.takeover.
+    # 2. A running server whose pod no longer owns .takeover stops cleanly
+    #    (SIGTERM), so the newer pod can take over.
+    # 3. Meilisearch only starts while holding an exclusive flock on
+    #    /meili_data/.instance.lock (JuiceFS locks are cluster wide), so two
+    #    servers never open data.ms at once. The lock fd is inherited by the
+    #    server, so it is released only when the server exits.
+    # tini stays PID 1 (upstream ENTRYPOINT) to forward signals.
+    command:
+    - tini
+    - --
+    - /bin/sh
+    - -c
+    - |
+      set -eu
+      data=/meili_data
+      me=$(hostname)
+      if [ ! -e /tmp/.stackblaze-takeover-sent ]; then
+        echo "$me" > "$data/.takeover.$me"
+        mv -f "$data/.takeover.$me" "$data/.takeover"
+        : > /tmp/.stackblaze-takeover-sent
+      fi
+      # PID of this shell, which becomes Meilisearch on exec. Not $$: Kubernetes
+      # turns $$ into $ in container commands.
+      read -r pid _ < /proc/self/stat
+      (
+        while sleep 2; do
+          [ "$(cat /proc/$pid/comm 2>/dev/null)" = meilisearch ] || continue
+          owner=$(cat "$data/.takeover" 2>/dev/null || true)
+          if [ -n "$owner" ] && [ "$owner" != "$me" ]; then
+            echo "[stackblaze] $owner takes over $data: stopping this server"
+            kill -TERM "$pid"
+            exit 0
+          fi
+        done
+      ) &
+      exec 9>"$data/.instance.lock"
+      echo "[stackblaze] waiting for the data lock"
+      flock -x 9
+      echo "[stackblaze] data lock held: starting Meilisearch"
+      exec /bin/meilisearch
+    run:
+      readOnlyRootFilesystem: false
