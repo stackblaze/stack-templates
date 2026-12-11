@@ -1,0 +1,66 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: nodejs-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: A minimal Node.js app to build on. Express serves a
+      static site from public/ and a small JSON API, ready to change and redeploy.
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7046d408/services/nodejs-starter/icon.png
+    kubero.dev/template.installation: 'This builds github.com/stackblaze/nodejs-starter from its
+      Dockerfile in your project and runs it: Express 5 on Node.js 26 LTS, serving the static
+      files in public/ plus GET /api/info and GET /health. The first deploy includes the build
+      (about 2 minutes). Open the app URL to see the start page. No database or other services are
+      needed. TO CHANGE THE CODE: on GitHub, click "Use this template" on
+      stackblaze/nodejs-starter to get your own copy, then add it to this project as a new service
+      from your GitHub repository; it builds with the same Dockerfile and redeploys on every push.
+      The app listens on PORT (3000).'
+    kubero.dev/template.links: '["https://github.com/stackblaze/nodejs-starter", "https://expressjs.com/en/5x/api.html"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b4817e2/services/nodejs-starter/screenshot-canvas.png"]'
+    kubero.dev/template.source: https://github.com/stackblaze/nodejs-starter
+    kubero.dev/template.categories: '["development"]'
+    kubero.dev/template.title: Node.js starter
+    kubero.dev/template.website: https://nodejs.org
+  labels:
+    manager: kubero
+spec:
+  name: nodejs-starter
+  deploymentstrategy: git
+  buildstrategy: dockerfile
+  # Built on deploy from the public starter repo (no image is published). `branch` is a
+  # commit SHA so a push to the repo never rebuilds anyone's app; bump it to ship changes.
+  gitrepo:
+    clone_url: https://github.com/stackblaze/nodejs-starter.git
+  branch: aff5f4874f97c13b0d5fa16e9abf9a496432c17f
+  buildContext: .
+  addons: []
+  envVars: []
+  extraVolumes: []
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  healthcheck:
+    enabled: true
+    path: /health
+    startupSeconds: 60
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '3000'
+    pullPolicy: Always
+    repository: ''
+    tag: ''
+    run:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false
