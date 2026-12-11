@@ -13666,7 +13666,7 @@
    "source": "https://github.com/actualbudget/actual",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/icon.png",
    "website": "https://actualbudget.org",
-   "installation": "Open your app URL and sign in with the server password in ACTUAL_SERVER_PASSWORD (under Variables). The template sets it on the first start, before the app is reachable, so nobody else can claim the server. Then choose \"Create test file\" to explore, or \"Start fresh\" to create your own budget; add accounts and transactions by hand or import them from a file (OFX, QIF, CSV, YNAB, nYNAB). Change the password under Settings > Server; the variable is only read while no password exists, so editing it later has no effect. Five wrong passwords block sign-in from that address for 15 minutes. Budgets live in your browser and sync to the server, which stores them on the /data volume; turn on end-to-end encryption under Settings if you want the server to hold only encrypted data. Bank sync is optional and needs your own GoCardless, SimpleFIN, Enable Banking, Pluggy.ai or Akahu account. One password protects the whole server; separate user accounts need an OpenID provider.",
+   "installation": "Open your app URL and sign in with the server password in ACTUAL_SERVER_PASSWORD (under Variables). The template sets it on the first start, before the app is reachable, so nobody else can claim the server. Then create a budget file, or import an existing budget (Actual or YNAB) or transactions from a file (OFX, QIF, CSV). Change the password from the server menu at the top right (Server online > Change password); the variable is only read while no password exists, so editing it later has no effect. Five wrong passwords block sign-in from that address for 15 minutes. Budgets live in your browser and sync to the server, which stores them on the /data volume; turn on end-to-end encryption under Settings if you want the server to hold only encrypted data. Bank sync is optional and needs your own GoCardless, SimpleFIN, Enable Banking, Pluggy.ai or Akahu account. One password protects the whole server; separate user accounts need an OpenID provider.",
    "architecture": [
     "linux/amd64",
     "linux/arm64"
@@ -13676,7 +13676,11 @@
     "productivity",
     "utilities"
    ],
-   "screenshots": [],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/screenshot-budget.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/screenshot-transactions.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/screenshot-reports.png"
+   ],
    "links": [
     "https://actualbudget.org/docs/",
     "https://actualbudget.org/docs/config/"
