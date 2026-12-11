@@ -1,0 +1,20 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/login",
+    "steps": [
+      { "waitForSelector": "#username", "timeout": 60000 },
+      { "fill": { "#username": "admin" } },
+      { "fill": { "#password": "${NTFY_ADMIN_PASSWORD}" } },
+      { "press": { "selector": "#password", "key": "Enter" } },
+      { "sleep": 2500 }
+    ],
+    "waitAfterMs": 2000
+  },
+  "pages": [
+    { "name": "topic", "path": "/backups", "waitFor": "text=Offsite sync complete", "waitMs": 6000 },
+    { "name": "deploys", "path": "/deploys", "waitFor": "text=Build failed: billing-worker", "waitMs": 6000 },
+    { "name": "all", "path": "/app", "waitFor": "text=Washing machine finished", "waitMs": 6000 }
+  ]
+}
