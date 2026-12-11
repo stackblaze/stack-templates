@@ -1,0 +1,28 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:{$PORT:8080} {
+	log {
+		output stdout
+		format console
+		level WARN
+	}
+
+	# Liveness/readiness for the platform probe: the Temporal frontend's
+	# own HTTP API answers system-info (version and capabilities only, no
+	# data). Everything else needs the basic-auth login.
+	handle /healthz {
+		rewrite * /api/v1/system-info
+		reverse_proxy 127.0.0.1:7243
+	}
+
+	handle {
+		basic_auth {
+			{$UI_BASIC_AUTH_USER} {$UI_BASIC_AUTH_HASH}
+		}
+		reverse_proxy 127.0.0.1:8081
+	}
+}
