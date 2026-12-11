@@ -1,0 +1,61 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: flask-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: A minimal Python JSON API to build on. Flask served by
+      Gunicorn, with a few example endpoints, ready to change and redeploy.
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/flask-starter/icon.png
+    kubero.dev/template.installation: 'This deploys the Flask starter image built from
+      github.com/stackblaze/flask-starter: Flask 3.1 on Python 3.15, served by Gunicorn. It
+      answers JSON on GET / (an overview of the endpoints), GET /api/hello?name=you and
+      GET /health. No database or other services are needed. TO CHANGE THE CODE: on GitHub,
+      click "Use this template" on stackblaze/flask-starter to get your own copy. Each push
+      runs its Build image workflow, which publishes ghcr.io/<your-account>/<your-repo>. Make
+      that package public (or give StackBlaze credentials for it), then point this service at
+      your image and tag. The app listens on PORT (8000); WEB_CONCURRENCY sets the number of
+      Gunicorn workers (default 2).'
+    kubero.dev/template.links: '["https://github.com/stackblaze/flask-starter", "https://flask.palletsprojects.com/"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/flask-starter/screenshot-canvas.png"]'
+    kubero.dev/template.source: https://github.com/stackblaze/flask-starter
+    kubero.dev/template.categories: '["development", "api"]'
+    kubero.dev/template.title: Flask starter
+    kubero.dev/template.website: https://flask.palletsprojects.com
+  labels:
+    manager: kubero
+spec:
+  name: flask-starter
+  deploymentstrategy: docker
+  addons: []
+  envVars: []
+  extraVolumes: []
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  healthcheck:
+    enabled: true
+    path: /health
+    startupSeconds: 60
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '8000'
+    pullPolicy: IfNotPresent
+    # Built by the Build image workflow in github.com/stackblaze/flask-starter.
+    repository: ghcr.io/stackblaze/flask-starter
+    tag: 1.0.0
+    run:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false
