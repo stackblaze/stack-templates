@@ -5516,7 +5516,7 @@
    "source": "https://github.com/discourse/discourse",
    "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/icon.png",
    "website": "https://www.discourse.org/",
-   "installation": "The first start creates the forum administrator before the site is reachable, so nobody else can claim it. Sign in with the username in ADMIN_USERNAME (forumadmin) and the generated password in ADMIN_PASSWORD (Variables); a short setup wizard (forum name, sign-up rules) follows. ADMIN_EMAIL starts as admin@example.com: set it to your own address in Variables and redeploy, and the start script moves the admin account to it (Discourse otherwise asks staff to confirm an email change from the old address). Mail (sign-up confirmation, password resets, notifications, digests) goes through the platform Email add-on; the sender is the add-on address. The first start runs the database migrations and compiles assets (3 to 6 minutes); later starts take about 2 minutes. Uploads, backups and logs persist on the shared volume at /shared. Background jobs (Sidekiq) run inside the same container. DISCOURSE_SECRET_KEY_BASE is generated once; changing it signs everyone out. Custom domain: set DISCOURSE_HOSTNAME to the bare host name and redeploy. Plugins need a custom image (Discourse builds plugins into the image).",
+   "installation": "The first start creates the forum administrator before the site is reachable, so nobody else can claim it. Sign in with the username in ADMIN_USERNAME (forumadmin) and the generated password in ADMIN_PASSWORD (Variables); a short setup wizard (forum name, sign-up rules) follows. ADMIN_EMAIL starts as admin@example.com: set it to your own address in Variables and redeploy, and the start script moves the admin account to it (Discourse otherwise asks staff to confirm an email change from the old address). Mail (sign-up confirmation, password resets, notifications, digests) goes through the platform Email add-on; the sender is the add-on address. The first start runs the database migrations and compiles assets (3 to 6 minutes); later starts take about 2 minutes. Uploads and logs persist on the shared volume at /shared. Automatic backups (the database plus uploads) run daily and go to the S3 bucket add-on, off the app volume; the newest 7 are kept (DISCOURSE_BACKUP_FREQUENCY and DISCOURSE_MAXIMUM_BACKUPS in Variables). The bucket is private: its access key reaches only this bucket, and nothing in it can be read without that key. Admin > Backups lists them, makes one on demand and emails you a download link; to restore one, first turn on allow restore in Admin > Settings. Set DISCOURSE_BACKUP_LOCATION=local in Variables to keep backups on the volume instead. Background jobs (Sidekiq) run inside the same container. DISCOURSE_SECRET_KEY_BASE is generated once; changing it signs everyone out. Custom domain: set DISCOURSE_HOSTNAME to the bare host name and redeploy. Plugins need a custom image (Discourse builds plugins into the image).",
    "architecture": [],
    "categories": [
     "communication",
@@ -5535,6 +5535,7 @@
    "addons": [
     "Cluster",
     "Valkey",
+    "Tenant",
     "Smtp"
    ],
    "stars": 48188,
