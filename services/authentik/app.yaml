@@ -4,16 +4,17 @@ metadata:
   name: authentik
   annotations:
     kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: "Open-source identity provider — SSO with\
-      \ OAuth2/OpenID Connect, SAML, LDAP and SCIM, MFA, and social login for your\
-      \ apps."
+    kubero.dev/template.description: "Open-source identity provider — single\
+      \ sign-on with OAuth2/OpenID Connect and SAML, SCIM, MFA, and social login\
+      \ for your apps."
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authentik/icon.png
     kubero.dev/template.installation: 'Sign in at your app URL as akadmin with the
       generated password in AUTHENTIK_BOOTSTRAP_PASSWORD (under Variables). The
       admin account is created on first start, so the initial-setup page is
       closed and nobody else can claim your instance. Open the Admin interface
-      to add users, providers (OAuth2/OpenID Connect, SAML, LDAP, SCIM) and
-      applications. Change the admin email (admin@example.com) to your own
+      to add users, providers (OAuth2/OpenID Connect, SAML, SCIM) and
+      applications; LDAP and RADIUS providers need an outpost that you run
+      yourself, which this template does not include. Change the admin email (admin@example.com) to your own
       under Directory > Users, so recovery mail reaches you. AUTHENTIK_BOOTSTRAP_TOKEN
       is an API token for akadmin. This is the open-source edition of authentik
       from the official image: Enterprise features (marked Enterprise in the
