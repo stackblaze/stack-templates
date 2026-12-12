@@ -9,8 +9,9 @@ ARG NODE_IMAGE=docker.io/library/node:22.23.5-bookworm-slim
 
 FROM ${NODE_IMAGE} AS builder
 
-# medusajs/dtc-starter "chore: update @medusajs/* to v2.22.7 (#103)"
-ARG STARTER_SHA=44f2979627d8b9dac3336ee039a99a433f4c3123
+# medusajs/dtc-starter "Merge pull request #110 from medusajs/chore/update-medusa-2.23.2"
+# (Medusa 2.23.2; later starter commits so far change only the storefront)
+ARG STARTER_SHA=e28c34a1707b413d3af5cf808a683a22c750f729
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends git python3 make g++ ca-certificates \
@@ -32,8 +33,8 @@ RUN corepack enable \
   && pnpm install --frozen-lockfile --filter @dtc/backend... \
   && pnpm --filter @dtc/backend build
 
-# --force: the starter pins @medusajs/ui 4.2.9 while @medusajs/draft-order
-# 2.22.7 asks for 4.2.14 as an optional peer (ERESOLVE). The UI package only
+# --force: the starter pins @medusajs/ui 4.3.0 while @medusajs/draft-order
+# 2.23.2 asks for 4.3.2 as a peer (ERESOLVE). The UI package only
 # matters for building the admin, which is already built at this point.
 WORKDIR /src/apps/backend/.medusa/server
 RUN npm install --omit=dev --no-audit --no-fund --force \
