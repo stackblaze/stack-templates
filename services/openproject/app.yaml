@@ -3,14 +3,12 @@ kind: KuberoApp
 metadata:
   name: openproject
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Web-based project management system for location-independent
-      team collaboration.
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: 'Open-source project management: work packages, boards, Gantt charts, team planner, time tracking and wikis for teams of any size.'
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/icon.png
-    kubero.dev/template.installation: Set OPENPROJECT_HOST__NAME to your public hostname
-      before first boot.
-    kubero.dev/template.links: '["https://www.openproject.org/docs/"]'
-    kubero.dev/template.screenshots: '["https://www.openproject.org/assets/images/enterprise/home/hero-screenshot-2024.png"]'
+    kubero.dev/template.installation: 'OpenProject Community Edition (GPL-3.0) from the official openproject/openproject slim image, with PostgreSQL, Valkey (cache), a volume for attachments, a background worker and Email. Sign in at your app URL with the login admin and the password generated in OPENPROJECT_SEED__ADMIN__USER__PASSWORD (under Variables). The first start loads the database and upstream''s demo projects, then creates this admin; no password change is forced and later starts never change it. Change the admin email (admin@example.net) under My account so notifications reach you. Self-registration is off (OPENPROJECT_SELF__REGISTRATION=0): invite teammates under Administration > Users, and invitations, notifications and password resets go through the Email add-on. Attachments are stored on the volume at /var/openproject/assets. If you add a custom domain, set OPENPROJECT_HOST__NAME to it. Work packages, boards, Gantt charts, team planner, time and cost tracking, wikis, meetings and the API are included; features marked Enterprise add-on in the app need a paid OpenProject Enterprise licence, and real-time collaborative editing of documents (the separate hocuspocus server) is not included. The AI (LLM) features are off, and so is the MCP server for AI clients (/mcp): an admin can turn it on under Administration, Model Context Protocol (MCP). The first start takes a few minutes.'
+    kubero.dev/template.links: '["https://www.openproject.org/docs/installation-and-operations/installation/docker/", "https://www.openproject.org/docs/installation-and-operations/configuration/environment/", "https://www.openproject.org/enterprise-edition/"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/screenshot-gantt.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/screenshot-board.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/screenshot-work-package.png"]'
     kubero.dev/template.source: https://github.com/opf/openproject
     kubero.dev/template.categories: '["productivity", "work", "collaboration"]'
     kubero.dev/template.title: OpenProject
@@ -21,6 +19,9 @@ spec:
   name: openproject
   deploymentstrategy: docker
   addons:
+  # PostgreSQL 16+ (docs "System requirements"). The extensions OpenProject
+  # creates (pg_trgm, btree_gist, unaccent) are trusted, so the database owner
+  # can create them; no superuser needed.
   - displayName: PostgreSQL (CloudNativePG)
     env: []
     icon: /img/addons/pgsql.svg
@@ -34,7 +35,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-postgresql'
         spec:
           instances: 1
-          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          imageName: ghcr.io/cloudnative-pg/postgresql:17
           primaryUpdateStrategy: unsupervised
           storage:
             storageClass: smart
@@ -67,7 +68,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: openproject
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -76,21 +77,103 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: openproject
-          password: openproject
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Shared Rails cache for the web and worker pods. Upstream's compose runs
+  # memcached for this; OpenProject also accepts redis
+  # (rails_cache_store allowed: file_store memcache redis). The default
+  # file_store would give each pod its own cache. The Valkey add-on has no
+  # password.
+  - displayName: Valkey
+    env: []
+    icon: /img/addons/redis.svg
+    id: kubero-operator
+    kind: Valkey
+    resourceDefinitions:
+      Valkey:
+        apiVersion: rds.valkey.buf.red/v1alpha1
+        kind: Valkey
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-valkey'
+        spec:
+          version: '8.0'
+          arch: replica
+          replicas:
+            shards: 1
+            replicasOfShard: 1
+          access:
+            serviceType: ClusterIP
+          storage:
+            capacity: 1Gi
+            storageClassName: fast
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+  # Platform email (README "Email contract"): notifications, invitations,
+  # password resets and reminders, sent by the background worker. Port 587
+  # with STARTTLS. Rails takes SMTP_FROM as it is, display name included.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: OPENPROJECT_EMAIL__DELIVERY__METHOD
+      value: smtp
+    - name: OPENPROJECT_SMTP__ADDRESS
+      value: '$(SMTP_HOST)'
+    - name: OPENPROJECT_SMTP__PORT
+      value: '$(SMTP_PORT)'
+    - name: OPENPROJECT_SMTP__USER__NAME
+      value: '$(SMTP_USER)'
+    - name: OPENPROJECT_SMTP__PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: OPENPROJECT_SMTP__ENABLE__STARTTLS__AUTO
+      value: 'true'
+    - name: OPENPROJECT_MAIL__FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
   envVars:
-  - name: OPENPROJECT_HTTPS
-    value: 'true'
+  # Admin account, created by upstream's seeder (AdminUserSeeder) on the
+  # first start only; login "admin". No forced password change.
+  - name: OPENPROJECT_SEED__ADMIN__USER__PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: OPENPROJECT_SEED__ADMIN__USER__PASSWORD__RESET
+    value: 'false'
+  - name: OPENPROJECT_SEED__ADMIN__USER__MAIL
+    value: admin@example.net
+  - name: SECRET_KEY_BASE
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # Public URL: links in emails, allowed Host header, secure cookies.
   - name: OPENPROJECT_HOST__NAME
     value: '{{STACKBLAZE_APP_HOST}}'
-  - name: DATABASE_URL
-    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
-  - name: OPENPROJECT_SECRET_KEY_BASE
-    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
-  - name: MIGRATE
+  - name: OPENPROJECT_HTTPS
     value: 'true'
-  - name: OPENPROJECT_ATTACHMENTS__STORAGE__PATH
-    value: /var/openproject/assets
+  - name: OPENPROJECT_SMTP__DOMAIN
+    value: '{{STACKBLAZE_APP_HOST}}'
+  # Closed sign-up (upstream default 2 = anyone may register, admin
+  # activates). Invite users instead.
+  - name: OPENPROJECT_SELF__REGISTRATION
+    value: '0'
+  - name: DATABASE_URL
+    value: 'postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?pool=20&encoding=unicode&reconnect=true'
+  - name: OPENPROJECT_RAILS__CACHE__STORE
+    value: redis
+  - name: OPENPROJECT_CACHE__REDIS__URL
+    value: '$(REDIS_URL)'
+  # The slim image defaults this to "auto", which only the all-in-one image
+  # resolves (bundled hocuspocus). No collaboration server here.
+  - name: OPENPROJECT_COLLABORATIVE__EDITING__HOCUSPOCUS__URL
+    value: ''
+  # The release-check badge on the admin pages calls releases.openproject.com.
+  - name: OPENPROJECT_SECURITY__BADGE__DISPLAYED
+    value: 'false'
   extraVolumes:
+  # APP_DATA_PATH (Dockerfile VOLUME); attachments go to its files/ folder
+  # (OPENPROJECT_ATTACHMENTS__STORAGE__PATH in the image). Web and worker
+  # both mount it.
   - accessModes:
     - ReadWriteMany
     emptyDir: false
@@ -99,28 +182,82 @@ spec:
     size: 5Gi
     storageClass: shared
   cronjobs: []
+  # Upstream's docker-compose runs web, worker (GoodJob: mail, exports,
+  # notifications, scheduled jobs) and a one-off seeder from one image. Here
+  # the web pod migrates and seeds before Puma starts (PROC_TYPE=web) and the
+  # worker pod (PROC_TYPE=worker) waits until that is done.
   web:
     replicaCount: 1
   worker:
-    replicaCount: 0
+    replicaCount: 1
   resources:
     requests:
-      cpu: 500m
+      cpu: 250m
       memory: 1Gi
     limits:
-      cpu: '1'
-      memory: 2Gi
+      cpu: '2'
+      memory: 2560Mi
+  # /health_checks/default checks the database. The first start loads the
+  # schema and the seed data before Puma listens.
   healthcheck:
     enabled: true
     path: /health_checks/default
-    startupSeconds: 600
+    startupSeconds: 900
     timeoutSeconds: 5
     periodSeconds: 10
   image:
     containerPort: '8080'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
+    # Official slim image (Dockerfile target "slim" at v18.0.2): USER app
+    # (uid 1000), Puma on 8080, entrypoint only puts the PostgreSQL client on
+    # the PATH.
     repository: docker.io/openproject/openproject
-    tag: 16-slim
+    tag: 18.0.2-slim
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -e
+      export PGBIN="/usr/lib/postgresql/$PGVERSION/bin"
+      export PATH="$PGBIN:$PATH"
+      # /tmp is a fresh emptyDir in every pod; the image creates its upload
+      # folder there at build time.
+      mkdir -p /tmp/op_uploaded_files "$OPENPROJECT_ATTACHMENTS__STORAGE__PATH"
+      if [ "$PROC_TYPE" = "worker" ]; then
+        # Start once the web pod has loaded the schema and seeded the admin.
+        until psql -qtAX -c "SELECT 1 FROM users WHERE admin AND type = 'User' LIMIT 1" 2>/dev/null | grep -q 1; do
+          echo "[worker] waiting for the web pod to set up the database"
+          sleep 10
+        done
+        exec ./docker/prod/worker
+      fi
+      # Wait for a real database login, not just an open port.
+      i=0
+      until psql -qtAX -c 'SELECT 1' >/dev/null 2>&1; do
+        i=$((i + 1))
+        if [ "$i" -ge 90 ]; then echo "PostgreSQL not reachable" >&2; exit 1; fi
+        echo "waiting for PostgreSQL"
+        sleep 5
+      done
+      # Is this the first seed of the MCP server setting? (No table or no row yet.)
+      MCP_NEW=t
+      if [ "$(psql -qtAX -c "SELECT to_regclass('public.mcp_configurations') IS NOT NULL")" = t ] &&
+        [ "$(psql -qtAX -c "SELECT count(*) FROM mcp_configurations WHERE identifier = 'mcp_server'")" != 0 ]; then
+        MCP_NEW=f
+      fi
+      # Upstream's seeder service: schema load or migrations, then db:seed
+      # (idempotent; the admin is only created when none exists).
+      ./docker/prod/seeder
+      # The seed turns the MCP server (/mcp, for AI clients) on. Start with it
+      # off; an admin can turn it on under Administration > Model Context
+      # Protocol (MCP). Later starts leave the admin's choice alone.
+      if [ "$MCP_NEW" = t ]; then
+        psql -qtAX -c "UPDATE mcp_configurations SET enabled = false WHERE identifier = 'mcp_server'"
+        echo "MCP server switched off (first start)"
+      fi
+      exec ./docker/prod/web
     run:
       securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
         readOnlyRootFilesystem: false
