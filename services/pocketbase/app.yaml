@@ -178,7 +178,8 @@ spec:
     containerPort: '8090'
     pullPolicy: IfNotPresent
     repository: ghcr.io/stackblaze/stack-templates/pocketbase
-    tag: 0.40.6
+    # Release tag from .github/workflows/build-pocketbase.yaml (IMAGE_TAG).
+    tag: 0.40.6-sb.1
     run:
       securityContext:
         readOnlyRootFilesystem: false

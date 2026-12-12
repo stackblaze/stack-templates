@@ -3,8 +3,9 @@ name: Build PocketBase image
 # PocketBase ships release binaries, not a container image, so the catalog
 # template runs this one: services/pocketbase/image (pinned upstream release,
 # checksum-verified, non-root, plus the StackBlaze boot hook). main/staging
-# pushes publish the release tag the template uses; any other branch publishes
-# only <version>-<sha> for pre-merge testing.
+# pushes publish the release tag the template uses (IMAGE_TAG, only if it does
+# not exist yet); every push also publishes <IMAGE_TAG>-<sha> for pre-merge
+# testing.
 on:
   workflow_dispatch:
   push:
@@ -18,7 +19,13 @@ permissions:
 
 env:
   IMAGE: ghcr.io/stackblaze/stack-templates/pocketbase
-  VERSION: 0.40.6
+  # Upstream PocketBase release the image is built from.
+  PB_VERSION: 0.40.6
+  # Our image's release tag: <upstream>-sb.<n>. Bump n for every change to
+  # services/pocketbase/image, and set services/pocketbase/app.yaml image.tag
+  # to the same value. Never the bare upstream version: a published release
+  # tag is what deployed templates pull, so it is never overwritten (below).
+  IMAGE_TAG: 0.40.6-sb.1
 
 jobs:
   build:
@@ -27,22 +34,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Tags
-        id: tags
-        run: |
-          short="${GITHUB_SHA::7}"
-          tags="${IMAGE}:${VERSION}-${short}"
-          if [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_REF" = refs/heads/staging ]; then
-            tags="${tags},${IMAGE}:${VERSION}"
-          fi
-          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
-
       - name: Log in to GHCR
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags
+        id: tags
+        run: |
+          case "$IMAGE_TAG" in
+            "$PB_VERSION"-sb.[0-9]*) ;;
+            *) echo "::error::IMAGE_TAG ($IMAGE_TAG) must be ${PB_VERSION}-sb.<n>"; exit 1 ;;
+          esac
+          short="${GITHUB_SHA::7}"
+          tags="${IMAGE}:${IMAGE_TAG}-${short}"
+          if [ "$GITHUB_REF" = refs/heads/main ] || [ "$GITHUB_REF" = refs/heads/staging ]; then
+            # Release tags are immutable: publish one only if it does not
+            # exist yet (a staging -> main promotion of the same IMAGE_TAG
+            # leaves the staging build in place).
+            if docker buildx imagetools inspect "${IMAGE}:${IMAGE_TAG}" >/dev/null 2>&1; then
+              echo "::warning::${IMAGE}:${IMAGE_TAG} already exists: not overwritten. Bump IMAGE_TAG for a new image."
+            else
+              tags="${tags},${IMAGE}:${IMAGE_TAG}"
+            fi
+          fi
+          echo "tags=${tags}" >> "$GITHUB_OUTPUT"
+          echo "tags: ${tags}"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -55,8 +74,8 @@ jobs:
           push: true
           tags: ${{ steps.tags.outputs.tags }}
           build-args: |
-            PB_VERSION=${{ env.VERSION }}
+            PB_VERSION=${{ env.PB_VERSION }}
           labels: |
             org.opencontainers.image.source=https://github.com/stackblaze/stack-templates
-            org.opencontainers.image.description=PocketBase ${{ env.VERSION }} for the StackBlaze catalog
+            org.opencontainers.image.description=PocketBase ${{ env.PB_VERSION }} for the StackBlaze catalog (${{ env.IMAGE_TAG }})
             org.opencontainers.image.licenses=MIT
