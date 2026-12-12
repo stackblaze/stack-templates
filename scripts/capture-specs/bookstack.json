@@ -1,0 +1,21 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/login",
+    "steps": [
+      { "waitForSelector": "input[name=email]" },
+      { "fill": { "input[name=email]": "${BOOKSTACK_ADMIN_EMAIL}" } },
+      { "fill": { "input[name=password]": "${BOOKSTACK_ADMIN_PASSWORD}" } },
+      { "click": "button[type=submit]" },
+      { "waitForSelector": "header .user-name" }
+    ],
+    "waitAfterMs": 1500
+  },
+  "pages": [
+    { "name": "page", "path": "/books/deployment-runbooks/page/release-process", "waitMs": 2500 },
+    { "name": "shelf", "path": "/shelves/engineering-handbook", "waitMs": 2500 },
+    { "name": "editor", "path": "/books/deployment-runbooks/page/release-process/edit", "waitMs": 3000,
+      "steps": [ { "waitForSelector": ".editor-content-area[contenteditable=true]" } ] }
+  ]
+}

@@ -1872,34 +1872,40 @@
   },
   {
    "name": "bookstack",
-   "description": "BookStack is an opinionated documentation platform that provides a pleasant and simple out-of-the-box experience.",
+   "description": "BookStack is a simple, self-hosted wiki for documentation, organised into shelves, books, chapters and pages, with a WYSIWYG and a Markdown editor.",
    "source": "https://github.com/BookStackApp/BookStack",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/bookstack/icon.png",
    "website": "https://www.bookstackapp.com/",
-   "installation": "",
-   "architecture": [],
+   "installation": "Sign in with the email in BOOKSTACK_ADMIN_EMAIL and the password generated in BOOKSTACK_ADMIN_PASSWORD (both under Variables). The template replaces BookStack's default admin@admin.com / password account with this admin on the first start, so the default login never works. The first start sets up the database and takes about a minute. After signing in, change the admin email in My Account to a real address you read, so password resets reach you; the variables are only used while no other admin exists. Public registration and public viewing are off until you turn them on in Settings. The Email add-on sends invites, password resets and notifications through a background queue. Images and attachments are kept on the /config volume.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
-    "documentation"
+    "documentation",
+    "knowledgebase"
    ],
    "screenshots": [
-    "https://www.bookstackapp.com/images/screenshots/page-view.png",
-    "https://www.bookstackapp.com/images/screenshots/page-edit.png",
-    "https://www.bookstackapp.com/images/screenshots/books-view.png",
-    "https://www.bookstackapp.com/images/screenshots/book-sorting.png",
-    "https://www.bookstackapp.com/images/screenshots/search.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/bookstack/screenshot-page.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/bookstack/screenshot-shelf.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/bookstack/screenshot-editor.png"
    ],
-   "links": [],
+   "links": [
+    "https://www.bookstackapp.com/docs/",
+    "https://docs.linuxserver.io/images/docker-bookstack/"
+   ],
    "addons": [
-    "MariaDB"
+    "MariaDB",
+    "Smtp"
    ],
-   "stars": 18752,
-   "forks": 2380,
-   "watchers": 18752,
-   "issues": 0,
-   "last_updated": "2026-05-11T07:44:32Z",
-   "last_pushed": "2026-05-11T04:31:34Z",
+   "stars": 19171,
+   "forks": 2435,
+   "watchers": 19171,
+   "issues": 3,
+   "last_updated": "2026-12-12T00:12:59Z",
+   "last_pushed": "2026-12-12T04:30:55Z",
    "created_at": "2015-08-29T10:26:44Z",
-   "size": 51336,
+   "size": 54257,
    "language": "PHP",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/bookstack/app.yaml",
