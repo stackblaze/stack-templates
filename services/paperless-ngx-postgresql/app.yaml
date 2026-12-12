@@ -3,113 +3,24 @@ kind: KuberoApp
 metadata:
   name: paperless-ngx
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: 'A community-supported supercharged version of
-      paperless: scan, index and archive all your physical documents'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Scan, OCR, tag and search all your documents in one private archive.\nPaperless-ngx turns paper and PDFs into a searchable, organised library with tags, correspondents and workflows."
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/paperless-ngx-postgresql/icon.png
-    kubero.dev/template.installation: run `python3 manage.py createsuperuser` from
-      within the container to create an admin user
-    kubero.dev/template.links: '["https://docs.paperless-ngx.com/setup/#docker"]'
-    kubero.dev/template.screenshots: '["https://docs.paperless-ngx.com/assets/screenshots/dashboard.png",
-      "https://docs.paperless-ngx.com/assets/screenshots/documents-largecards.png"]'
+    kubero.dev/template.installation: 'Sign in at the app URL as admin with the password in PAPERLESS_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, and public sign-up is off). Change the admin email under My Profile so password resets reach you. Upload PDFs, images and Office documents in the web app or the mobile apps: Paperless OCRs them in English by default (set PAPERLESS_OCR_LANGUAGE, and PAPERLESS_OCR_LANGUAGES for extra language packs), and the bundled Gotenberg and Tika services convert Word, Excel, PowerPoint, LibreOffice and .eml files. Originals and archived PDFs are stored on the shared volume at /usr/src/paperless/media, the search index and classifier at /usr/src/paperless/data. Password resets, workflow emails and "send document by email" go through the Email add-on. AI features are off; turn them on in the app settings with your own model provider.'
+    kubero.dev/template.links: '["https://docs.paperless-ngx.com/", "https://docs.paperless-ngx.com/configuration/", "https://docs.paperless-ngx.com/setup/#docker"]'
+    kubero.dev/template.screenshots: '[]'
     kubero.dev/template.source: https://github.com/paperless-ngx/paperless-ngx
     kubero.dev/template.categories: '["productivity", "work", "utilities"]'
-    kubero.dev/template.title: Paperless-NGX PostgreSQL
+    kubero.dev/template.title: Paperless-ngx
     kubero.dev/template.website: https://docs.paperless-ngx.com/
   labels:
     manager: kubero
 spec:
   name: paperless-ngx
   deploymentstrategy: docker
-  envVars:
-  - name: PAPERLESS_SECRET_KEY
-    value: 70zcjuy9cy9NcIrj++eK2FR0E/Kdb3d3VZhRw8UmDSg=
-  - name: PAPERLESS_REDIS
-    value: 'redis://$(REDISHOST):$(REDISPORT)'
-  - name: PAPERLESS_URL
-    value: '{{STACKBLAZE_APP_URL}}'
-  - name: PAPERLESS_DBHOST
-    value: '$(PGHOST)'
-  - name: PAPERLESS_DBNAME
-    value: '$(PGDATABASE)'
-  - name: PAPERLESS_DBPORT
-    value: '$(PGPORT)'
-  - name: PAPERLESS_DBUSER
-    value: '$(PGUSER)'
-  - name: PAPERLESS_DBPASS
-    value: '$(PGPASSWORD)'
-  - name: PAPERLESS_ADMIN_USER
-    value: administrator
-  - name: PAPERLESS_ADMIN_MAIL
-    value: admin@example.com
-  - name: PAPERLESS_ADMIN_PASSWORD
-    value: administrator
-  - name: PAPERLESS_WEBSERVER_WORKERS
-    value: '1'
-  - name: PAPERLESS_TASK_WORKERS
-    value: '1'
-  - name: PAPERLESS_ENABLE_NLTK
-    value: 'false'
-  extraVolumes:
-  - accessModes:
-    - ReadWriteMany
-    emptyDir: false
-    mountPath: /usr/src/paperless/export
-    name: paperless-export-volume
-    size: 1Gi
-    storageClass: shared
-  - accessModes:
-    - ReadWriteMany
-    emptyDir: false
-    mountPath: /usr/src/paperless/consume
-    name: paperless-consume-volume
-    size: 1Gi
-    storageClass: shared
-  - accessModes:
-    - ReadWriteMany
-    emptyDir: false
-    mountPath: /usr/src/paperless/media
-    name: paperless-media-volume
-    size: 1Gi
-    storageClass: shared
-  - accessModes:
-    - ReadWriteMany
-    emptyDir: false
-    mountPath: /usr/src/paperless/data
-    name: paperless-data-volume
-    size: 1Gi
-    storageClass: shared
-  cronjobs: []
   addons:
-  - displayName: Valkey
-    env: []
-    icon: /img/addons/redis.svg
-    id: kubero-operator
-    kind: Valkey
-    resourceDefinitions:
-      Valkey:
-        apiVersion: rds.valkey.buf.red/v1alpha1
-        kind: Valkey
-        metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-valkey'
-        spec:
-          version: '8.0'
-          arch: replica
-          replicas:
-            shards: 1
-            replicasOfShard: 1
-          access:
-            serviceType: ClusterIP
-          storage:
-            capacity: 1Gi
-            storageClassName: fast
-          resources:
-            requests:
-              cpu: 50m
-              memory: 256Mi
-            limits:
-              cpu: 500m
-              memory: 256Mi
+  # Postgres, as upstream's docker-compose.postgres-tika.yml (PAPERLESS_DBHOST
+  # and friends, src/paperless/settings/parsers.py parse_db_settings).
   - displayName: PostgreSQL (CloudNativePG)
     env: []
     icon: /img/addons/pgsql.svg
@@ -156,7 +67,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: paperless
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -165,7 +76,147 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: paperless
-          password: paperless
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Celery broker and result backend, Django channels (live task updates) and
+  # the read cache (settings PAPERLESS_REDIS). Upstream's compose uses Valkey.
+  # The Valkey add-on has no password.
+  - displayName: Valkey
+    env: []
+    icon: /img/addons/redis.svg
+    id: kubero-operator
+    kind: Valkey
+    resourceDefinitions:
+      Valkey:
+        apiVersion: rds.valkey.buf.red/v1alpha1
+        kind: Valkey
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-valkey'
+        spec:
+          version: '8.0'
+          arch: replica
+          replicas:
+            shards: 1
+            replicasOfShard: 1
+          access:
+            serviceType: ClusterIP
+          storage:
+            capacity: 1Gi
+            storageClassName: fast
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+  # Platform email (README "Email contract"). Django's SMTP backend
+  # (settings PAPERLESS_EMAIL_*): password resets (allauth), workflow email
+  # actions and "send document by email". Port 587 with STARTTLS. Django takes
+  # SMTP_FROM as it is, display name included.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: PAPERLESS_EMAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: PAPERLESS_EMAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: PAPERLESS_EMAIL_HOST_USER
+      value: '$(SMTP_USER)'
+    - name: PAPERLESS_EMAIL_HOST_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: PAPERLESS_EMAIL_FROM
+      value: '$(SMTP_FROM)'
+    - name: PAPERLESS_EMAIL_USE_TLS
+      value: 'true'
+    resourceDefinitions: {}
+  envVars:
+  # Admin account, created on the first start by the image's init-superuser
+  # step (manage.py manage_superuser). It never changes an existing user.
+  - name: PAPERLESS_ADMIN_USER
+    value: admin
+  - name: PAPERLESS_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: PAPERLESS_ADMIN_MAIL
+    value: admin@example.com
+  - name: PAPERLESS_SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # Sets ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS and CORS to the app URL. The
+  # platform's HTTP probe sends the same Host header.
+  - name: PAPERLESS_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: PAPERLESS_PROXY_SSL_HEADER
+    value: '["HTTP_X_FORWARDED_PROTO", "https"]'
+  - name: PAPERLESS_COOKIE_SECURE
+    value: 'true'
+  - name: PAPERLESS_DBENGINE
+    value: postgresql
+  - name: PAPERLESS_DBHOST
+    value: '$(PGHOST)'
+  - name: PAPERLESS_DBPORT
+    value: '$(PGPORT)'
+  - name: PAPERLESS_DBNAME
+    value: '$(PGDATABASE)'
+  - name: PAPERLESS_DBUSER
+    value: '$(PGUSER)'
+  - name: PAPERLESS_DBPASS
+    value: '$(PGPASSWORD)'
+  - name: PAPERLESS_REDIS
+    value: '$(REDIS_URL)'
+  # Office documents and .eml files, through the two companion services below
+  # (upstream's docker-compose.postgres-tika.yml). Siblings of a catalog group
+  # are reached as <nameHint>-<suffix>-kuberoapp on port 80.
+  - name: PAPERLESS_TIKA_ENABLED
+    value: 'true'
+  - name: PAPERLESS_TIKA_ENDPOINT
+    value: http://paperless-tika-{{STACKBLAZE_NAME_SUFFIX}}-kuberoapp
+  - name: PAPERLESS_TIKA_GOTENBERG_ENDPOINT
+    value: http://paperless-gotenberg-{{STACKBLAZE_NAME_SUFFIX}}-kuberoapp
+  # The consume folder sits on a shared network volume, where inotify does not
+  # see files written by other pods; upstream's docs say to poll there.
+  - name: PAPERLESS_CONSUMER_POLLING_INTERVAL
+    value: '30'
+  extraVolumes:
+  # Upstream's four mounts (Dockerfile VOLUME, compose). data: search index
+  # (whoosh), classifier model, celerybeat schedule; media: originals,
+  # archived PDFs, thumbnails; consume: the import folder; export: the
+  # document_exporter backup target. The image starts as root and its
+  # init-folders step chowns them to paperless (uid 1000).
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /usr/src/paperless/data
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 2Gi
+    storageClass: shared
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /usr/src/paperless/media
+    name: '{{STACKBLAZE_APP_NAME}}-media'
+    size: 10Gi
+    storageClass: shared
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /usr/src/paperless/consume
+    name: '{{STACKBLAZE_APP_NAME}}-consume'
+    size: 1Gi
+    storageClass: shared
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /usr/src/paperless/export
+    name: '{{STACKBLAZE_APP_NAME}}-export'
+    size: 2Gi
+    storageClass: shared
+  # One pod writes the search index, the classifier and the task schedule;
+  # the web server, Celery worker, scheduler and consumer all run in it (s6).
+  # A rolling update would run two of each against the same index while the
+  # new pod migrates, so stop the old pod first.
+  rolloutStrategy: Recreate
+  cronjobs: []
   web:
     replicaCount: 1
   worker:
@@ -176,18 +227,78 @@ spec:
       memory: 1Gi
     limits:
       cpu: '2'
-      memory: 4Gi
+      memory: 3Gi
+  # First start runs the migrations and builds the search index before the
+  # web server listens.
   healthcheck:
     enabled: true
-    path: /
-    startupSeconds: 900
+    path: /accounts/login/
+    startupSeconds: 600
     timeoutSeconds: 5
     periodSeconds: 10
   image:
     containerPort: '8000'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
+    # Official image (Dockerfile at v3.6.0): s6-overlay as root, services
+    # dropped to paperless (uid 1000); granian on 8000.
     repository: ghcr.io/paperless-ngx/paperless-ngx
-    tag: latest
+    tag: 3.6.0
     run:
       securityContext:
         readOnlyRootFilesystem: false
+  # Catalog-only: the dashboard creates these as two private services in the
+  # same group (upstream's docker-compose.postgres-tika.yml, same pins).
+  templateServices:
+  # Converts Office documents and emails to PDF. Upstream's compose turns off
+  # JavaScript in Chromium and allows only local files (no tracking pixels).
+  - id: gotenberg
+    nameHint: paperless-gotenberg
+    serviceType: web
+    exposeInternet: false
+    image:
+      repository: docker.io/gotenberg/gotenberg
+      tag: 8.38.1
+      pullPolicy: IfNotPresent
+      containerPort: '3000'
+      command:
+      - /usr/bin/tini
+      - --
+      - gotenberg
+      - --chromium-disable-javascript=true
+      - --chromium-allow-list=^file:///tmp/.*
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: '1'
+        memory: 1Gi
+    healthcheck:
+      enabled: true
+      path: /health
+      startupSeconds: 120
+      timeoutSeconds: 5
+      periodSeconds: 10
+  # Extracts text and metadata from Office documents and emails.
+  - id: tika
+    nameHint: paperless-tika
+    serviceType: web
+    exposeInternet: false
+    image:
+      repository: docker.io/apache/tika
+      tag: 3.3.1.0
+      pullPolicy: IfNotPresent
+      containerPort: '9998'
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: '1'
+        memory: 1Gi
+    healthcheck:
+      enabled: true
+      path: /tika
+      startupSeconds: 180
+      timeoutSeconds: 5
+      periodSeconds: 10

@@ -2059,36 +2059,39 @@
   },
   {
    "name": "paperless-ngx-postgresql",
-   "description": "A community-supported supercharged version of paperless: scan, index and archive all your physical documents",
+   "description": "Scan, OCR, tag and search all your documents in one private archive.\nPaperless-ngx turns paper and PDFs into a searchable, organised library with tags, correspondents and workflows.",
    "source": "https://github.com/paperless-ngx/paperless-ngx",
-   "icon": "https://avatars.githubusercontent.com/u/99562962",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/paperless-ngx-postgresql/icon.png",
    "website": "https://docs.paperless-ngx.com/",
-   "installation": "run `python3 manage.py createsuperuser` from within the container to create an admin user",
-   "architecture": [],
+   "installation": "Sign in at the app URL as admin with the password in PAPERLESS_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, and public sign-up is off). Change the admin email under My Profile so password resets reach you. Upload PDFs, images and Office documents in the web app or the mobile apps: Paperless OCRs them in English by default (set PAPERLESS_OCR_LANGUAGE, and PAPERLESS_OCR_LANGUAGES for extra language packs), and the bundled Gotenberg and Tika services convert Word, Excel, PowerPoint, LibreOffice and .eml files. Originals and archived PDFs are stored on the shared volume at /usr/src/paperless/media, the search index and classifier at /usr/src/paperless/data. Password resets, workflow emails and \"send document by email\" go through the Email add-on. AI features are off; turn them on in the app settings with your own model provider.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "productivity",
     "work",
     "utilities"
    ],
-   "screenshots": [
-    "https://docs.paperless-ngx.com/assets/screenshots/dashboard.png",
-    "https://docs.paperless-ngx.com/assets/screenshots/documents-largecards.png"
-   ],
+   "screenshots": [],
    "links": [
+    "https://docs.paperless-ngx.com/",
+    "https://docs.paperless-ngx.com/configuration/",
     "https://docs.paperless-ngx.com/setup/#docker"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 40537,
-   "forks": 2679,
-   "watchers": 40537,
-   "issues": 6,
-   "last_updated": "2026-05-11T11:59:41Z",
-   "last_pushed": "2026-05-11T01:10:11Z",
+   "stars": 49215,
+   "forks": 3520,
+   "watchers": 163,
+   "issues": 4,
+   "last_updated": "2026-12-12T14:31:15Z",
+   "last_pushed": "2026-12-12T12:19:17Z",
    "created_at": "2022-02-12T21:56:52Z",
-   "size": 185141,
+   "size": 241451,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/paperless-ngx-postgresql/app.yaml",
