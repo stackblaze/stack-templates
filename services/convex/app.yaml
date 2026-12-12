@@ -3,36 +3,16 @@ kind: KuberoApp
 metadata:
   name: convex
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Open-source reactive backend-as-a-service with
-      a TypeScript database, server functions, file storage, and real-time sync.
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: Open-source reactive backend with a TypeScript
+      database, server functions, file storage and real-time sync, self-hosted from
+      the official Convex backend and dashboard images.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/convex/icon.png
-    kubero.dev/template.installation: 'This template deploys ONLY the Convex backend
-      (ghcr.io/get-convex/convex-backend). It exposes two HTTP ports: 3210 is the
-      client API / sync endpoint (containerPort, what you publish as CONVEX_CLOUD_ORIGIN)
-      and 3211 serves HTTP actions / the ''site'' origin (CONVEX_SITE_ORIGIN). Because
-      Kubero routes a single ingress to one port, the public URL maps to 3210; if
-      you need HTTP actions reachable externally, expose port 3211 with a second route
-      or host and update CONVEX_SITE_ORIGIN accordingly. COMPANION SERVICE: deploy
-      the Convex dashboard separately as its own app from image ghcr.io/get-convex/convex-dashboard:latest
-      (listens on 6791), and point its NEXT_PUBLIC_DEPLOYMENT_URL at this backend''s
-      CONVEX_CLOUD_ORIGIN. Database: the bundled Postgres add-on holds all application
-      data; note POSTGRES_URL must be the SERVER connection string WITHOUT a database
-      path (Convex creates and manages its own database named after INSTANCE_NAME).
-      DO_NOT_REQUIRE_SSL=true is set because the in-cluster Postgres uses plaintext;
-      remove it if you front Postgres with TLS. ROTATE before going live: INSTANCE_SECRET
-      (openssl rand -hex 32) and the Postgres password. FIRST RUN: after the backend
-      is up, generate a deploy admin key with `kubectl exec <backend-pod> -- ./generate_admin_key.sh`
-      (or `docker compose exec backend ./generate_admin_key.sh` style) and use it
-      as CONVEX_SELF_HOSTED_ADMIN_KEY when running `npx convex deploy/dev` against
-      CONVEX_SELF_HOSTED_URL (the 3210 origin). File storage defaults to the local
-      persistent volume at /convex/data; for production-scale file/snapshot storage
-      Convex can use S3-compatible object storage via the AWS_* / S3_STORAGE_*_BUCKET
-      env vars (not configured here).'
+    kubero.dev/template.installation: 'Self-hosted Convex (official images ghcr.io/convex/convex-backend and convex-dashboard, release 4133a70 of 2026-11-30) as two services: convex-api (the backend) and convex-dashboard, with PostgreSQL for your data and a volume for files and pushed code. Licence: FSL-1.1-Apache-2.0 (Functional Source License; each release becomes Apache 2.0 two years later). You may run it for your own apps, but not to offer a competing Convex service. INSTANCE_SECRET is generated at deploy. To get your admin key, open the convex-api service, go to Scheduled tasks and run admin-key (or run stackblaze cron run admin-key): the task runs upstream''s generate_admin_key.sh and prints the key in its log. Keep it secret; anyone holding it has full access. Sign in to the convex-dashboard URL with that key. To push functions from your project, set CONVEX_SELF_HOSTED_URL to the convex-api URL and CONVEX_SELF_HOSTED_ADMIN_KEY to the key in .env.local, then run npx convex deploy (or npx convex dev). Your app''s client connects to the same convex-api URL, and HTTP actions are served under its /http path (CONVEX_SITE_ORIGIN). The open-source self-hosted edition runs as a single backend: no Convex Cloud features such as preview deployments, teams or managed backups. Usage reporting to Convex (beacon) is off. Back up with npx convex export.'
     kubero.dev/template.links: '["https://docs.convex.dev/self-hosting", "https://github.com/get-convex/convex-backend/blob/main/self-hosted/README.md"]'
-    kubero.dev/template.screenshots: '["https://www.convex.dev/api/og?title=The%20backend%20building%20blocks%20for%20your%20agents"]'
+    kubero.dev/template.screenshots: '[]'
     kubero.dev/template.source: https://github.com/get-convex/convex-backend
-    kubero.dev/template.categories: '["development", "data", "automation"]'
+    kubero.dev/template.categories: '["development", "data"]'
     kubero.dev/template.title: Convex
     kubero.dev/template.website: https://www.convex.dev
   labels:
@@ -40,6 +20,32 @@ metadata:
 spec:
   name: convex
   deploymentstrategy: docker
+  # Synthetic monorepo key: the canvas groups siblings by clone_url (+ branch).
+  gitrepo:
+    admin: false
+    clone_url: https://github.com/get-convex/convex-backend.git
+    default_branch: main
+    private: false
+    ssh_url: ''
+  # Self-hosted Convex as upstream's self-hosted/docker/docker-compose.yml:
+  # backend (this app) + dashboard (templateServices below), same release on
+  # both (upstream CHANGELOG: "use the same version of convex-backend and
+  # convex-dashboard"). Pinned to the commit tag `latest` points at
+  # (4133a70fbe1f…, 2026-11-30); upstream tags images by commit only.
+  # Dependency check (4133a70):
+  # - Database: PostgreSQL via POSTGRES_URL (self-hosted/advanced/
+  #   postgres_or_mysql.md): the server URL WITHOUT a database name; the
+  #   backend uses the database named after INSTANCE_NAME (convex), which the
+  #   add-on creates and gives to the app role. SQLite (the image default) is
+  #   not used.
+  # - Cache: none.
+  # - Volume: yes. run_backend.sh keeps file storage, pushed modules, search
+  #   indexes and exports under --local-storage /convex/data/storage, TMPDIR
+  #   /convex/data/tmp, and read_credentials.sh keeps the instance name and
+  #   secret in /convex/data/credentials (Dockerfile VOLUME /convex/data).
+  # - S3: optional (S3_STORAGE_*_BUCKET, all six or none); the volume is
+  #   upstream's default and is used here.
+  # - SMTP: none (no mail code or settings in the backend or dashboard).
   addons:
   - displayName: PostgreSQL (CloudNativePG)
     env: []
@@ -54,7 +60,8 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-postgresql'
         spec:
           instances: 1
-          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          # Upstream tests the backend on Postgres 17.
+          imageName: ghcr.io/cloudnative-pg/postgresql:17
           primaryUpdateStrategy: unsupervised
           storage:
             storageClass: smart
@@ -68,6 +75,7 @@ spec:
               memory: 1Gi
           bootstrap:
             initdb:
+              # = INSTANCE_NAME ("-" becomes "_"): the database Convex uses.
               database: convex
               owner: convex
               secret:
@@ -83,7 +91,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: convex
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -92,21 +100,37 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: convex
-          password: convex
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
+  # Names the database (see the add-on) and is part of every admin key.
   - name: INSTANCE_NAME
     value: convex
+  # 32 bytes as 64 hex characters (upstream: openssl rand -hex 32). Admin
+  # keys are derived from it.
   - name: INSTANCE_SECRET
-    value: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    value: '{{STACKBLAZE_GEN_HEX:64}}'
+  # The client API / sync URL, and HTTP actions, which the backend also
+  # serves on its main port under /http (upstream's Railway and Fly guides).
   - name: CONVEX_CLOUD_ORIGIN
     value: '{{STACKBLAZE_APP_URL}}'
   - name: CONVEX_SITE_ORIGIN
-    value: '{{STACKBLAZE_APP_URL}}'
+    value: '{{STACKBLAZE_APP_URL}}/http'
+  # Server URL only: Convex appends the database (INSTANCE_NAME). The
+  # add-on's TLS certificate is signed by its own CA, which the backend does
+  # not trust, and tokio-postgres' default sslmode (prefer) then fails the
+  # handshake: plain connections inside the cluster.
   - name: POSTGRES_URL
-    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=disable'
+    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/?sslmode=disable'
+  # Otherwise the backend adds sslmode=require.
   - name: DO_NOT_REQUIRE_SSL
-    value: 'true'
+    value: '1'
+  # Usage beacon to Convex off.
   - name: DISABLE_BEACON
+    value: '1'
+  # upstream compose defaults
+  - name: DOCUMENT_RETENTION_DELAY
+    value: '172800'
+  - name: DISABLE_METRICS_ENDPOINT
     value: 'true'
   - name: RUST_LOG
     value: info
@@ -118,16 +142,92 @@ spec:
     name: '{{STACKBLAZE_APP_NAME}}-data'
     size: 5Gi
     storageClass: shared
-  cronjobs: []
+  # The admin key: upstream's generate_admin_key.sh derives it from
+  # INSTANCE_NAME and INSTANCE_SECRET and prints it. Parked (never scheduled);
+  # the owner runs it from Scheduled tasks and reads the key in its log. Task
+  # pods do not mount the volume, so the credentials directory upstream's
+  # script writes to is a scratch one.
+  cronjobs:
+  - name: admin-key
+    schedule: '0 0 1 1 *'
+    suspend: true
+    concurrencyPolicy: Forbid
+    restartPolicy: Never
+    backoffLimit: 0
+    activeDeadlineSeconds: 120
+    ttlSecondsAfterFinished: 3600
+    command:
+    - /bin/bash
+    - -c
+    - cd /convex && ./generate_admin_key.sh
+    env:
+    - name: CREDENTIALS_DIR
+      value: /tmp/convex-credentials
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  # One backend at a time: it holds the database lease and keeps state on
+  # the volume; upstream runs a single backend.
+  rolloutStrategy: Recreate
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /version
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
   image:
     containerPort: '3210'
-    pullPolicy: Always
-    repository: ghcr.io/get-convex/convex-backend
-    tag: latest
+    pullPolicy: IfNotPresent
+    repository: ghcr.io/convex/convex-backend
+    tag: 4133a70fbe1fb3565c51e806a362d3c11a4afed4
     run:
       securityContext:
         readOnlyRootFilesystem: false
+  exposeInternet: true
+  # Catalog-only (not written to the KuberoApp CR). The dashboard expands these
+  # into sibling apps; the add-on stays on the backend.
+  templateServices:
+  - id: dashboard
+    nameHint: convex-dashboard
+    exposeInternet: true
+    image:
+      repository: ghcr.io/convex/convex-dashboard
+      tag: 4133a70fbe1fb3565c51e806a362d3c11a4afed4
+      pullPolicy: IfNotPresent
+      containerPort: '6791'
+      run:
+        securityContext:
+          runAsUser: 1001
+          runAsGroup: 1001
+          readOnlyRootFilesystem: false
+    envVars:
+    # Filled by the platform with the backend's public URL (the group's entry).
+    - name: WEB_URL
+      value: ''
+    # The backend URL the dashboard (in the browser) talks to.
+    - name: NEXT_PUBLIC_DEPLOYMENT_URL
+      value: '$(WEB_URL)'
+    # Next.js binds to HOSTNAME, which Kubernetes sets to the pod name.
+    - name: HOSTNAME
+      value: 0.0.0.0
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+      limits:
+        cpu: '1'
+        memory: 512Mi
+    healthcheck:
+      enabled: true
+      path: /
+      startupSeconds: 120
+      timeoutSeconds: 5
+      periodSeconds: 10
