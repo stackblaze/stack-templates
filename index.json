@@ -1184,12 +1184,15 @@
   },
   {
    "name": "filebrowser",
-   "description": "Web file manager \u2014 browse, upload, and share files from the browser.",
+   "description": "Web file manager. Browse, upload, preview, edit and share the files in a directory from your browser.",
    "source": "https://github.com/filebrowser/filebrowser",
    "icon": "https://avatars.githubusercontent.com/u/35781395?v=4",
-   "website": "https://filebrowser.org/",
-   "installation": "Default login: admin/admin. Database and config persist under /database and /config volumes.",
-   "architecture": [],
+   "website": "https://github.com/filebrowser/filebrowser",
+   "installation": "Open your app URL and sign in as admin with the generated password in FILEBROWSER_ADMIN_PASSWORD (under Variables). The template creates this account on the first start, before the app answers, so there is no default login and nobody else can claim it. Change the password under Settings > Profile; the variable is only read while the database does not exist yet, so editing it later has no effect. Public sign-up is off. Your files live on the volume at /srv; users, settings and share links live in a BoltDB database on the volume at /database. File Browser runs as a single instance, so a redeploy stops the old server before the new one starts (a few seconds without service). The command runner (shell commands and hooks) stays off. Upstream archived File Browser on 2026-09-01: v2.63.23 is its last release and there will be no further bug or security fixes, and some published advisories are unpatched. Use strong passwords, give extra users only the scope and permissions they need, and protect share links that matter with a password and an expiry. Apache 2.0 licence, no paid tiers, no telemetry.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "utilities",
     "storage",
@@ -1199,17 +1202,18 @@
     "https://raw.githubusercontent.com/filebrowser/filebrowser/master/branding/banner.png"
    ],
    "links": [
-    "https://filebrowser.org/"
+    "https://github.com/filebrowser/filebrowser/tree/master/docs",
+    "https://github.com/filebrowser/filebrowser/security/advisories"
    ],
    "addons": [],
-   "stars": 35080,
-   "forks": 3880,
-   "watchers": 35080,
-   "issues": 43,
-   "last_updated": "2026-06-13T17:49:17Z",
-   "last_pushed": "2026-06-13T17:51:11Z",
+   "stars": 35813,
+   "forks": 4227,
+   "watchers": 35813,
+   "issues": 0,
+   "last_updated": "2026-12-12T14:22:54Z",
+   "last_pushed": "2026-07-31T10:06:58Z",
    "created_at": "2015-09-11T21:21:58Z",
-   "size": 23973,
+   "size": 24323,
    "language": "Go",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/filebrowser/app.yaml",

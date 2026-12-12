@@ -1,34 +1,84 @@
 apiVersion: application.kubero.dev/v1alpha1
 kind: KuberoApp
 metadata:
+  name: filebrowser
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: "Web file manager \u2014 browse, upload, and\
-      \ share files from the browser."
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: Web file manager. Browse, upload, preview,
+      edit and share the files in a directory from your browser.
     kubero.dev/template.icon: https://avatars.githubusercontent.com/u/35781395?v=4
-    kubero.dev/template.installation: 'Default login: admin/admin. Database and config
-      persist under /database and /config volumes.'
-    kubero.dev/template.links: '["https://filebrowser.org/"]'
+    kubero.dev/template.installation: 'Open your app URL and sign in as admin with
+      the generated password in FILEBROWSER_ADMIN_PASSWORD (under Variables). The
+      template creates this account on the first start, before the app answers,
+      so there is no default login and nobody else can claim it. Change the
+      password under Settings > Profile; the variable is only read while the
+      database does not exist yet, so editing it later has no effect. Public
+      sign-up is off. Your files live on the volume at /srv; users, settings and
+      share links live in a BoltDB database on the volume at /database. File
+      Browser runs as a single instance, so a redeploy stops the old server
+      before the new one starts (a few seconds without service). The command
+      runner (shell commands and hooks) stays off. Upstream archived File
+      Browser on 2026-09-01: v2.63.23 is its last release and there will be no
+      further bug or security fixes, and some published advisories are
+      unpatched. Use strong passwords, give extra users only the scope and
+      permissions they need, and protect share links that matter with a
+      password and an expiry. Apache 2.0 licence, no paid tiers, no telemetry.'
+    kubero.dev/template.links: '["https://github.com/filebrowser/filebrowser/tree/master/docs", "https://github.com/filebrowser/filebrowser/security/advisories"]'
     kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/filebrowser/filebrowser/master/branding/banner.png"]'
     kubero.dev/template.source: https://github.com/filebrowser/filebrowser
     kubero.dev/template.categories: '["utilities", "storage", "work"]'
     kubero.dev/template.title: File Browser
-    kubero.dev/template.website: https://filebrowser.org/
+    kubero.dev/template.website: https://github.com/filebrowser/filebrowser
   labels:
     manager: kubero
-  name: filebrowser
 spec:
-  addons: []
-  cronjobs: []
+  name: filebrowser
   deploymentstrategy: docker
-  envVars: []
+  # Dependency check (upstream v2.63.23):
+  # - Database: none. Users, settings and shares are in an embedded BoltDB
+  #   file (docker/common/defaults/settings.json "database":
+  #   /database/filebrowser.db).
+  # - Cache: none. --redisCacheUrl is only for multi-instance upload caches
+  #   (cmd/root.go); this is a single instance.
+  # - Volume: yes. /srv is the served root, /database holds the BoltDB file
+  #   (Dockerfile VOLUME /srv /config /database). /config only holds a
+  #   settings.json that init.sh copies from the image's defaults on every
+  #   start, so it needs no volume; the env below overrides it anyway.
+  # - S3: none (local filesystem only).
+  # - SMTP: none. No mail code or settings in the repo; password changes are
+  #   done by an admin, there is no reset by email.
+  addons: []
+  envVars:
+  # Quick setup (cmd/root.go quickSetup) runs only when the database file is
+  # missing. It creates FB_USERNAME with FB_PASSWORD, which must be a bcrypt
+  # hash; the start command hashes this generated value with upstream's own
+  # `filebrowser hash`. Without it upstream would print a random password to
+  # the log.
+  - name: FILEBROWSER_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: FB_USERNAME
+    value: admin
+  # Port 80 needs NET_BIND_SERVICE as uid 1000; listen on 8080 instead.
+  # healthcheck.sh reads FB_PORT too.
+  - name: FB_PORT
+    value: '8080'
+  - name: FB_ADDRESS
+    value: 0.0.0.0
+  - name: FB_DATABASE
+    value: /database/filebrowser.db
+  - name: FB_ROOT
+    value: /srv
+  # The command runner and hooks are the source of most advisories
+  # (upstream README, issue #5199). Off by default; pinned off here.
+  - name: FB_DISABLE_EXEC
+    value: 'true'
   extraVolumes:
   - accessModes:
     - ReadWriteMany
     emptyDir: false
     mountPath: /srv
-    name: filebrowser-srv
-    size: 1Gi
+    name: '{{STACKBLAZE_APP_NAME}}-files'
+    size: 10Gi
     storageClass: shared
   - accessModes:
     - ReadWriteMany
@@ -37,23 +87,50 @@ spec:
     name: '{{STACKBLAZE_APP_NAME}}-database'
     size: 1Gi
     storageClass: shared
-  - accessModes:
-    - ReadWriteMany
-    emptyDir: false
-    mountPath: /config
-    name: '{{STACKBLAZE_APP_NAME}}-config'
-    size: 100Mi
-    storageClass: shared
-  image:
-    containerPort: '80'
-    pullPolicy: Always
-    repository: docker.io/filebrowser/filebrowser
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
-    tag: latest
-  name: filebrowser
+  # BoltDB takes an exclusive lock on its file: during a rolling update the
+  # new pod would wait for the old one's lock (or two writers would share it
+  # over the shared volume). Stop the old pod first.
+  rolloutStrategy: Recreate
+  cronjobs: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi
+  healthcheck:
+    enabled: true
+    path: /health
+    startupSeconds: 120
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '8080'
+    pullPolicy: IfNotPresent
+    # Official image (busybox, has /bin/sh, USER 1000). Last upstream
+    # release; never :latest.
+    repository: docker.io/filebrowser/filebrowser
+    tag: v2.63.23
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -eu
+      if [ ! -e "$FB_DATABASE" ]; then
+        # First start: quick setup creates the admin from this hash.
+        FB_PASSWORD="$(filebrowser hash "$FILEBROWSER_ADMIN_PASSWORD")"
+        export FB_PASSWORD
+        echo "first start: creating user $FB_USERNAME from FILEBROWSER_ADMIN_PASSWORD"
+      fi
+      unset FILEBROWSER_ADMIN_PASSWORD
+      exec /bin/tini -- /init.sh
+    run:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false
