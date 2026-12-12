@@ -3,40 +3,16 @@ kind: KuberoApp
 metadata:
   name: penpot
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Open-source design and prototyping platform for
-      product teams; the design tool for design and code collaboration.
-    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/penpot/icon.png
-    kubero.dev/template.installation: 'Penpot is a MULTI-CONTAINER stack. This template
-      deploys the PRIMARY web entrypoint, the nginx FRONTEND image `penpotapp/frontend`
-      (HTTP 8080), which serves the SPA and reverse-proxies API/asset traffic to the
-      backend and exporter. By itself the frontend will not function until you also
-      deploy these COMPANION services as their own Kubero apps (all pinned to the
-      SAME version tag 2.16): (1) BACKEND -> image `penpotapp/backend` (listens on
-      HTTP 6060); give it the database/redis/secret env shown below: PENPOT_DATABASE_URI=postgresql://$(PGHOST):$(PGPORT)/$(PGDATABASE),
-      PENPOT_DATABASE_USERNAME=penpot, PENPOT_DATABASE_PASSWORD=penpot, PENPOT_REDIS_URI=redis://rfr-penpot-valkey-readwrite:6379/0,
-      PENPOT_SECRET_KEY=(rotate, `openssl rand -hex 32`), PENPOT_PUBLIC_URI={{STACKBLAZE_APP_URL}},
-      PENPOT_FLAGS, and the assets-fs storage env; it must MOUNT THE SAME shared assets
-      volume at /opt/data/assets as the frontend. (2) EXPORTER -> image `penpotapp/exporter`
-      (HTTP 6061), set PENPOT_PUBLIC_URI=http://penpot-frontend:8080 and PENPOT_REDIS_URI
-      to the same Valkey URI; it renders thumbnails/exports via a headless browser.
-      The frontend reaches the backend/exporter by the env PENPOT_BACKEND_URI / PENPOT_EXPORTER_URI
-      (or PENPOT_INTERNAL_RESOLVER) -> point these at the backend (`http://penpot-backend:6060`)
-      and exporter (`http://penpot-exporter:6061`) service names once those apps are
-      up. ADD-ONS provisioned: a Postgres add-on (Penpot requires PostgreSQL) and
-      a Valkey/Redis add-on. ROTATE the default Postgres password and set a strong
-      PENPOT_SECRET_KEY (the same value MUST be shared by frontend, backend and exporter).
-      FIRST RUN: by default registration is open; after creating the first owner account
-      add `disable-registration` to PENPOT_FLAGS. SMTP is optional via PENPOT_SMTP_*
-      env (with the `enable-smtp` flag); without it user emails print to the backend
-      log. User-uploaded assets live on the shared local volume at /opt/data/assets
-      (for multi-replica or large deployments use an S3-compatible backend instead,
-      set via PENPOT_ASSETS_STORAGE_BACKEND=assets-s3, which is NOT provisioned here).'
-    kubero.dev/template.links: '["https://help.penpot.app/technical-guide/getting-started/",
-      "https://help.penpot.app/technical-guide/configuration/"]'
-    kubero.dev/template.screenshots: '["https://site-assets.plasmic.app/bd5cdab7f749bba987c8de1f2cbdff60.webp"]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: Open source design and prototyping for product
+      teams. Penpot works with open standards (SVG, CSS, HTML) so designers and
+      developers share one tool, from the official Penpot images.
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/staging/services/penpot/icon.png
+    kubero.dev/template.installation: 'Penpot 2.20.0 from the official penpotapp images, as three services (penpot-backend, penpot-frontend and penpot-exporter) with PostgreSQL, Valkey, an S3 bucket for uploads and Email. Open the URL of the penpot-frontend service and sign in with the email in PENPOT_ADMIN_EMAIL and the password generated in PENPOT_ADMIN_PASSWORD (both under Variables on penpot-backend). The backend creates this account on its first start with Penpot''s own create-profile command, and later starts never change it or its password. Public sign-up is off: invite people from your team''s Members page and they create their account from the invitation email (sent through the Email add-on, which also sends password resets and email verification). To open sign-up, remove disable-registration from PENPOT_FLAGS on both penpot-backend and penpot-frontend. Images, fonts and other uploads are stored in the S3 bucket add-on; designs live in PostgreSQL. penpot-exporter renders PNG, JPG, SVG and PDF exports with a headless browser. Telemetry is off, and the optional admin console and MCP (AI agent) server are not deployed. The first start takes a few minutes while the database is set up.'
+    kubero.dev/template.links: '["https://help.penpot.app/technical-guide/getting-started/", "https://help.penpot.app/technical-guide/configuration/"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/staging/services/penpot/screenshot-workspace.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/staging/services/penpot/screenshot-viewer.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/staging/services/penpot/screenshot-dashboard.png"]'
     kubero.dev/template.source: https://github.com/penpot/penpot
-    kubero.dev/template.categories: '["development", "collaboration", "productivity"]'
+    kubero.dev/template.categories: '["collaboration", "productivity", "development"]'
     kubero.dev/template.title: Penpot
     kubero.dev/template.website: https://penpot.app
   labels:
@@ -44,6 +20,30 @@ metadata:
 spec:
   name: penpot
   deploymentstrategy: docker
+  # Synthetic monorepo key: the canvas groups siblings by clone_url (+ branch).
+  gitrepo:
+    admin: false
+    clone_url: https://github.com/penpot/penpot.git
+    default_branch: main
+    private: false
+    ssh_url: ''
+  # Penpot 2.20.0, official penpotapp images only, wired as upstream's
+  # docker/images/docker-compose.yaml (backend, frontend, exporter).
+  # Left out on purpose: penpot-admin-console (optional, `disable-admin-console`
+  # per upstream's docker guide; its source is not published) and penpot-mcp
+  # (the MCP server for AI agents, off by default here).
+  # Dependency check (2.20.0):
+  # - Database: PostgreSQL only (PENPOT_DATABASE_URI / _USERNAME / _PASSWORD,
+  #   docs technical-guide/configuration "Database").
+  # - Cache: Valkey (PENPOT_REDIS_URI: websocket notifications on the backend,
+  #   export job state on the exporter).
+  # - Storage: S3 bucket add-on (PENPOT_OBJECTS_STORAGE_BACKEND=s3). Upstream's
+  #   default fs backend needs one volume mounted by both the backend (writes)
+  #   and the frontend's nginx (serves /internal/assets); with S3 only the
+  #   backend touches storage and nginx proxies the presigned URL itself, so
+  #   the services share nothing but the network. No volume.
+  # - SMTP: invitations, email verification, password reset (PENPOT_SMTP_*,
+  #   `enable-smtp` flag): Email add-on below.
   addons:
   - displayName: PostgreSQL (CloudNativePG)
     env: []
@@ -91,7 +91,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: penpot
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -100,7 +100,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: penpot
-          password: penpot
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -130,48 +130,533 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
+  # Platform email (README "Email contract"): invitations, email
+  # verification and password reset.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: PENPOT_SMTP_HOST
+      value: '$(SMTP_HOST)'
+    - name: PENPOT_SMTP_PORT
+      value: '$(SMTP_PORT)'
+    - name: PENPOT_SMTP_USERNAME
+      value: '$(SMTP_USER)'
+    - name: PENPOT_SMTP_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: PENPOT_SMTP_DEFAULT_FROM
+      value: '$(SMTP_FROM)'
+    - name: PENPOT_SMTP_DEFAULT_REPLY_TO
+      value: '$(SMTP_FROM)'
+    - name: PENPOT_SMTP_TLS
+      value: 'true'
+    - name: PENPOT_SMTP_SSL
+      value: 'false'
+    resourceDefinitions: {}
+  # S3 bucket add-on (Tenant): images, fonts, thumbnails and other uploads.
+  - displayName: S3 bucket
+    env: []
+    icon: /img/addons/rustfs.svg
+    id: kubero-operator
+    kind: Tenant
+    resourceDefinitions:
+      Tenant:
+        apiVersion: rustfs.com/v1alpha1
+        kind: Tenant
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-rustfs'
+          annotations:
+            operator.rustfs.com/runtime-default-image-ack: docker.io/rustfs/rustfs:1.0.0-beta.10
+        spec:
+          image: docker.io/rustfs/rustfs:1.0.0-beta.10
+          credsSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
+          pools:
+          - name: pool-0
+            servers: 1
+            persistence:
+              volumesPerServer: 4
+              volumeClaimTemplate:
+                accessModes:
+                - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 2Gi
+                storageClassName: slow
+      credsSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
+        type: Opaque
+        stringData:
+          accesskey: penpot
+          secretkey: '{{STACKBLAZE_GEN_HEX:32}}'
   envVars:
-  - name: PENPOT_PUBLIC_URI
+  # Public URL: penpot-frontend's. The backend is not exposed, so the platform
+  # fills WEB_URL from the frontend's host right after deploy (the group's
+  # publicUrlSource); the backend starts once it is set (see command).
+  - name: WEB_URL
     value: '{{STACKBLAZE_APP_URL}}'
-  - name: PENPOT_BACKEND_URI
-    value: http://penpot-backend:6060
-  - name: PENPOT_EXPORTER_URI
-    value: http://penpot-exporter:6061
+  - name: PENPOT_PUBLIC_URI
+    value: '$(WEB_URL)'
+  # Same flags on penpot-frontend. Public sign-up off (invited people can
+  # still register from their invitation); `enable-prepl-server` lets
+  # manage.py create the first account (the PREPL listens on localhost only).
   - name: PENPOT_FLAGS
-    value: enable-registration enable-login-with-password disable-email-verification
-      disable-secure-session-cookies
+    value: disable-registration enable-login-with-password enable-smtp enable-prepl-server disable-admin-console
+  # The account the backend creates on its first start (see command).
+  - name: PENPOT_ADMIN_EMAIL
+    value: admin@example.com
+  - name: PENPOT_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Master key (sessions, invitations, exporter auth). Same name and value on
+  # penpot-exporter (generated once per deploy group).
+  - name: PENPOT_SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: PENPOT_DATABASE_URI
     value: 'postgresql://$(PGHOST):$(PGPORT)/$(PGDATABASE)'
   - name: PENPOT_DATABASE_USERNAME
     value: '$(PGUSER)'
   - name: PENPOT_DATABASE_PASSWORD
     value: '$(PGPASSWORD)'
+  - name: PENPOT_DATABASE_MAX_POOL_SIZE
+    value: '20'
   - name: PENPOT_REDIS_URI
-    value: 'redis://$(REDISHOST):$(REDISPORT)/0'
-  - name: PENPOT_SECRET_KEY
-    value: replace-with-openssl-rand-hex-32
-  - name: PENPOT_ASSETS_STORAGE_BACKEND
-    value: assets-fs
-  - name: PENPOT_STORAGE_ASSETS_FS_DIRECTORY
-    value: /opt/data/assets
-  extraVolumes:
-  - accessModes:
-    - ReadWriteMany
-    emptyDir: false
-    mountPath: /opt/data/assets
-    name: '{{STACKBLAZE_APP_NAME}}-assets'
-    size: 5Gi
-    storageClass: shared
+    value: '$(REDIS_URL)'
+  - name: PENPOT_OBJECTS_STORAGE_BACKEND
+    value: s3
+  - name: PENPOT_OBJECTS_STORAGE_S3_ENDPOINT
+    value: '$(S3_ENDPOINT)'
+  - name: PENPOT_OBJECTS_STORAGE_S3_BUCKET
+    value: '$(S3_BUCKET)'
+  - name: PENPOT_OBJECTS_STORAGE_S3_REGION
+    value: '$(AWS_REGION)'
+  - name: PENPOT_TELEMETRY_ENABLED
+    value: 'false'
+  extraVolumes: []
   cronjobs: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  # One backend at a time: it runs the database migrations on start, and two
+  # pods overlapping in a rolling update ran them concurrently on the first
+  # deploy (the second one crashed on a duplicate migration row, dev
+  # 2026-12-12). Upstream runs a single backend too.
+  rolloutStrategy: Recreate
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /readyz
+    startupSeconds: 600
+    timeoutSeconds: 5
+    periodSeconds: 10
   image:
-    containerPort: '8080'
-    pullPolicy: Always
-    repository: ghcr.io/stackblaze/stack-templates/penpot-frontend
-    tag: '2.16'
+    containerPort: '6060'
+    pullPolicy: IfNotPresent
+    repository: docker.io/penpotapp/backend
+    tag: 2.20.0
+    # Upstream's start command (run.sh), plus the first account: once the
+    # backend answers /readyz, upstream's manage.py creates
+    # PENPOT_ADMIN_EMAIL with PENPOT_ADMIN_PASSWORD through the local PREPL,
+    # unless that profile already exists. Waits for the public URL first.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      if [ -z "${PENPOT_PUBLIC_URI:-}" ]; then
+        echo "Waiting for the public URL of penpot-frontend (WEB_URL), set by the platform after deploy"
+        exec sleep infinity
+      fi
+      (
+        for _ in $(seq 1 180); do
+          curl -fsS -o /dev/null http://localhost:6060/readyz && break
+          sleep 5
+        done
+        if python3 manage.py search-profile -e "$PENPOT_ADMIN_EMAIL" | grep -qiF -- "$PENPOT_ADMIN_EMAIL"; then
+          echo "penpot: first account $PENPOT_ADMIN_EMAIL already exists"
+        else
+          python3 manage.py create-profile -n Admin -e "$PENPOT_ADMIN_EMAIL" -p "$PENPOT_ADMIN_PASSWORD"
+        fi
+      ) &
+      exec /bin/bash run.sh
     run:
       securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
         readOnlyRootFilesystem: false
+  # The backend is internal: penpot-frontend is the group's public entry.
+  exposeInternet: false
+  # Catalog-only (not written to the KuberoApp CR). The dashboard expands these
+  # into sibling apps; add-ons stay on the backend.
+  templateServices:
+  # nginx: the web app, and the proxy to the backend (/api, /assets,
+  # /ws/notifications) and the exporter (/api/export).
+  - id: frontend
+    nameHint: penpot-frontend
+    exposeInternet: true
+    publicUrlSource: true
+    image:
+      repository: docker.io/penpotapp/frontend
+      tag: 2.20.0
+      pullPolicy: IfNotPresent
+      containerPort: '8080'
+      # The image's own entrypoint and CMD, with two platform adaptations:
+      # 1. nginx resolves the backend and exporter names when it starts, and
+      #    the platform adds those names (templateServiceAliases) once every
+      #    service exists, so wait for them instead of exiting.
+      # 2. The image keeps its nginx config templates in /tmp, which the
+      #    platform mounts over with an empty scratch volume, so the
+      #    entrypoint found none (nginx then failed on its default pid path).
+      #    The three it uses are written back first, byte for byte from
+      #    upstream's docker/images/files at 2.20.0 (sha256 nginx.conf
+      #    3f83c713…, resolvers 4f298402…, security headers 5b689878…; the
+      #    admin console and MCP ones are not used). Re-copy them on a
+      #    version bump. Skipped if the image's own files are present.
+      command:
+      - /bin/bash
+      - -c
+      - |
+        until getent hosts penpot-backend >/dev/null && getent hosts penpot-exporter >/dev/null; do
+          echo "Waiting for penpot-backend and penpot-exporter"
+          sleep 2
+        done
+        [ -s /tmp/nginx.conf.template ] || cat > /tmp/nginx.conf.template <<'PENPOT_TEMPLATE_EOF'
+        worker_processes ${PENPOT_HTTP_SERVER_WORKER_PROCESSES};
+        pid /tmp/nginx.pid;
+        include /etc/nginx/overrides/main.d/*.conf;
+
+        events {
+            worker_connections ${PENPOT_HTTP_SERVER_WORKER_CONNECTIONS};
+            multi_accept on;
+        }
+
+        http {
+            client_body_temp_path /tmp/client_temp;
+            proxy_temp_path       /tmp/proxy_temp_path;
+            fastcgi_temp_path     /tmp/fastcgi_temp;
+            uwsgi_temp_path       /tmp/uwsgi_temp;
+            scgi_temp_path        /tmp/scgi_temp;
+
+            sendfile on;
+            tcp_nopush on;
+            tcp_nodelay on;
+            keepalive_requests 30;
+            keepalive_timeout 65;
+            types_hash_max_size 2048;
+
+            server_tokens off;
+
+            reset_timedout_connection on;
+            client_body_timeout 30s;
+            client_header_timeout 30s;
+
+            include /etc/nginx/mime.types;
+            default_type application/octet-stream;
+
+            error_log /dev/stderr;
+
+            # Access log enriched with upstream diagnostics: what the backend
+            # answered (us), how long it took to connect to it (uct), how long it
+            # took to answer (urt) and which internal address served the request
+            # (ua). With proxy_pass on variables there is no upstream keepalive,
+            # so uct measures one real TCP connection per request.
+            log_format penpot_upstream '$remote_addr - $remote_user [$time_local] "$request" '
+                                       '$status $body_bytes_sent "$http_referer" "$http_user_agent" '
+                                       'us=$upstream_status uct=$upstream_connect_time '
+                                       'urt=$upstream_response_time ua=$upstream_addr';
+            access_log /dev/stdout penpot_upstream;
+
+            proxy_connect_timeout 300s;
+            proxy_send_timeout 300s;
+            proxy_read_timeout 300s;
+            send_timeout 300s;
+
+            gzip on;
+            gzip_vary on;
+            gzip_proxied any;
+            gzip_static on;
+            gzip_comp_level 6;
+            gzip_buffers 16 8k;
+            gzip_http_version 1.1;
+
+            gzip_types text/plain text/css text/javascript application/javascript application/json application/transit+json image/svg+xml application/wasm;
+
+            proxy_buffer_size 16k;
+            proxy_busy_buffers_size 24k; # essentially, proxy_buffer_size + 2 small buffers of 4k
+            proxy_buffers 32 4k;
+
+            map $http_upgrade $connection_upgrade {
+                default upgrade;
+                ''      close;
+            }
+
+            # Link preview crawlers; their requests for the application root
+            # are served with dynamic Open Graph metadata from the backend.
+            map $http_user_agent $penpot_link_preview_agent {
+                default 0;
+                "~*(slackbot|discordbot|twitterbot|facebookexternalhit|facebookcatalog|whatsapp|telegrambot|linkedinbot|skypeuripreview|pinterestbot|redditbot|embedly|iframely|mastodon|bluesky|applebot|googlebot|bingbot|bingpreview|duckduckbot|mattermost-bot|opengraph[.]xyz|twitter card validator)" 1;
+            }
+
+            proxy_cache_path /tmp/cache/ levels=2:2 keys_zone=penpot:20m;
+            proxy_cache_methods GET HEAD;
+            proxy_cache_valid any 48h;
+            proxy_cache_key "$host$request_uri";
+
+            proxy_http_version 1.1;
+            proxy_set_header Host $http_host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Scheme $scheme;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+            include /etc/nginx/overrides/http.d/*.conf;
+
+            server {
+                listen 8080 default_server reuseport backlog=16384;
+                ${PENPOT_IPV6_LISTEN_DIRECTIVE}
+                server_name _;
+
+                client_max_body_size $PENPOT_HTTP_SERVER_MAX_BODY_SIZE;
+                charset utf-8;
+
+                etag off;
+                proxy_hide_header X-Powered-By;
+                include /etc/nginx/nginx-security-headers.conf;
+
+                root /var/www/app/;
+
+                ${PENPOT_PUBLIC_PATH_DIRECTIVES}
+
+                location @handle_redirect {
+                    set $redirect_uri "$upstream_http_location";
+                    set $redirect_host "$upstream_http_x_host";
+                    set $redirect_cache_control "$upstream_http_cache_control";
+                    set $real_mtype "$upstream_http_x_mtype";
+
+                    proxy_buffering off;
+
+                    proxy_set_header Host "$redirect_host";
+                    proxy_set_header Authorization "";
+                    proxy_hide_header etag;
+                    proxy_hide_header x-amz-id-2;
+                    proxy_hide_header x-amz-request-id;
+                    proxy_hide_header x-amz-meta-server-side-encryption;
+                    proxy_hide_header x-amz-server-side-encryption;
+                    proxy_ssl_server_name on;
+                    proxy_pass $redirect_uri;
+
+                    include /etc/nginx/nginx-security-headers.conf;
+                    add_header x-internal-redirect "$redirect_uri";
+                    add_header x-cache-control "$redirect_cache_control";
+                    add_header cache-control "$redirect_cache_control";
+                    add_header content-type "$real_mtype";
+                }
+
+                location /assets {
+                    proxy_set_header Host $proxy_host;
+                    proxy_pass $PENPOT_BACKEND_URI/assets;
+                    recursive_error_pages on;
+                    proxy_intercept_errors on;
+                    error_page 301 302 307 = @handle_redirect;
+
+                    include /etc/nginx/overrides/assets.d/*.conf;
+                }
+
+                location /internal/assets {
+                    internal;
+                    alias /opt/data/assets;
+                    include /etc/nginx/nginx-security-headers.conf;
+                    add_header x-internal-redirect "$upstream_http_x_accel_redirect";
+                }
+
+                location = /link-preview {
+                    proxy_pass $PENPOT_BACKEND_URI/link-preview$is_args$args;
+                }
+
+                location /api/export {
+                    proxy_set_header Host $proxy_host;
+                    proxy_pass $PENPOT_EXPORTER_URI;
+                }
+
+                location = /.well-known/oauth-authorization-server/api/mcp/oauth {
+                    proxy_set_header Host $proxy_host;
+                    proxy_pass $PENPOT_BACKEND_URI$request_uri;
+                }
+
+                location /api {
+                    proxy_set_header Host $proxy_host;
+                    proxy_pass $PENPOT_BACKEND_URI/api;
+                    proxy_buffering off;
+                }
+
+                location /plugins {
+                    alias /var/www/app/plugins;
+                    proxy_http_version 1.1;
+                }
+
+                location /readyz {
+                    access_log off;
+                    proxy_set_header Host $proxy_host;
+                    proxy_pass $PENPOT_BACKEND_URI$uri$is_args$args;
+                }
+
+                location /ws/notifications {
+                    proxy_set_header Host $proxy_host;
+                    proxy_set_header Upgrade $http_upgrade;
+                    proxy_set_header Connection 'upgrade';
+                    proxy_pass $PENPOT_BACKEND_URI/ws/notifications;
+                }
+
+                include /etc/nginx/overrides/server.d/*.conf;
+
+                location / {
+                    include /etc/nginx/overrides/location.d/*.conf;
+
+                    # Regenerated from the environment on every container start
+                    # (see nginx-entrypoint.sh) while its URL is only versioned by
+                    # the build, so a flags only restart leaves the URL untouched.
+                    # Caching it like a build asset would keep returning users on
+                    # the previous PENPOT_FLAGS for up to a week.
+                    location = /js/config.js {
+                        include /etc/nginx/nginx-security-headers.conf;
+                        add_header Cache-Control "no-store, no-cache, max-age=0" always;
+                    }
+
+                    location ~* \.(js|css|jpg|png|svg|gif|ttf|woff|woff2|wasm|map)$ {
+                        include /etc/nginx/nginx-security-headers.conf;
+                        add_header Cache-Control "public, max-age=604800" always; # 7 days
+                    }
+
+                    location ~ ^/[^/]+/(.*)$ {
+                        return 301 " ${PENPOT_PUBLIC_PATH}404";
+                    }
+
+                    if ($penpot_link_preview_agent) {
+                        rewrite ^/$ /link-preview last;
+                    }
+
+                    include /etc/nginx/nginx-security-headers.conf;
+                    add_header Cache-Control "no-store, no-cache, max-age=0" always;
+                    try_files $uri /index.html$is_args$args /index.html =404;
+
+                }
+            }
+
+            # Dedicated health endpoint consumed by the nginx-prometheus-exporter
+            # sidecar (deployed by ops, scraping http://127.0.0.1:8082/stub_status).
+            # `listen 8082` binds every interface and sits out of the public server:
+            # a compose port mapping delivers traffic to the container address, never
+            # to loopback, so only the published port decides who gets in from
+            # outside the host. Counts client-side connections only; it says nothing
+            # about the upstream pools.
+            server {
+                listen 8082;
+                server_name _;
+
+                access_log off;
+
+                location = /stub_status {
+                    stub_status;
+                }
+            }
+        }
+        PENPOT_TEMPLATE_EOF
+        [ -s /tmp/resolvers.conf.template ] || cat > /tmp/resolvers.conf.template <<'PENPOT_TEMPLATE_EOF'
+        resolver $PENPOT_INTERNAL_RESOLVER valid=10s;
+        PENPOT_TEMPLATE_EOF
+        [ -s /tmp/nginx-security-headers.conf.template ] || cat > /tmp/nginx-security-headers.conf.template <<'PENPOT_TEMPLATE_EOF'
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+        add_header X-Frame-Options SAMEORIGIN always;
+        ${PENPOT_CSP_DIRECTIVE}
+        ${PENPOT_HSTS_DIRECTIVE}
+        PENPOT_TEMPLATE_EOF
+        exec /bin/bash /entrypoint.sh nginx -g 'daemon off;'
+      run:
+        securityContext:
+          runAsUser: 1001
+          runAsGroup: 1001
+          readOnlyRootFilesystem: false
+    envVars:
+    - name: PENPOT_PUBLIC_URI
+      value: '{{STACKBLAZE_APP_URL}}'
+    - name: PENPOT_FLAGS
+      value: disable-registration enable-login-with-password enable-smtp enable-prepl-server disable-admin-console
+    - name: PENPOT_BACKEND_URI
+      value: http://penpot-backend:6060
+    - name: PENPOT_EXPORTER_URI
+      value: http://penpot-exporter:6061
+    resources:
+      requests:
+        cpu: 50m
+        memory: 128Mi
+      limits:
+        cpu: '1'
+        memory: 512Mi
+    healthcheck:
+      enabled: true
+      path: /
+      startupSeconds: 600
+      timeoutSeconds: 5
+      periodSeconds: 10
+  # Headless browser that renders exports (PNG, JPG, SVG, PDF). Reaches the
+  # web app and the backend through penpot-frontend, as upstream's compose.
+  - id: exporter
+    nameHint: penpot-exporter
+    exposeInternet: false
+    # Valkey (export job state); not the backend's other variables.
+    usePrimaryAddons: true
+    image:
+      repository: docker.io/penpotapp/exporter
+      tag: 2.20.0
+      pullPolicy: IfNotPresent
+      containerPort: '6061'
+      run:
+        securityContext:
+          runAsUser: 1001
+          runAsGroup: 1001
+          readOnlyRootFilesystem: false
+    envVars:
+    - name: PENPOT_SECRET_KEY
+      value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+    - name: PENPOT_INTERNAL_URI
+      value: http://penpot-frontend:8080
+    - name: PENPOT_REDIS_URI
+      value: '$(REDIS_URL)'
+    - name: PENPOT_FLAGS
+      value: disable-registration enable-login-with-password enable-smtp enable-prepl-server disable-admin-console
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        cpu: '2'
+        memory: 2Gi
+    healthcheck:
+      enabled: true
+      path: /readyz
+      startupSeconds: 600
+      timeoutSeconds: 5
+      periodSeconds: 10
+  # The service names upstream's compose uses, which the frontend's nginx
+  # and the exporter dial.
+  templateServiceAliases:
+  - name: penpot-backend
+    port: 6060
+    targetRole: primary
+  - name: penpot-frontend
+    port: 8080
+    targetRole: frontend
+  - name: penpot-exporter
+    port: 6061
+    targetRole: exporter
