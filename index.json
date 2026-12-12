@@ -5459,9 +5459,9 @@
     "collaboration"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plane/screenshot-board.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plane/screenshot-item.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plane/screenshot-page.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@4f60f934/services/plane/screenshot-board.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@4f60f934/services/plane/screenshot-item.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@4f60f934/services/plane/screenshot-page.png"
    ],
    "links": [
     "https://developers.plane.so/"
@@ -13261,7 +13261,7 @@
    "name": "pocketbase",
    "description": "Open source backend in one file. A realtime database, user auth, file storage and an admin dashboard, with a REST API and JavaScript and Dart SDKs.",
    "source": "https://github.com/pocketbase/pocketbase",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pocketbase/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ca16669e/services/pocketbase/icon.png",
    "website": "https://pocketbase.io",
    "installation": "Open /_/ and sign in with the email in PB_ADMIN_EMAIL (admin@example.com) and the generated password in PB_ADMIN_PASSWORD (both under Variables). The template creates this superuser on the first start, before the server answers, so there is no open install page. Change the email and password in the dashboard afterwards; the template never resets them. Public sign-up on the users collection is closed on the first start (Create rule: superusers only); clear the rule in the dashboard if your app lets people register. Your data (SQLite database, logs, uploaded files and backups) lives on the volume at /pb/pb_data. Mail (verification, password reset, OTP and login alerts) goes through the Email add-on: its relay settings are applied on every start, so leave Settings > Mail settings to the add-on. Stored settings are encrypted with PB_ENCRYPTION_KEY: never change or remove that key. If you add a custom domain, set Settings > Application URL to it so links in emails point there. PocketBase runs as a single instance (SQLite has one writer); on a redeploy the new server takes the data over only after the old one has stopped, so expect a few seconds without service. Server-side hooks and migrations (pb_hooks, pb_migrations) are not enabled in this image. MIT licence, no paid tiers, no telemetry.",
    "architecture": [
@@ -13273,9 +13273,9 @@
     "data"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pocketbase/screenshot-records.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pocketbase/screenshot-collection.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pocketbase/screenshot-api.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ca16669e/services/pocketbase/screenshot-records.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ca16669e/services/pocketbase/screenshot-collection.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ca16669e/services/pocketbase/screenshot-api.png"
    ],
    "links": [
     "https://pocketbase.io/docs/"
@@ -14000,7 +14000,7 @@
    "name": "Medusa Commerce",
    "description": "Build custom shopping experiences with modular commerce APIs, product management, carts, and checkout.\nA developer-first alternative to Shopify Plus and commercetools.",
    "source": "https://github.com/medusajs/medusa",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/icon.png",
    "website": "https://medusajs.com",
    "installation": "Builds on deploy: StackBlaze publishes no Medusa image. Your project builds the Medusa 2.23.2 server from upstream's starter (medusajs/dtc-starter, pinned commit) with the Dockerfile in this template's folder (stackblaze/stack-templates, services/medusa/image), so the first deploy takes about 8 minutes (about 6 for the build). Changing a variable rebuilds the image too: about 6 minutes on a cold build node, about 1 minute warm; restarts and scaling reuse the built image. Deploys the Medusa 2 server with its admin dashboard (the app URL opens /app), the Store API, Postgres and Valkey. The first start runs the migrations, seeds upstream's starter store (a Europe region, a warehouse, shipping options, four sample products and a publishable API key) and creates the admin user before the app is reachable. Sign in with admin@example.com (MEDUSA_ADMIN_EMAIL) and the generated password in MEDUSA_ADMIN_PASSWORD (Variables). To use your own address, invite it under Settings > Users (copy the invite link), accept it, then delete the first user. There is no storefront in this template: build one from upstream's starter (github.com/medusajs/dtc-starter, apps/storefront) with the publishable key from Settings > Publishable API Keys, and add its URL to STORE_CORS and AUTH_CORS. Product images upload to the data volume and are served from /static. Medusa sends no email on its own (no notification provider sends mail in this build), so the sign-in page's Reset password link sends nothing: keep MEDUSA_ADMIN_PASSWORD safe, and share admin invites by their link. Sending email needs a notification provider and subscribers in your own build. Licence: Medusa is MIT except its Enterprise materials (RBAC roles, SSO/OIDC), which ship inside Medusa's npm packages: your build fetches them from npm, and they stay inert without a Medusa licence key. The template runs without them.",
    "architecture": [],
@@ -14010,9 +14010,9 @@
     "work"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa/screenshot-orders.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa/screenshot-order.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa/screenshot-product.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-orders.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-order.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-product.png"
    ],
    "links": [
     "https://docs.medusajs.com/learn/deployment/general",
