@@ -1,0 +1,19 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/login/index.php",
+    "steps": [
+      { "waitForSelector": "input[name=username]" },
+      { "fill": { "input[name=username]": "${MOODLE_DEMO_USER}" } },
+      { "fill": { "input[name=password]": "${MOODLE_DEMO_PASSWORD}" } },
+      { "click": "#loginbtn" },
+      { "waitForSelector": "a[href*='login/logout.php'], #user-menu-toggle" }
+    ],
+    "waitAfterMs": 1500
+  },
+  "pages": [
+    { "name": "course", "path": "/course/view.php?name=ASTRO101", "waitMs": 2500 },
+    { "name": "mycourses", "path": "/my/", "waitMs": 2500 }
+  ]
+}

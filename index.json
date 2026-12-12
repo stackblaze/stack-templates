@@ -10039,31 +10039,38 @@
    "source": "https://github.com/moodle/moodle",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/moodle/icon.png",
    "website": "https://moodle.org/",
-   "installation": "Moodle requires MySQL/MariaDB (the maintained container images target MariaDB, not PostgreSQL), so this template ships the mariadb add-on. The image is elestio/moodle, an actively-rebuilt Verified Publisher image tracking current Moodle releases (Bitnami's moodle image moved behind a paywall in 2025 and is no longer freely pullable). On first boot the container runs the Moodle installer against the database using the MOODLE_DATABASE_* env vars and provisions the admin account from MOODLE_USERNAME/MOODLE_PASSWORD/MOODLE_EMAIL; MOODLE_HOST and MOODLE_REVERSEPROXY are set so generated links resolve to the public HTTPS URL behind the ingress. After deploy, log in with the seeded admin and ROTATE: the MOODLE_PASSWORD env value, the MariaDB add-on password, and configure real SMTP under Site administration > Server > Email. Two persistent volumes are mounted: /bitnami/moodle holds the Moodle code plus config.php, and /bitnami/moodledata holds uploaded course files, caches and sessions. For production raise the app pod size (Moodle/PHP needs >=1Gi) and PHP memory_limit, and schedule the Moodle cron (admin/cli/cron.php) every minute. Optional companions: deploy the memcached add-on and point Moodle's MUC application cache at it for performance, and add an external Solr/Elasticsearch only if you enable global search (neither is required for a base install).",
-   "architecture": [],
+   "installation": "Sign in as admin with the password generated in MOODLE_ADMIN_PASSWORD (under Variables). The first start downloads Moodle 5.3.2 from download.moodle.org, checks its SHA-256 and installs the database with Moodle's own command line installer before the site opens, so there is no web installer for anyone to claim; it takes about four minutes. After signing in, change the admin email in your profile to an address you read. Self registration is off; add learners under Site administration > Users, or turn on email-based self-registration there. The Email add-on sends password resets, enrolment and forum notifications. Moodle's cron runs every minute as the moodle-cron scheduled task, which calls admin/cron.php inside the app with the generated MOODLE_CRON_PASSWORD. Course files, uploads and caches are kept on the /var/www/moodledata volume; courses and users are stored in PostgreSQL. The Moodle code is unpacked fresh from the checked release on every start, so plugins cannot be installed from the web interface. To upgrade, set MOODLE_VERSION and MOODLE_SHA256 to a newer release; the next start runs Moodle's upgrade. The PHP runtime is Moodle HQ's moodlehq/moodle-php-apache image. Moodle is GPL-3.0 licensed.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
+    "education",
     "productivity",
-    "collaboration",
-    "work"
+    "collaboration"
    ],
    "screenshots": [
-    "https://moodle.org/theme/moodleorg/pix/moodle_logo_tm.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/moodle/screenshot-course.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/moodle/screenshot-quiz.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/moodle/screenshot-mycourses.png"
    ],
    "links": [
-    "https://docs.moodle.org/en/Installation",
-    "https://hub.docker.com/r/elestio/moodle"
+    "https://docs.moodle.org/",
+    "https://docs.moodle.org/en/Administration_via_command_line",
+    "https://hub.docker.com/r/moodlehq/moodle-php-apache"
    ],
    "addons": [
-    "MariaDB"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 6200,
-   "forks": 620,
-   "watchers": 6200,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 7711,
+   "forks": 7722,
+   "watchers": 433,
+   "issues": 1,
+   "last_updated": "2026-12-12T16:55:19Z",
+   "last_pushed": "2026-12-08T03:38:41Z",
+   "created_at": "2009-12-16T23:01:23Z",
+   "size": 1014424,
    "language": "PHP",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/moodle/app.yaml",
