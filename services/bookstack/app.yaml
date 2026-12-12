@@ -1,26 +1,51 @@
 apiVersion: application.kubero.dev/v1alpha1
 kind: KuberoApp
 metadata:
+  name: bookstack
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: BookStack is an opinionated documentation platform
-      that provides a pleasant and simple out-of-the-box experience.
-    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/bookstack/icon.png
-    kubero.dev/template.installation: ''
-    kubero.dev/template.links: '[]'
-    kubero.dev/template.screenshots: '["https://www.bookstackapp.com/images/screenshots/page-view.png","https://www.bookstackapp.com/images/screenshots/page-edit.png","https://www.bookstackapp.com/images/screenshots/books-view.png","https://www.bookstackapp.com/images/screenshots/book-sorting.png","https://www.bookstackapp.com/images/screenshots/search.png"]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: BookStack is a simple, self-hosted wiki for
+      documentation, organised into shelves, books, chapters and pages, with a WYSIWYG
+      and a Markdown editor.
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@665220074f7f97d246020fb0c79ef149cd51c32b/services/bookstack/icon.png
+    kubero.dev/template.installation: 'Sign in with the email in BOOKSTACK_ADMIN_EMAIL
+      and the password generated in BOOKSTACK_ADMIN_PASSWORD (both under Variables).
+      The template replaces BookStack''s default admin@admin.com / password account
+      with this admin on the first start, so the default login never works. The first
+      start sets up the database and takes about a minute. After signing in, change
+      the admin email in My Account to a real address you read, so password resets
+      reach you; the variables are only used while no other admin exists. Public
+      registration and public viewing are off until you turn them on in Settings.
+      The Email add-on sends invites, password resets and notifications through a
+      background queue. Images and attachments are kept on the /config volume.'
+    kubero.dev/template.links: '["https://www.bookstackapp.com/docs/", "https://docs.linuxserver.io/images/docker-bookstack/"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@665220074f7f97d246020fb0c79ef149cd51c32b/services/bookstack/screenshot-page.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@665220074f7f97d246020fb0c79ef149cd51c32b/services/bookstack/screenshot-shelf.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@665220074f7f97d246020fb0c79ef149cd51c32b/services/bookstack/screenshot-editor.png"]'
     kubero.dev/template.source: https://github.com/BookStackApp/BookStack
-    kubero.dev/template.categories: '["documentation"]'
-    kubero.dev/template.title: Bookstack
+    kubero.dev/template.categories: '["documentation", "knowledgebase"]'
+    kubero.dev/template.title: BookStack
     kubero.dev/template.website: https://www.bookstackapp.com/
   labels:
     manager: kubero
-  name: bookstack
 spec:
+  name: bookstack
+  deploymentstrategy: docker
+  # Dependency check (BookStack v26.12, linuxserver/bookstack v26.12-ls304):
+  # - Database: yes. MySQL >= 8.0 or MariaDB >= 10.6 (bookstackapp.com/docs
+  #   admin/installation, "Requirements"); DB_HOST/DB_PORT/DB_DATABASE/
+  #   DB_USERNAME/DB_PASSWORD (image readme-vars.yml). MariaDB add-on.
+  # - Cache: none needed. CACHE_DRIVER/SESSION_DRIVER default to file
+  #   (.env.example.complete); the image also runs a local memcached.
+  # - Volume: yes, /config (image VOLUME). The image symlinks public/uploads
+  #   (gallery images), storage/uploads/{files,images} (attachments),
+  #   themes, .env and logs into /config (Dockerfile "create symlinks").
+  # - S3: optional (STORAGE_TYPE=s3), not used: upstream's default and the
+  #   image's documented layout keep uploads on the volume.
+  # - SMTP: yes. Password resets, user invites, email confirmation and
+  #   notifications (MAIL_* in .env.example.complete, app/Config/mail.php).
   addons:
   - displayName: MariaDB
     env: []
-    icon: /img/addons/mysql.svg
+    icon: /img/addons/mariadb.svg
     id: kubero-operator
     kind: MariaDB
     resourceDefinitions:
@@ -28,17 +53,17 @@ spec:
         apiVersion: k8s.mariadb.com/v1alpha1
         kind: MariaDB
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-bookstack-mysql'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb'
         spec:
           metrics:
             enabled: true
           rootPasswordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-bookstack-mysql-root'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
             key: password
           database: bookstack
           username: bookstack
           passwordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-bookstack-mysql-app'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
             key: password
           storage:
             size: 5Gi
@@ -55,31 +80,52 @@ spec:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-bookstack-mysql-root'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
         type: Opaque
         stringData:
-          password: bookstack
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-bookstack-mysql-app'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
         type: Opaque
         stringData:
-          password: bookstack
-  cronjobs: []
-  deploymentstrategy: docker
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). BookStack keeps the Laravel 6
+  # name MAIL_DRIVER (app/Config/mail.php). MAIL_ENCRYPTION=tls requires
+  # STARTTLS on the relay's port 587. MAIL_FROM must be a bare address; the
+  # start command splits a "Name" <address> SMTP_FROM into MAIL_FROM_NAME.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAIL_DRIVER
+      value: smtp
+    - name: MAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: MAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: MAIL_USERNAME
+      value: '$(SMTP_USER)'
+    - name: MAIL_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: MAIL_ENCRYPTION
+      value: tls
+    - name: MAIL_FROM
+      value: '$(SMTP_FROM)'
+    - name: MAIL_FROM_NAME
+      value: BookStack
+    resourceDefinitions: {}
   envVars:
-  - name: PUID
-    value: '1000'
-  - name: PGID
-    value: '1000'
-  - name: TZ
-    value: Etc/UTC
   - name: APP_URL
     value: '{{STACKBLAZE_APP_URL}}'
+  # Laravel AES-256-CBC key: a key without the base64: prefix is used as is
+  # and must be exactly 32 bytes. Changing it later logs everyone out and
+  # makes stored secrets (MFA, API) unreadable.
   - name: APP_KEY
-    value: base64:dm1hdnZvbmdvaDhxcTlnZXZkeXVzdmU4MnRnaWlhcDg=
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
   - name: DB_HOST
     value: '$(MYSQL_HOST)'
   - name: DB_PORT
@@ -90,17 +136,120 @@ spec:
     value: '$(MYSQL_PASSWORD)'
   - name: DB_DATABASE
     value: '$(MYSQL_DATABASE)'
-  extraVolumes: []
-  image:
-    containerPort: '80'
-    pullPolicy: Always
-    repository: lscr.io/linuxserver/bookstack
-    tag: latest
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
-  name: bookstack
+  # Mail and webhooks go through the database queue, worked by the image's
+  # own queue service (init-hook enables svc-queue-worker when this is set),
+  # so a slow relay never holds up a page load.
+  - name: QUEUE_CONNECTION
+    value: database
+  # The platform's ingress is the only way in: trust its X-Forwarded-For so
+  # login throttling and the audit log see the visitor's address.
+  - name: APP_PROXIES
+    value: '*'
+  # First admin (see the start command).
+  - name: BOOKSTACK_ADMIN_EMAIL
+    value: admin@example.com
+  - name: BOOKSTACK_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: PUID
+    value: '1000'
+  - name: PGID
+    value: '1000'
+  - name: TZ
+    value: Etc/UTC
+  extraVolumes:
+  # Settings, .env, gallery images, attachments, themes and logs.
+  - name: '{{STACKBLAZE_APP_NAME}}-config'
+    emptyDir: false
+    mountPath: /config
+    size: 5Gi
+    storageClass: shared
+    accessModes:
+    - ReadWriteMany
+  cronjobs: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  image:
+    containerPort: '80'
+    pullPolicy: IfNotPresent
+    repository: docker.io/linuxserver/bookstack
+    tag: v26.12-ls304
+    # The image's entrypoint is s6-overlay's /init. Before it:
+    # 1. wait for a real database login: the image waits only 30 s for the
+    #    port and then runs the migrations once, and the MariaDB operator
+    #    creates the user some seconds after the port opens;
+    # 2. split a display name off SMTP_FROM;
+    # 3. install a LinuxServer custom init script (/custom-cont-init.d runs
+    #    after the image's own init, i.e. after the migrations, and before
+    #    nginx starts) that turns BookStack's seeded admin@admin.com /
+    #    password account into the BOOKSTACK_ADMIN_* admin with upstream's
+    #    own `bookstack:create-admin --initial`, and stops the container if
+    #    the default account is still there afterwards.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -e
+      if [ -n "${DB_HOST:-}" ]; then
+        echo "Waiting for a database login"
+        for i in $(seq 1 150); do
+          if MYSQL_PWD="$DB_PASSWORD" mariadb -h "$DB_HOST" -P "${DB_PORT:-3306}" \
+              -u "$DB_USERNAME" -e 'SELECT 1' "$DB_DATABASE" >/dev/null 2>&1; then
+            echo "Database ready"; break
+          fi
+          [ "$i" = 150 ] && { echo "Database not reachable"; exit 1; }
+          sleep 2
+        done
+      fi
+      case "${MAIL_FROM:-}" in
+        *"<"*">"*)
+          name="${MAIL_FROM%%<*}"; addr="${MAIL_FROM#*<}"; addr="${addr%%>*}"
+          name="$(printf '%s' "$name" | sed -e 's/^[[:space:]"]*//' -e 's/[[:space:]"]*$//')"
+          export MAIL_FROM="$addr"
+          [ -n "$name" ] && export MAIL_FROM_NAME="$name"
+          ;;
+      esac
+      mkdir -p /custom-cont-init.d
+      cat > /custom-cont-init.d/50-stackblaze-admin <<'SH'
+      #!/usr/bin/with-contenv bash
+      cd /app/www
+      out="$(s6-setuidgid abc php artisan bookstack:create-admin --initial --no-ansi \
+        --email="$BOOKSTACK_ADMIN_EMAIL" --name="${BOOKSTACK_ADMIN_NAME:-Admin}" \
+        --password="$BOOKSTACK_ADMIN_PASSWORD" 2>&1)"
+      rc=$?
+      case "$rc" in
+        0) echo "[stackblaze] first admin set to $BOOKSTACK_ADMIN_EMAIL" ;;
+        2) echo "[stackblaze] an admin already exists; BOOKSTACK_ADMIN_* left unused" ;;
+        *) echo "[stackblaze] admin setup failed ($rc): $out" ;;
+      esac
+      left="$(MYSQL_PWD="$DB_PASSWORD" mariadb -N -h "$DB_HOST" -P "${DB_PORT:-3306}" \
+        -u "$DB_USERNAME" "$DB_DATABASE" \
+        -e "SELECT COUNT(*) FROM users WHERE email = 'admin@admin.com'" 2>/dev/null)"
+      if [ "$left" != "0" ]; then
+        echo "[stackblaze] the default admin@admin.com account is still there or the check failed (${left:-no answer}); stopping"
+        /run/s6/basedir/bin/halt
+        exit 1
+      fi
+      SH
+      chmod 755 /custom-cont-init.d/50-stackblaze-admin
+      exec /init
+    run:
+      # s6-overlay starts as root and runs nginx, php-fpm and the queue as
+      # abc (PUID/PGID 1000), which owns /config.
+      securityContext:
+        readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  healthcheck:
+    enabled: true
+    # Checks the database, cache and session store (StatusController).
+    path: /status
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
