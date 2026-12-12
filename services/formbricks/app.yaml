@@ -342,6 +342,38 @@ spec:
         n=$((n+1)); [ "$n" -gt 100 ] && { cat /tmp/fb-db.err >&2; echo "database not reachable" >&2; exit 1; }
         echo "waiting for the database"; sleep 3
       done
+      # Wait for Valkey to answer a PING (an open port is not enough): the
+      # rate limiter on the owner sign-up and the job queue need it, and a
+      # fresh Valkey often comes up after the app.
+      cat > /home/nextjs/.fb-valkey.mjs <<'EOF'
+      import net from 'node:net';
+      import tls from 'node:tls';
+      const u = new URL(process.env.REDIS_URL);
+      const port = Number(u.port || 6379);
+      const host = u.hostname.replace(/^\[|\]$/g, '');
+      const user = decodeURIComponent(u.username || '');
+      const pass = decodeURIComponent(u.password || '');
+      const cmd = (...a) => `*${a.length}\r\n` + a.map((s) => `$${Buffer.byteLength(s)}\r\n${s}\r\n`).join('');
+      let out = pass ? (user ? cmd('AUTH', user, pass) : cmd('AUTH', pass)) : '';
+      out += cmd('PING');
+      const s = u.protocol === 'rediss:' ? tls.connect({ host, port, servername: host, rejectUnauthorized: false })
+        : net.connect({ host, port });
+      const fail = (m) => { console.error(m); s.destroy(); process.exit(1); };
+      const t = setTimeout(() => fail('no answer within 3 s'), 3000);
+      s.on(u.protocol === 'rediss:' ? 'secureConnect' : 'connect', () => s.write(out));
+      let buf = '';
+      s.on('data', (d) => {
+        buf += d;
+        if (/^-/m.test(buf)) fail(buf.trim());
+        if (/\+PONG\r\n/.test(buf)) { clearTimeout(t); s.end(); process.exit(0); }
+      });
+      s.on('error', (e) => fail(e.message));
+      EOF
+      n=0
+      until node /home/nextjs/.fb-valkey.mjs >/dev/null 2>/tmp/fb-valkey.err; do
+        n=$((n+1)); [ "$n" -gt 60 ] && { cat /tmp/fb-valkey.err >&2; echo "Valkey not reachable (REDIS_URL)" >&2; exit 1; }
+        echo "waiting for Valkey"; sleep 3
+      done
       timeout 300 node packages/database/dist/scripts/apply-migrations.js
       # SpiceDB schema and relationships (idempotent; upstream runs it as the
       # authzed-initialize service). The companion may still be starting.
