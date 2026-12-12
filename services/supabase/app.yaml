@@ -7,7 +7,7 @@ metadata:
     kubero.dev/template.description: "The open-source Postgres development platform: database, Auth, instant APIs, Realtime, Storage and Edge Functions, managed from Studio."
     kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/icon.png
     kubero.dev/template.installation: |
-      Deploys Supabase as one group of services: the Kong gateway (the public URL), Studio, Auth, PostgREST (plus a read-replica twin), Realtime, Storage, postgres-meta, Edge Functions, imgproxy and RustFS, with its own PostgreSQL (plus a PgBouncer connection pooler in transaction mode, CloudNativePG's own: PGHOST_POOLER / PGPORT_POOLER, shown in Studio's Connect dialog), a private RustFS S3 server for Storage's files (on a 20 GiB app volume, cluster internal) and the Email add-on. Open the gateway URL and sign in to Studio as DASHBOARD_USERNAME (supabase) with DASHBOARD_PASSWORD, generated per deploy (on the gateway and Studio cards). Every secret is generated per deploy: JWT_SECRET (on every card), the database passwords, the sb_publishable_ / sb_secret_ API keys and the Realtime and pg-meta keys. The legacy anon and service_role keys are signed from JWT_SECRET when the services start; Studio shows them under Project Settings > API Keys. Keep the secret and service_role keys server-side: they bypass Row Level Security. Edge Functions run in a Kata micro-VM. Data API reads (GET/HEAD on /rest/v1) are served by the primary; once the database has replicas, set KONG_REST_READ_REPLICAS=on on the gateway to serve them from the replicas. New users confirm their email through the Email add-on (GOTRUE_MAILER_AUTOCONFIRM=false on the Auth card).
+      Deploys Supabase as one group of services: the Kong gateway (the public URL), Studio, Auth, PostgREST (plus a read-replica twin), Realtime, Storage, postgres-meta, Edge Functions, imgproxy and RustFS, with its own PostgreSQL (plus a PgBouncer connection pooler in transaction mode, CloudNativePG's own: PGHOST_POOLER / PGPORT_POOLER, shown in Studio's Connect dialog), a private RustFS S3 server for Storage's files (on a 20 GiB app volume, cluster internal) and the Email add-on. Open the gateway URL and sign in to Studio as DASHBOARD_USERNAME (supabase) with DASHBOARD_PASSWORD, generated per deploy (on the gateway and Studio cards). Every secret is generated per deploy: JWT_SECRET (on every card), the database passwords, the sb_publishable_ / sb_secret_ API keys and the Realtime and pg-meta keys. The legacy anon and service_role keys are signed from JWT_SECRET when the services start; Studio shows them under Project Settings > API Keys. Keep the secret and service_role keys server-side: they bypass Row Level Security. Edge Functions run in a Kata micro-VM. Data API reads (GET/HEAD on /rest/v1) are served by the primary; once the database has replicas, set KONG_REST_READ_REPLICAS=on on the gateway to serve them from the replicas. New users confirm their email through the Email add-on (GOTRUE_MAILER_AUTOCONFIRM=false on the Auth card). The GraphQL API (pg_graphql) answers on /graphql/v1 with the same keys as the Data API. Edge Functions skip the JWT check unless VERIFY_JWT=true on the functions card; a function can set its own with a .verify_jwt file (true or false) in its folder, which the Supabase CLI's deploy writes (verify_jwt is on unless you pass --no-verify-jwt).
     kubero.dev/template.links: '["https://supabase.com/docs/guides/self-hosting/docker"]'
     kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-table.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-auth.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-storage.png"]'
     kubero.dev/template.source: https://github.com/supabase/supabase
@@ -61,8 +61,9 @@ spec:
             kubero.dev/supabase-init: "true"
         spec:
           instances: 1
-          # CloudNativePG's PostgreSQL 16 plus wal2json for Realtime (postgres-image/).
-          imageName: ghcr.io/stackblaze/stack-templates/supabase-postgres:16.15-wal2json-28917df
+          # CloudNativePG's PostgreSQL 16 (bookworm) plus wal2json for Realtime and
+          # pg_graphql for the GraphQL API (postgres-image/).
+          imageName: ghcr.io/stackblaze/stack-templates/supabase-postgres:16.16-wal2json-graphql-cf67271
           primaryUpdateStrategy: unsupervised
           postgresql:
             parameters:
@@ -166,6 +167,10 @@ spec:
                 -- (pg_stat_statements, gen_random_uuid …), as upstream's postgres role does.
                 ALTER ROLE "supabase_admin" SET search_path = public, extensions;
                 ALTER ROLE "supabase_readonly" SET search_path = public, extensions;
+                -- Studio's Query Performance reads pg_stat_statements as the admin user; without
+                -- this, other roles' queries (anon, authenticated, the services) show as
+                -- <insufficient privilege>. Read-only statistics, as upstream's postgres role has.
+                GRANT pg_read_all_stats TO "supabase_admin";
                 GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
                 GRANT USAGE, CREATE ON SCHEMA public TO "supabase_admin";
                 -- Tables made in Studio (admin) or by the owner role are reachable through
@@ -241,6 +246,33 @@ spec:
                 CREATE SCHEMA IF NOT EXISTS graphql_public;
                 GRANT USAGE ON SCHEMA graphql_public TO anon, authenticated, service_role;
                 GRANT ALL ON SCHEMA graphql_public TO "supabase_admin";
+                -- GraphQL (/graphql/v1: Kong -> PostgREST rpc/graphql in graphql_public), as
+                -- upstream's grant_pg_graphql_access: pg_graphql in its own graphql schema, the
+                -- API roles may use it, and graphql_public.graphql passes through to
+                -- graphql.resolve. Each query runs as the caller's role, so RLS and grants apply.
+                -- Skipped on an image without pg_graphql (the route then answers 404).
+                DO $do$ BEGIN
+                  IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'pg_graphql') THEN
+                    CREATE EXTENSION IF NOT EXISTS pg_graphql;
+                    GRANT USAGE ON SCHEMA graphql TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    GRANT SELECT ON ALL TABLES IN SCHEMA graphql TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA graphql TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    GRANT ALL ON ALL SEQUENCES IN SCHEMA graphql TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    ALTER DEFAULT PRIVILEGES IN SCHEMA graphql GRANT ALL ON TABLES TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    ALTER DEFAULT PRIVILEGES IN SCHEMA graphql GRANT ALL ON FUNCTIONS TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    ALTER DEFAULT PRIVILEGES IN SCHEMA graphql GRANT ALL ON SEQUENCES TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    GRANT USAGE ON SCHEMA graphql TO "supabase_admin" WITH GRANT OPTION;
+                    GRANT USAGE ON SCHEMA graphql_public TO "supabase_admin" WITH GRANT OPTION;
+                    CREATE OR REPLACE FUNCTION graphql_public.graphql(
+                      "operationName" text DEFAULT NULL, query text DEFAULT NULL,
+                      variables jsonb DEFAULT NULL, extensions jsonb DEFAULT NULL
+                    ) RETURNS jsonb LANGUAGE sql AS $fn$
+                      SELECT graphql.resolve(query := query, variables := coalesce(variables, '{}'),
+                                             "operationName" := "operationName", extensions := extensions);
+                    $fn$;
+                    GRANT EXECUTE ON FUNCTION graphql_public.graphql(text, text, jsonb, jsonb) TO anon, authenticated, service_role, "supabase_admin";
+                  END IF;
+                END $do$;
                 DO $do$ BEGIN
                   IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
                     CREATE PUBLICATION supabase_realtime;
@@ -1093,10 +1125,13 @@ spec:
       # sign-in page, Edge Function deploy/delete from the UI, and the screens
       # backed by the hosting platform (backups, branching, GitHub, merge
       # requests, members, Auth settings, function secrets, service versions).
-      # sha-01545c3: master build of stackblaze/supabase#34 (the platform's
-      # PgBouncer pooler in Connect and Database Settings), on top of #31-#33.
+      # sha-3691e3b: build of stackblaze/supabase#36 (branch
+      # dean/studio-functional-fixes) on top of #34: no testimonials on the
+      # sign-in page, the exact Auth user count, Observability without Logflare
+      # answers "unavailable" instead of a 500, sign-in backoff (5 per account,
+      # 20 per IP, then 429).
       repository: ghcr.io/stackblaze/supabase-studio
-      tag: sha-01545c3
+      tag: sha-3691e3b
       containerPort: '3000'
       command:
       - /bin/sh
@@ -1245,6 +1280,16 @@ spec:
           : "${GOTRUE_SMTP_SENDER_NAME:=Supabase}"
           export GOTRUE_SMTP_HOST GOTRUE_SMTP_PORT GOTRUE_SMTP_USER GOTRUE_SMTP_PASS GOTRUE_SMTP_ADMIN_EMAIL GOTRUE_SMTP_SENDER_NAME
         fi
+        # Wait for a real database login (GoTrue exits when it can't connect, and
+        # after a full restart Postgres comes back minutes after this pod): its
+        # own migrate command connects and migrates, then exits. Up to 8 minutes,
+        # then start anyway (and restart, as before).
+        end=$(( $(date +%s) + 480 ))
+        until auth migrate > /tmp/auth-migrate.log 2>&1; do
+          if [ "$(date +%s)" -ge "$end" ]; then cat /tmp/auth-migrate.log; break; fi
+          echo "waiting for the database: $(tail -n 1 /tmp/auth-migrate.log | cut -c1-200)"
+          sleep 3
+        done
         exec auth
     envVars:
     # This deployment's JWT signing secret: one value per deployment, shared
@@ -1301,10 +1346,11 @@ spec:
     - name: GOTRUE_DB_DATABASE_URL
       # SUPABASE_DB_*_USER: per-tenant login users the platform creates next to PG*.
       value: 'postgres://$(SUPABASE_DB_AUTH_USER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=disable'
+    # startupSeconds covers the start command's wait for the database (8 min).
     healthcheck:
       enabled: true
       path: /health
-      startupSeconds: 180
+      startupSeconds: 600
   - id: rest
     nameHint: supabase-rest
     exposeInternet: false
@@ -1334,9 +1380,13 @@ spec:
       value: 'false'
     - name: PGRST_APP_SETTINGS_JWT_EXP
       value: '3600'
+    # A TCP check: PostgREST keeps running and reconnects by itself while the
+    # database is away (after a full restart, a failover), answering 503 until
+    # it is back. An HTTP check on / needs the database, so the probes killed it
+    # 2-5 times while Postgres restarted. The image has no shell for a wait loop.
     healthcheck:
       enabled: true
-      path: /
+      type: tcp
       startupSeconds: 120
     # Read-only twin of `rest` on the Postgres replicas (Data API GET/HEAD).
   - id: rest-ro
@@ -1391,6 +1441,22 @@ spec:
       repository: docker.io/supabase/realtime
       tag: v2.148.3
       containerPort: '4000'
+      # Wait for a real database login first (Realtime exits when it can't
+      # connect, and after a full restart Postgres comes back minutes after this
+      # pod): its own migrate script connects and migrates, then exits. Up to 8
+      # minutes, then start anyway. Then the image's entrypoint and command.
+      command:
+      - /bin/bash
+      - -c
+      - |
+        set -u
+        end=$(( $(date +%s) + 480 ))
+        until /app/bin/migrate > /tmp/realtime-migrate.log 2>&1; do
+          if [ "$(date +%s)" -ge "$end" ]; then cat /tmp/realtime-migrate.log; break; fi
+          echo "waiting for the database: $(grep -m1 -iE 'error|refused|starting up|timeout' /tmp/realtime-migrate.log | cut -c1-200)"
+          sleep 3
+        done
+        exec /usr/bin/tini -s -g -- /app/run.sh /app/bin/server
     envVars:
     # This deployment's JWT signing secret: one value per deployment, shared
     # with every card by its name. The settings below refer to it.
@@ -1462,6 +1528,20 @@ spec:
         ANON_KEY=$(sb_jwt anon)
         SERVICE_KEY=$(sb_jwt service_role)
         export ANON_KEY SERVICE_KEY
+        # Wait for a real database login (Storage exits when it can't connect, and
+        # after a full restart Postgres comes back minutes after this pod). Up to
+        # 8 minutes, then start anyway (and restart, as before).
+        node -e '
+        const { Client } = require("pg");
+        const end = Date.now() + 480000;
+        (async () => {
+          for (;;) {
+            const c = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
+            try { await c.connect(); await c.query("select 1"); await c.end(); return }
+            catch (e) { c.end().catch(() => {}); if (Date.now() > end) return; console.log("waiting for the database:", e.code || e.message) }
+            await new Promise((r) => setTimeout(r, 3000))
+          }
+        })()'
         # The bucket on this deployment's own RustFS: created once, idempotently,
         # waiting for RustFS to answer (it may start after Storage).
         node -e '
@@ -1533,10 +1613,11 @@ spec:
       value: '$(JWT_SECRET)'
     - name: AUTH_JWT_SECRET
       value: '$(JWT_SECRET)'
+    # startupSeconds covers the start command's wait for the database (8 min).
     healthcheck:
       enabled: true
       path: /status
-      startupSeconds: 180
+      startupSeconds: 600
   - id: meta
     nameHint: supabase-meta
     exposeInternet: false
@@ -2024,18 +2105,34 @@ spec:
           }
         }
 
-        Deno.serve({ onError }, async (req: Request) => {
-          if (req.method !== 'OPTIONS' && VERIFY_JWT) {
-            const token = getAuthToken(req)
-            if (typeof token !== 'string') {
-              return getAuthErrorResponse(token)
-            }
-            const authFailure = await isValidHybridJWT(token)
-            if (authFailure) {
-              return getAuthErrorResponse(authFailure)
+        // StackBlaze: a function's own JWT setting, `<function>/.verify_jwt`
+        // ("true" / "false"), written by the Supabase CLI deploy route
+        // (kubero-server supabase-api). Without the file: VERIFY_JWT.
+        async function verifyJwtFor(servicePath: string): Promise<boolean> {
+          try {
+            const v = (await Deno.readTextFile(`${servicePath}/.verify_jwt`)).trim()
+            if (v === 'true') return true
+            if (v === 'false') return false
+          } catch (_e) {
+            // No setting of its own.
+          }
+          return VERIFY_JWT
+        }
+
+        // StackBlaze: a function's own import map (`supabase functions new`
+        // writes `<function>/deno.json`), else the shared one.
+        async function importMapFor(servicePath: string): Promise<string> {
+          for (const name of ['deno.json', 'deno.jsonc']) {
+            try {
+              if ((await Deno.stat(`${servicePath}/${name}`)).isFile) return `${servicePath}/${name}`
+            } catch (_e) {
+              // Not there.
             }
           }
+          return '/home/deno/functions/deno.jsonc'
+        }
 
+        Deno.serve({ onError }, async (req: Request) => {
           const url = new URL(req.url)
           const { pathname } = url
           const path_parts = pathname.split('/')
@@ -2084,14 +2181,24 @@ spec:
             })
           }
 
+          // After the lookup: each function may have its own setting.
+          if (req.method !== 'OPTIONS' && (await verifyJwtFor(servicePath))) {
+            const token = getAuthToken(req)
+            if (typeof token !== 'string') {
+              return getAuthErrorResponse(token)
+            }
+            const authFailure = await isValidHybridJWT(token)
+            if (authFailure) {
+              return getAuthErrorResponse(authFailure)
+            }
+          }
+
           const memoryLimitMb = 256
           // Keep the wall clock above the 150s request idle timeout configured in Compose.
           const workerTimeoutMs = 400_000
           const requestAbsentTimeoutMs = 60_000
           const noModuleCache = false
-          // Using a common Import Map for all functions 
-          // to use a scope 'deno.json' it must be dinamically resolved base on the 'service_name'
-          const importMapPath = `/home/deno/functions/deno.jsonc`
+          const importMapPath = await importMapFor(servicePath)
           // SUPABASE_FUNCTION_SLUG is listed after the container env snapshot so
           // nothing in it can shadow the value, and it is per-request because only this
           // worker knows which function the request resolved to.
@@ -2162,9 +2269,14 @@ spec:
       value: '{"default":"$(SUPABASE_PUBLISHABLE_KEY)"}'
     - name: SUPABASE_SECRET_KEYS
       value: '{"default":"$(SUPABASE_SECRET_KEY)"}'
-    # Off: each function checks its caller itself (upstream's default).
+    # Off: each function checks its caller itself (upstream's default). A
+    # function's own `<function>/.verify_jwt` ("true"/"false") wins over it.
     - name: VERIFY_JWT
       value: 'false'
+    # The router reads each function's own `.verify_jwt` (functions deployed
+    # with the Supabase CLI); kubero-server's deploy route checks for this.
+    - name: STACKBLAZE_FUNCTION_JWT_FILES
+      value: 'true'
     - name: SUPABASE_URL
       value: http://supabase-api-{{STACKBLAZE_NAME_SUFFIX}}-kuberoapp
     - name: SUPABASE_PUBLIC_URL

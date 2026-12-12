@@ -1,7 +1,8 @@
 name: Build Supabase Postgres image
 
 # The Supabase template's database: CloudNativePG's PostgreSQL 16 image plus
-# wal2json (Realtime's Postgres Changes). services/supabase/postgres-image.
+# wal2json (Realtime's Postgres Changes) and pg_graphql (the GraphQL API).
+# services/supabase/postgres-image.
 # main/staging pushes publish the release tag the template uses; any other
 # branch publishes only <version>-<sha> for pre-merge testing.
 on:
@@ -17,8 +18,8 @@ permissions:
 
 env:
   IMAGE: ghcr.io/stackblaze/stack-templates/supabase-postgres
-  # <PostgreSQL version of the base image>-wal2json; keep in step with the Dockerfile
-  VERSION: 16.15-wal2json
+  # <PostgreSQL version of the base image>-<extras>; keep in step with the Dockerfile
+  VERSION: 16.16-wal2json-graphql
 
 jobs:
   build:
