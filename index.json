@@ -5822,41 +5822,49 @@
   },
   {
    "name": "formbricks",
-   "description": "Open-source Qualtrics alternative for in-product micro-surveys and experience management.",
+   "description": "Build link and in-app surveys, collect responses and read the results in one place. Open source alternative to Qualtrics and Typeform.",
    "source": "https://github.com/formbricks/formbricks",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/icon.png",
    "website": "https://formbricks.com/",
-   "installation": "Generate NEXTAUTH_SECRET, ENCRYPTION_KEY, CRON_SECRET, HUB_API_KEY, and CUBEJS_API_SECRET with openssl rand -hex 32 before production use.",
-   "architecture": [],
+   "installation": "",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64/v8"
+   ],
    "categories": [
-    "automation",
+    "work",
     "utilities",
-    "work"
+    "productivity"
    ],
    "screenshots": [
-    "https://formbricks.com/images/og-image.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/screenshot-surveys.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/screenshot-nps-summary.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/screenshot-editor.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/screenshot-link-survey.png"
    ],
    "links": [
-    "https://formbricks.com/docs/self-hosting/setup/docker"
+    "https://formbricks.com/docs/self-hosting/overview"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Tenant",
+    "Smtp"
    ],
-   "stars": 12000,
-   "forks": 1200,
-   "watchers": 12000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 13363,
+   "forks": 2655,
+   "watchers": 13363,
+   "issues": 142,
+   "last_updated": "2026-12-11T19:27:42Z",
+   "last_pushed": "2026-12-11T20:46:21Z",
+   "created_at": "2022-06-06T04:25:21Z",
+   "size": 854849,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/app.yaml",
-   "status": "unsupported",
-   "license": "Other",
-   "spdx_id": "NOASSERTION",
+   "status": "active",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
    "dirname": "formbricks",
    "deploymentTypes": [
     {
