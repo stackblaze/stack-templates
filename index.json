@@ -13479,32 +13479,34 @@
   },
   {
    "name": "timescaledb",
-   "description": "Time-series database built on Postgres \u2014 hypertables, compression, continuous aggregates, and full SQL compatibility for metrics and events.",
+   "description": "PostgreSQL for time-series data: hypertables that partition by time on their own, time_bucket queries and full SQL, with a web SQL console.",
    "source": "https://github.com/timescale/timescaledb",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/timescaledb/icon.png",
-   "website": "https://www.timescale.com",
-   "installation": "",
+   "website": "https://www.tigerdata.com/timescaledb",
+   "installation": "TimescaleDB runs as this project's PostgreSQL database (CloudNativePG) with the timescaledb extension already created in the tsdb database. This is the Apache 2.0 (open-source) edition: hypertables, chunks, time_bucket, drop_chunks and full SQL work; the features under the Timescale License (compression, continuous aggregates, retention and compression policies, time_bucket_gapfill) are not included. Connect from your computer with the StackBlaze CLI: stackblaze connect postgres -p <project> -a timescaledb opens psql, and add --tunnel for a private local port for GUI tools. The database has no public port. Other apps in this project connect to the host and port in the PGHOST and PGPORT variables with the PGUSER, PGPASSWORD and PGDATABASE credentials (generated at deploy). The app URL is pgweb, a web SQL console locked to this database: sign in with the user in CONSOLE_USER (\"admin\") and the generated password in CONSOLE_PASSWORD (under Variables).",
    "architecture": [],
    "categories": [
     "database",
     "analytics",
     "data"
    ],
-   "screenshots": [
-    "https://www.tigerdata.com/images/social.png"
-   ],
+   "screenshots": [],
    "links": [
-    "https://docs.timescale.com/"
+    "https://docs.timescale.com/",
+    "https://docs.timescale.com/about/latest/timescaledb-editions/",
+    "https://github.com/sosedoff/pgweb"
    ],
-   "addons": [],
-   "stars": 18000,
-   "forks": 0,
-   "watchers": 18000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 23961,
+   "forks": 1193,
+   "watchers": 308,
+   "issues": 468,
+   "last_updated": "2026-12-12T19:06:07Z",
+   "last_pushed": "2026-12-12T12:27:54Z",
+   "created_at": "2017-03-07T20:03:41Z",
+   "size": 70144,
    "language": "C",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/timescaledb/app.yaml",
