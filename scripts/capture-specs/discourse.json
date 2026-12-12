@@ -1,25 +1,10 @@
 {
   "viewport": { "width": 1920, "height": 1080 },
   "deviceScaleFactor": 2,
-  "login": {
-    "path": "/login",
-    "steps": [
-      { "fill": { "#login-account-name": "${DISCOURSE_EMAIL}" } },
-      { "fill": { "#login-account-password": "${DISCOURSE_PASSWORD}" } },
-      { "click": "#login-button" },
-      { "waitForNavigation": true },
-      { "sleep": 2500 },
-      { "optionalClick": "button:has-text(\"Skip\")" },
-      { "optionalClick": ".btn:has-text(\"Skip\")" },
-      { "optionalClick": "button:has-text(\"Maybe Later\")" },
-      { "optionalClick": ".d-modal-cancel" }
-    ],
-    "waitAfterMs": 2000
-  },
+  "_comment": "Seed first with scripts/seed-discourse-demo.py. Pages are captured as a visitor (no login), as the forum's public face. Dark shots: colorScheme dark (Discourse follows prefers-color-scheme).",
   "pages": [
-    { "name": "latest", "path": "/latest", "waitMs": 3500 },
-    { "name": "categories", "path": "/categories", "waitMs": 3000 },
-    { "name": "topic", "path": "/t/-/12", "waitMs": 4000 },
-    { "name": "support", "path": "/c/support/6", "waitMs": 3000 }
+    { "name": "latest", "path": "/latest", "waitFor": ".topic-list-item", "waitMs": 2500 },
+    { "name": "topic", "path": "/t/my-kitchen-dashboard-after-six-months-of-tweaking", "waitFor": ".topic-post", "waitMs": 2500 },
+    { "name": "categories", "path": "/categories", "waitFor": ".category-boxes, .category-list", "waitMs": 2500 }
   ]
 }
