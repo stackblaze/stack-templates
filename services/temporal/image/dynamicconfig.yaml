@@ -1,0 +1,7 @@
+# Dynamic config for the single-node StackBlaze deploy. Upstream's SQL
+# example (samples-server compose/dynamicconfig/development-sql.yaml) minus
+# its dev-only cache setting. Edit live in the pod is not persisted; bake
+# changes into the image or mount a file at DYNAMIC_CONFIG_FILE_PATH.
+limit.maxIDLength:
+  - value: 255
+    constraints: {}

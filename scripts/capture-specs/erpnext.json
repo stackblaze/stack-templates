@@ -1,0 +1,20 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/login",
+    "steps": [
+      { "waitForSelector": "#login_email", "timeout": 60000 },
+      { "fill": { "#login_email": "Administrator" } },
+      { "fill": { "#login_password": "${ERPNEXT_ADMIN_PASSWORD}" } },
+      { "click": ".btn-login" },
+      { "waitForURL": "**/app/**", "timeout": 60000 },
+      { "sleep": 2000 }
+    ],
+    "waitAfterMs": 2000
+  },
+  "pages": [
+    { "name": "invoices", "path": "/app/sales-invoice?docstatus=1", "waitFor": ".list-row", "waitMs": 3000 },
+    { "name": "profit-and-loss", "path": "/app/query-report/Profit%20and%20Loss%20Statement?periodicity=Monthly", "waitFor": ".dt-row", "waitMs": 6000 }
+  ]
+}

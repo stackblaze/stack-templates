@@ -1,0 +1,98 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: developer-sandbox
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64"]'
+    kubero.dev/template.description: A persistent Linux machine in an isolated
+      micro-VM, with Claude Code, Codex and OpenCode installed. Open it in browser
+      VS Code or a terminal, checkpoint it, fork it, and let it sleep when idle
+      without losing anything.
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a3e2c3bf62eb2a98cd5b620b6d707a1cb11fa38/services/developer-sandbox/icon.png
+    kubero.dev/template.installation: 'Deploy, then open the sandbox: VS Code in
+      the browser, or a shell. Run claude, codex or opencode and sign in with your
+      own account or API key; the sign-in is saved on the machine and survives
+      restarts, sleep, checkpoints and forks. The whole system persists, not only
+      /workspace: packages installed with sudo apt-get stay installed. Pick a bigger
+      machine size from the sandbox at any time; the disk grows with it. The sandbox
+      sleeps when idle and wakes with its disk intact.'
+    kubero.dev/template.links: '["https://www.stackblaze.com/docs"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@fe35f1e108461939f1bfb171a61eef2ab046c68c/services/developer-sandbox/screenshot-vscode.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@fe35f1e108461939f1bfb171a61eef2ab046c68c/services/developer-sandbox/screenshot-claude-code.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@fe35f1e108461939f1bfb171a61eef2ab046c68c/services/developer-sandbox/screenshot-sandbox.png"]'
+    kubero.dev/template.source: https://www.stackblaze.com
+    kubero.dev/template.categories: '[ "ai", "development", "utilities" ]'
+    kubero.dev/template.title: Developer Sandbox
+    kubero.dev/template.website: https://www.stackblaze.com
+  labels:
+    manager: kubero
+# The dashboard does not deploy this file: the catalog entry has
+# `deploysAs: sandbox`, so picking the template runs the Developer sandbox
+# flow (POST /api/sandboxes), where the server composes the spec, pins the
+# image to a digest, mints the VS Code credentials and checks the machine size
+# against the plan. The spec below is the same shape (server:
+# sandboxes/spec/build-sandbox-spec.ts, Medium machine) for clients that
+# deploy a template from its file. Keep the two in step.
+spec:
+  name: developer-sandbox
+  deploymentstrategy: docker
+  # Kata micro-VM. Sleep is the sandbox's own (scale to zero), not zeropod.
+  runtimeClass: kata-qemu-runtime-rs
+  sleep: disabled
+  # Marks the app as a Developer sandbox. With the Kata runtime and
+  # persistentRoot the server grants the two capabilities the image needs to
+  # keep the whole root filesystem on the workspace disk.
+  sandbox:
+    agent: true
+    image: ghcr.io/stackblaze/agent-sandbox:v1
+    persistentRoot: true
+    workspace:
+      volume: '{{STACKBLAZE_APP_NAME}}-workspace'
+      mountPath: /workspace
+      size: 20Gi
+  addons: []
+  cronjobs: []
+  envVars:
+  # The VS Code guard signs login links with the sandbox's own name.
+  - name: SANDBOX_NAME
+    value: '{{STACKBLAZE_APP_NAME}}'
+  - name: WORKSPACE
+    value: /workspace
+  - name: SANDBOX_IDE_SECRET
+    value: '{{STACKBLAZE_GEN_HEX:64}}'
+  - name: SANDBOX_IDE_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:20}}'
+  # A block volume, one writer: the image keeps an ext4 file on it for the
+  # persistent root, and checkpoints snapshot it. The class is left empty; the
+  # server pins sandbox volumes to the cluster's block class.
+  extraVolumes:
+  - accessModes:
+    - ReadWriteOnce
+    emptyDir: false
+    mountPath: /workspace
+    name: '{{STACKBLAZE_APP_NAME}}-workspace'
+    size: 20Gi
+    storageClass: ''
+  # Nothing is served until VS Code starts, and a custom image may serve
+  # nothing at all.
+  healthcheck:
+    enabled: false
+  image:
+    containerPort: '8080'
+    pullPolicy: Always
+    repository: ghcr.io/stackblaze/agent-sandbox
+    tag: v1
+  imagePullSecrets:
+  - name: ghcr-pull
+  # Medium: 2 vCPU, 4 GiB. The limits are what the VM boots with.
+  resources:
+    limits:
+      cpu: '2'
+      memory: 4Gi
+    requests:
+      cpu: 500m
+      memory: 1Gi
+  vulnerabilityscan:
+    enabled: false
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0

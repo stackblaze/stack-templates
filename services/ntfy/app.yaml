@@ -3,44 +3,214 @@ kind: KuberoApp
 metadata:
   annotations:
     kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: ntfy (pronounced "notify") is a simple HTTP-based
-      pub-sub notification service. With ntfy, you can send notifications to your
-      phone or desktop via scripts from any computer, without having to sign up or
-      pay any fees
-    kubero.dev/template.icon: https://ntfy.sh/_next/static/media/logo.077f6a13.svg
-    kubero.dev/template.installation: ''
-    kubero.dev/template.links: '[]'
-    kubero.dev/template.screenshots: '["https://ntfy.sh/static/img/screenshot-web-detail.png","https://ntfy.sh/static/img/screenshot-curl.png","https://ntfy.sh/static/img/screenshot-phone-notification.jpg","https://ntfy.sh/static/img/screenshot-phone-detail.jpg"]'
+    kubero.dev/template.description: "Send push notifications to your phone or desktop with a simple HTTP PUT or POST.\nYour own private ntfy server: topics, web app, Android and iOS apps, attachments and access control."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/icon.png
+    kubero.dev/template.installation: 'The server is private: anonymous visitors
+      can neither publish nor subscribe (auth-default-access deny-all, sign-up
+      off). Sign in to the web app at your app URL as user "admin" with the
+      password in NTFY_ADMIN_PASSWORD (under Variables). Scripts publish with
+      the access token in NTFY_ADMIN_TOKEN, for example: curl -H "Authorization:
+      Bearer $NTFY_ADMIN_TOKEN" -d "Backup done" https://<your app URL>/backups.
+      In the Android or iOS app, add your server URL and the same user (or use
+      the token). Add more users or topic rules with the NTFY_AUTH_USERS
+      ("name:bcrypt-hash:user", hash from "ntfy user hash"), NTFY_AUTH_ACCESS
+      ("name:topic:rw", or "everyone:topic:ro" for a public read-only topic) and
+      NTFY_AUTH_TOKENS variables; the admin entries are added to them at start.
+      Messages are kept 12 hours (NTFY_CACHE_DURATION) in PostgreSQL;
+      attachments up to 15 MB are kept 3 hours on the volume. Instant delivery
+      to the iOS app needs NTFY_UPSTREAM_BASE_URL=https://ntfy.sh (it forwards
+      only a poll request with the message ID, upstream''s documented setup);
+      email notifications need an SMTP server (NTFY_SMTP_SENDER_* variables).'
+    kubero.dev/template.links: '["https://docs.ntfy.sh/", "https://docs.ntfy.sh/config/#access-control", "https://docs.ntfy.sh/publish/"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/screenshot-topic.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/screenshot-deploys.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/screenshot-all.png"]'
     kubero.dev/template.source: https://github.com/binwiederhier/ntfy
-    kubero.dev/template.categories: '["accessories", "communication"]'
-    kubero.dev/template.title: NTFY
+    kubero.dev/template.categories: '["communication", "development", "monitoring"]'
+    kubero.dev/template.title: ntfy
     kubero.dev/template.website: https://ntfy.sh/
   name: ntfy
 spec:
-  addons: []
-  cronjobs: []
+  name: ntfy
   deploymentstrategy: docker
-  envVars: []
+  addons:
+  # Messages (the cache that `since=` and reconnects read from), users,
+  # access rules, tokens and web push subscriptions. Upstream runs ntfy.sh on
+  # PostgreSQL; SQLite on the shared (JuiceFS, RWX) volume is avoided because
+  # rolling redeploys overlap two writers on one database file.
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 2Gi
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: '1'
+              memory: 512Mi
+          bootstrap:
+            initdb:
+              database: ntfy
+              owner: ntfy
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO ntfy
+              - GRANT CREATE ON SCHEMA public TO ntfy
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO ntfy
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: ntfy
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  envVars:
+  # Public URL: attachment links, the web app and the mobile apps' topic
+  # URLs. Empty until the platform fills the app URL after the first deploy;
+  # the start command then runs without it (and without attachments).
+  - name: NTFY_BASE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Setting database-url turns on authentication and access control.
+  - name: NTFY_DATABASE_URL
+    value: 'postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  # Not an open relay: nobody can read or write a topic without a user or
+  # token that has been granted access. Grant public topics with
+  # NTFY_AUTH_ACCESS (e.g. everyone:status:ro).
+  - name: NTFY_AUTH_DEFAULT_ACCESS
+    value: deny-all
+  - name: NTFY_ENABLE_LOGIN
+    value: 'true'
+  - name: NTFY_REQUIRE_LOGIN
+    value: 'true'
+  - name: NTFY_ENABLE_SIGNUP
+    value: 'false'
+  # The admin account and its API token. The start command bcrypt-hashes the
+  # password into a provisioned (declarative) admin user, so changing the
+  # variable and redeploying changes the password.
+  - name: NTFY_ADMIN_USER
+    value: admin
+  - name: NTFY_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # ntfy tokens are tk_ + 29 characters [-_A-Za-z0-9].
+  - name: NTFY_ADMIN_TOKEN
+    value: 'tk_{{STACKBLAZE_GEN_ALNUM:29}}'
+  # Rate limits per real client: the edge appends the client address to
+  # X-Forwarded-For and ntfy takes the right-most one.
+  - name: NTFY_BEHIND_PROXY
+    value: 'true'
+  - name: NTFY_CACHE_DURATION
+    value: 12h
+  - name: NTFY_ATTACHMENT_CACHE_DIR
+    value: /var/cache/ntfy/attachments
+  - name: NTFY_ATTACHMENT_TOTAL_SIZE_LIMIT
+    value: 1G
+  - name: NTFY_ATTACHMENT_FILE_SIZE_LIMIT
+    value: 15M
+  - name: NTFY_ATTACHMENT_EXPIRY_DURATION
+    value: 3h
+  - name: NTFY_LOG_LEVEL
+    value: info
+  - name: TZ
+    value: UTC
+  # Attachments only (write-once files, safe while an old and a new pod
+  # overlap during a redeploy). Everything else is in PostgreSQL.
   extraVolumes:
   - accessModes:
     - ReadWriteMany
     emptyDir: false
     mountPath: /var/cache/ntfy
-    name: '{{STACKBLAZE_APP_NAME}}-cache-volume'
-    size: 500Mi
+    name: '{{STACKBLAZE_APP_NAME}}-attachments'
+    size: 2Gi
     storageClass: shared
-  image:
-    command:
-    - ntfy
-    - serve
-    containerPort: '80'
-    repository: docker.io/binwiederhier/ntfy
-    tag: latest
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
-  name: ntfy
+  cronjobs: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  image:
+    containerPort: '80'
+    pullPolicy: IfNotPresent
+    # Official image (Alpine, runs as root, has sh); pinned release.
+    repository: docker.io/binwiederhier/ntfy
+    tag: 'v2.38.4'
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -eu
+      # base-url must be an http(s) URL without a path. Before the platform
+      # fills the app URL it is empty or an unexpanded reference; ntfy then
+      # runs without it, and attachments (which need it) stay off.
+      NTFY_BASE_URL=${NTFY_BASE_URL%/}
+      case "$NTFY_BASE_URL" in
+        http://*|https://*) export NTFY_BASE_URL ;;
+        *) unset NTFY_BASE_URL NTFY_ATTACHMENT_CACHE_DIR ;;
+      esac
+      if [ -n "${NTFY_ATTACHMENT_CACHE_DIR:-}" ]; then
+        mkdir -p "$NTFY_ATTACHMENT_CACHE_DIR"
+      fi
+      # Provisioned admin: ntfy only accepts a bcrypt hash in auth-users.
+      # Fails closed when the password is missing or hashing fails.
+      if [ -z "${NTFY_ADMIN_PASSWORD:-}" ]; then
+        echo "NTFY_ADMIN_PASSWORD is empty; refusing to start an admin-less server" >&2
+        exit 1
+      fi
+      hash=$(printf '%s\n%s\n' "$NTFY_ADMIN_PASSWORD" "$NTFY_ADMIN_PASSWORD" | ntfy user hash 2>/dev/null)
+      case "$hash" in
+        '$2'*) ;;
+        *) echo "could not bcrypt-hash NTFY_ADMIN_PASSWORD" >&2; exit 1 ;;
+      esac
+      admin=${NTFY_ADMIN_USER:-admin}
+      NTFY_AUTH_USERS="${NTFY_AUTH_USERS:+$NTFY_AUTH_USERS,}$admin:$hash:admin"
+      export NTFY_AUTH_USERS
+      if [ -n "${NTFY_ADMIN_TOKEN:-}" ]; then
+        NTFY_AUTH_TOKENS="${NTFY_AUTH_TOKENS:+$NTFY_AUTH_TOKENS,}$admin:$NTFY_ADMIN_TOKEN:stackblaze"
+        export NTFY_AUTH_TOKENS
+      fi
+      unset NTFY_ADMIN_PASSWORD NTFY_ADMIN_TOKEN hash
+      echo "ntfy: provisioned admin user '$admin', default access ${NTFY_AUTH_DEFAULT_ACCESS:-read-write}"
+      exec ntfy serve
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi
+  healthcheck:
+    enabled: true
+    path: /v1/health
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10

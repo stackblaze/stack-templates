@@ -3,18 +3,31 @@ kind: KuberoApp
 metadata:
   name: formbricks
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Open-source Qualtrics alternative for in-product
-      micro-surveys and experience management.
-    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/icon.png
-    kubero.dev/template.installation: Pinned to v4.8.6 for Kubero single-app deploy
-      (v5 requires Hub and Cube). Replace NEXTAUTH_SECRET, ENCRYPTION_KEY, and CRON_SECRET
-      with openssl rand -hex 32 before production. For Formbricks v5 with Hub, use
-      the official Helm chart instead.
-    kubero.dev/template.links: '["https://formbricks.com/docs/self-hosting/setup/docker"]'
-    kubero.dev/template.screenshots: '["https://formbricks.com/images/og-image.png"]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64/v8"]'
+    kubero.dev/template.description: Build link and in-app surveys, collect responses
+      and read the results in one place. Open source alternative to Qualtrics and
+      Typeform.
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/icon.png
+    kubero.dev/template.installation: 'Sign in at your app URL with the email in
+      ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under
+      Variables), then name your organization. The template creates this account
+      on the first start only, so nobody else can claim the instance; later
+      changes to the two variables have no effect (change the password in your
+      profile). Sign-up stays closed: add people with an invite from
+      Organization settings > Members. Invites, password resets and response
+      notifications are sent through the Email add-on. Uploaded files, survey
+      images and logos go to the S3 bucket add-on. Permissions are checked by
+      SpiceDB, which runs as a private companion service (formbricks-spicedb) and
+      keeps its data in its own database on the same Postgres. This is the
+      Community Edition: Enterprise features (dashboards, feedback directories,
+      SSO, roles, quotas, audit logs) need a Formbricks licence key, and their
+      extra services (Formbricks Hub, Cube) are not included. Telemetry is off
+      (TELEMETRY_DISABLED). Licence: AGPL-3.0, with the apps/web/modules/ee
+      folder under the Formbricks Enterprise licence. Formbricks 6.2.10.'
+    kubero.dev/template.links: '["https://formbricks.com/docs/self-hosting/overview"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-surveys.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-nps-summary.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-editor.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-link-survey.png"]'
     kubero.dev/template.source: https://github.com/formbricks/formbricks
-    kubero.dev/template.categories: '["automation", "utilities", "work"]'
+    kubero.dev/template.categories: '["work", "utilities", "productivity"]'
     kubero.dev/template.title: Formbricks
     kubero.dev/template.website: https://formbricks.com/
   labels:
@@ -22,6 +35,20 @@ metadata:
 spec:
   name: formbricks
   deploymentstrategy: docker
+  # Dependencies (Formbricks 6.2.10, docs/self-hosting/deployment-components.mdx):
+  # - Postgres with pgvector: required (Prisma; migration 20241017124431 runs
+  #   CREATE EXTENSION vector, which needs a superuser, so postInit creates it).
+  # - SpiceDB: required in v6 (AUTHZED_ENABLED must be true; lib/env.ts). Runs
+  #   as the formbricks-spicedb companion with its own `spicedb` database.
+  # - Valkey: required (REDIS_URL: BullMQ jobs, cache, rate limits, sessions).
+  # - S3: the only upload storage (packages/storage, presigned POST from the
+  #   browser): file-upload questions, survey images, logos.
+  # - Email: invites, password resets, response notifications, follow-ups.
+  # - Not included: Formbricks Hub and Cube. Only Enterprise-licensed features
+  #   call them (feedback directories, dashboards: getIsFeedbackDirectories /
+  #   getIsDashboardsEnabled need an active licence), but the env schema
+  #   requires their URL and key, so they point at an unused local address.
+  # - No volume: nothing is written to the container's disk.
   addons:
   - displayName: PostgreSQL (CloudNativePG)
     env: []
@@ -54,8 +81,12 @@ spec:
               owner: formbricks
               secret:
                 name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              # SpiceDB keeps its relationships in a separate database
+              # (upstream's layout), owned by the same login.
+              postInitSQL:
+              - CREATE DATABASE spicedb OWNER formbricks
               postInitApplicationSQL:
-              - CREATE EXTENSION IF NOT EXISTS vector;
+              - CREATE EXTENSION IF NOT EXISTS vector
               - GRANT ALL ON SCHEMA public TO formbricks
               - GRANT CREATE ON SCHEMA public TO formbricks
               - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO formbricks
@@ -70,7 +101,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: formbricks
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -79,7 +110,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: formbricks
-          password: formbricks
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -109,23 +140,122 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
+  # Uploads. The start command maps the injected S3_* / AWS_* names onto
+  # Formbricks' S3_BUCKET_NAME / S3_REGION / S3_ENDPOINT_URL.
+  - displayName: S3 bucket
+    env: []
+    icon: /img/addons/rustfs.svg
+    id: kubero-operator
+    kind: Tenant
+    resourceDefinitions:
+      Tenant:
+        apiVersion: rustfs.com/v1alpha1
+        kind: Tenant
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-rustfs'
+          annotations:
+            operator.rustfs.com/runtime-default-image-ack: docker.io/rustfs/rustfs:1.0.0-beta.10
+        spec:
+          image: docker.io/rustfs/rustfs:1.0.0-beta.10
+          credsSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
+          pools:
+          - name: pool-0
+            servers: 1
+            persistence:
+              volumesPerServer: 4
+              volumeClaimTemplate:
+                accessModes:
+                - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 2Gi
+                storageClassName: slow
+      credsSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
+        type: Opaque
+        stringData:
+          accesskey: formbricks
+          secretkey: '{{STACKBLAZE_GEN_HEX:32}}'
+  # Platform email (README "Email contract"): 587 with STARTTLS. SMTP_HOST,
+  # SMTP_PORT, SMTP_USER and SMTP_PASSWORD are already Formbricks' own names.
+  # SMTP_FROM may carry a display name; the start command keeps the address.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAIL_FROM
+      value: '$(SMTP_FROM)'
+    - name: MAIL_FROM_NAME
+      value: Formbricks
+    - name: SMTP_AUTHENTICATED
+      value: '1'
+    - name: SMTP_SECURE_ENABLED
+      value: '0'
+    - name: SMTP_REQUIRE_TLS
+      value: '1'
+    resourceDefinitions: {}
   envVars:
   - name: WEBAPP_URL
     value: '{{STACKBLAZE_APP_URL}}'
-  - name: NEXTAUTH_URL
+  - name: BETTER_AUTH_URL
     value: '{{STACKBLAZE_APP_URL}}'
   - name: DATABASE_URL
     value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?schema=public'
-  - name: NEXTAUTH_SECRET
-    value: random64
+  # Signs session cookies and invite / verification / reset tokens.
+  - name: BETTER_AUTH_SECRET
+    value: '{{STACKBLAZE_GEN_HEX:64}}'
+  # AES-256 key (64 hex characters = 32 bytes): 2FA secrets, single-use survey
+  # links. Keep it for the life of the database.
   - name: ENCRYPTION_KEY
-    value: random64
+    value: '{{STACKBLAZE_GEN_HEX:64}}'
   - name: CRON_SECRET
-    value: random64
+    value: '{{STACKBLAZE_GEN_HEX:64}}'
+  # SpiceDB companion (permission checks). The pre-shared key is generated once
+  # for the template group and given to both services.
+  - name: AUTHZED_ENABLED
+    value: 'true'
+  - name: AUTHZED_ENDPOINT
+    value: formbricks-spicedb:50051
+  - name: AUTHZED_TOKEN
+    value: '{{STACKBLAZE_GEN_SHARED:formbricks-spicedb-key:ALNUM:48}}'
+  - name: AUTHZED_SYSTEM_KEY
+    value: formbricks
+  - name: AUTHZED_INSECURE
+    value: 'true'
+  - name: AUTHZED_CONSISTENCY
+    value: fully_consistent
+  # Enterprise-only services, not included (see the comment above addons).
+  - name: HUB_API_URL
+    value: http://127.0.0.1:8080
+  - name: HUB_API_KEY
+    value: '{{STACKBLAZE_GEN_HEX:32}}'
+  - name: CUBEJS_API_URL
+    value: http://127.0.0.1:4000
+  - name: CUBEJS_API_SECRET
+    value: '{{STACKBLAZE_GEN_HEX:32}}'
+  # Owner account, created on the first start only (see the start command).
+  # Formbricks wants an upper-case letter and a digit, hence the prefix.
+  - name: ADMIN_EMAIL
+    value: admin@example.com
+  - name: ADMIN_PASSWORD
+    value: 'Fb7{{STACKBLAZE_GEN_ALNUM:29}}'
+  - name: ADMIN_NAME
+    value: Admin
+  # The owner is created without a mail round trip; invited people confirm
+  # their address by accepting the invite.
   - name: EMAIL_VERIFICATION_DISABLED
     value: '1'
-  - name: PASSWORD_RESET_DISABLED
+  - name: S3_FORCE_PATH_STYLE
     value: '1'
+  - name: TELEMETRY_DISABLED
+    value: '1'
+  - name: LOG_LEVEL
+    value: info
   extraVolumes: []
   cronjobs: []
   web:
@@ -134,22 +264,237 @@ spec:
     replicaCount: 0
   resources:
     requests:
-      cpu: 500m
-      memory: 1Gi
+      cpu: 250m
+      memory: 768Mi
     limits:
       cpu: '1'
       memory: 2Gi
   healthcheck:
     enabled: true
-    path: /
+    # /health/ready checks the database (bootstrap index) and the in-process
+    # job worker; /health is a static 200.
+    path: /health/ready
     startupSeconds: 600
     timeoutSeconds: 5
     periodSeconds: 10
   image:
     containerPort: '3000'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
     repository: ghcr.io/formbricks/formbricks
-    tag: 4.8.6
+    tag: 6.2.10
+    # Replaces the image's start.sh (validate env, migrate, start) and adds:
+    # S3 and sender mapping, a wait for a real database login, the SpiceDB
+    # schema (upstream's authzed-initialize step), and the owner account on a
+    # fresh instance.
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -eu
+      cd /home/nextjs
+      export NODE_ENV=production
+      case "${WEBAPP_URL:-}" in
+        http://*|https://*) ;;
+        *) echo "WEBAPP_URL is not set yet (the platform fills it after the first deploy)" >&2; exit 1 ;;
+      esac
+      export BETTER_AUTH_URL="${BETTER_AUTH_URL:-$WEBAPP_URL}"
+      # Sender: a bare address (the relay's SMTP_FROM may be `Name <addr>`).
+      case "${MAIL_FROM:-}" in
+        *"<"*">"*) MAIL_FROM=`printf '%s' "$MAIL_FROM" | sed 's/.*<//; s/>.*//'`; export MAIL_FROM ;;
+      esac
+      # S3 bucket add-on. Browsers upload straight to the bucket with presigned
+      # POSTs, so use the public endpoint when the cluster has one.
+      if [ -n "${S3_BUCKET:-}" ]; then
+        : "${S3_BUCKET_NAME:=$S3_BUCKET}"
+        : "${S3_ENDPOINT_URL:=${S3_PUBLIC_ENDPOINT:-${S3_ENDPOINT:-}}}"
+        : "${S3_REGION:=${AWS_REGION:-us-east-1}}"
+        : "${S3_ACCESS_KEY:=${AWS_ACCESS_KEY_ID:-}}"
+        : "${S3_SECRET_KEY:=${AWS_SECRET_ACCESS_KEY:-}}"
+        export S3_BUCKET_NAME S3_ENDPOINT_URL S3_REGION S3_ACCESS_KEY S3_SECRET_KEY
+      fi
+      node /home/nextjs/validate-env.mjs --server
+      # Wait for a real login, not an open port.
+      cat > /home/nextjs/.fb-db.mjs <<'EOF'
+      import pg from 'pg';
+      const c = new pg.Client({ connectionString: process.env.DATABASE_URL.replace(/\?.*$/, '') });
+      const cmd = process.argv[2];
+      try {
+        await c.connect();
+        if (cmd === 'users') {
+          const r = await c.query('SELECT count(*)::int AS n FROM "User"');
+          console.log(r.rows[0].n);
+        } else if (cmd === 'owner') {
+          // Sign-up marks the first account as the instance's bootstrap admin.
+          const r = await c.query(`SELECT count(*)::int AS n FROM "User"
+            WHERE lower(email) = lower($1) AND "isBootstrapAdmin" IS NOT NULL`, [process.env.ADMIN_EMAIL]);
+          if (r.rows[0].n < 1) throw new Error('owner account missing after sign-up');
+        } else {
+          await c.query('SELECT 1');
+        }
+        await c.end();
+      } catch (e) {
+        console.error(e.message);
+        process.exit(1);
+      }
+      EOF
+      n=0
+      until node /home/nextjs/.fb-db.mjs wait >/dev/null 2>/tmp/fb-db.err; do
+        n=$((n+1)); [ "$n" -gt 100 ] && { cat /tmp/fb-db.err >&2; echo "database not reachable" >&2; exit 1; }
+        echo "waiting for the database"; sleep 3
+      done
+      # Wait for Valkey to answer a PING (an open port is not enough): the
+      # rate limiter on the owner sign-up and the job queue need it, and a
+      # fresh Valkey often comes up after the app.
+      cat > /home/nextjs/.fb-valkey.mjs <<'EOF'
+      import net from 'node:net';
+      import tls from 'node:tls';
+      const u = new URL(process.env.REDIS_URL);
+      const port = Number(u.port || 6379);
+      const host = u.hostname.replace(/^\[|\]$/g, '');
+      const user = decodeURIComponent(u.username || '');
+      const pass = decodeURIComponent(u.password || '');
+      // RESP built by concatenation: Kubernetes collapses a doubled dollar sign in a command to one.
+      const cmd = (...a) => '*' + a.length + '\r\n' + a.map((s) => '$' + Buffer.byteLength(s) + '\r\n' + s + '\r\n').join('');
+      let out = pass ? (user ? cmd('AUTH', user, pass) : cmd('AUTH', pass)) : '';
+      out += cmd('PING');
+      const s = u.protocol === 'rediss:' ? tls.connect({ host, port, servername: host, rejectUnauthorized: false })
+        : net.connect({ host, port });
+      const fail = (m) => { console.error(m); s.destroy(); process.exit(1); };
+      const t = setTimeout(() => fail('no answer within 3 s'), 3000);
+      s.on(u.protocol === 'rediss:' ? 'secureConnect' : 'connect', () => s.write(out));
+      let buf = '';
+      s.on('data', (d) => {
+        buf += d;
+        if (/^-/m.test(buf)) fail(buf.trim());
+        if (/\+PONG\r\n/.test(buf)) { clearTimeout(t); s.end(); process.exit(0); }
+      });
+      s.on('error', (e) => fail(e.message));
+      EOF
+      n=0
+      until node /home/nextjs/.fb-valkey.mjs >/dev/null 2>/tmp/fb-valkey.err; do
+        n=$((n+1)); [ "$n" -gt 60 ] && { cat /tmp/fb-valkey.err >&2; echo "Valkey not reachable (REDIS_URL)" >&2; exit 1; }
+        echo "waiting for Valkey"; sleep 3
+      done
+      timeout 300 node packages/database/dist/scripts/apply-migrations.js
+      # SpiceDB schema and relationships (idempotent; upstream runs it as the
+      # authzed-initialize service). The companion may still be starting.
+      n=0
+      until formbricks-authzed upgrade prepare; do
+        n=$((n+1))
+        if [ "$n" -gt 40 ]; then
+          echo "SpiceDB preparation did not complete; see the formbricks-spicedb service" >&2
+          [ "`node /home/nextjs/.fb-db.mjs users`" = 0 ] && exit 1
+          break
+        fi
+        echo "waiting for SpiceDB"; sleep 5
+      done
+      # Owner account while the instance is fresh: Formbricks' own sign-up
+      # (createUserAction) on a loopback-only server, so nobody can claim the
+      # instance through the public URL first. On its first sign-in the owner
+      # names the organization (upstream's /setup/organization/create).
+      if [ "`node /home/nextjs/.fb-db.mjs users`" = 0 ]; then
+        [ -n "${ADMIN_EMAIL:-}" ] && [ -n "${ADMIN_PASSWORD:-}" ] || { echo "ADMIN_EMAIL / ADMIN_PASSWORD are empty" >&2; exit 1; }
+        echo "creating the owner account $ADMIN_EMAIL"
+        HOSTNAME=127.0.0.1 PORT=3999 node apps/web/online-server.js > /tmp/fb-bootstrap.log 2>&1 &
+        pid=$!
+        cat > /home/nextjs/.fb-owner.mjs <<'EOF'
+      import fs from 'node:fs';
+      const base = 'http://127.0.0.1:3999';
+      const origin = new URL(process.env.WEBAPP_URL).origin;
+      const manifest = JSON.parse(fs.readFileSync('apps/web/.next/server/server-reference-manifest.json', 'utf8'));
+      let id, page;
+      for (const [k, v] of Object.entries(manifest.node || {})) {
+        if (v.exportedName !== 'createUserAction') continue;
+        const w = Object.keys(v.workers || {}).find((p) => p.includes('signup'));
+        if (w) { id = k; page = w; break; }
+      }
+      if (!id) { console.error('createUserAction not found in the server manifest'); process.exit(1); }
+      const path = page.replace(/^app/, '').replace(/\/\([^)]*\)/g, '').replace(/\/page$/, '') || '/';
+      for (let i = 0; i < 120; i++) {
+        try { const h = await fetch(base + '/health'); if (h.ok) break; } catch {}
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      const r = await fetch(base + path, { method: 'POST', headers: {
+        'next-action': id, 'content-type': 'text/plain;charset=UTF-8', accept: 'text/x-component',
+        origin, 'x-forwarded-host': new URL(process.env.WEBAPP_URL).host, 'x-forwarded-proto': new URL(process.env.WEBAPP_URL).protocol.slice(0, -1) },
+        body: JSON.stringify([{ name: process.env.ADMIN_NAME || 'Admin', email: process.env.ADMIN_EMAIL,
+          password: process.env.ADMIN_PASSWORD, inviteToken: '', userLocale: 'en-US',
+          subscribeToSecurityUpdates: false, subscribeToProductUpdates: false }]) });
+      const text = await r.text();
+      if (r.status !== 200 || /serverError|validationErrors/.test(text)) {
+        console.error('sign-up failed', r.status, text.slice(0, 400)); process.exit(1);
+      }
+      EOF
+        ok=0
+        node /home/nextjs/.fb-owner.mjs && node /home/nextjs/.fb-db.mjs owner && ok=1
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        if [ "$ok" != 1 ]; then
+          tail -n 40 /tmp/fb-bootstrap.log >&2
+          echo "owner account could not be created" >&2
+          exit 1
+        fi
+        echo "owner account ready"
+      fi
+      HOSTNAME=0.0.0.0 PORT=3000 exec node apps/web/online-server.js
     run:
       securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
         readOnlyRootFilesystem: false
+  # SpiceDB: Formbricks v6's authorization engine. Private (gRPC on 50051, no
+  # ingress); reached as formbricks-spicedb through the alias below. The -debug
+  # image is the same release with a shell, needed to run the datastore
+  # migration before serving (upstream runs it as spicedb-migrate).
+  templateServices:
+  - id: spicedb
+    nameHint: formbricks-spicedb
+    exposeInternet: false
+    # Add-on env only (PG*), not the app's secrets.
+    usePrimaryAddons: true
+    image:
+      repository: docker.io/authzed/spicedb
+      tag: v1.57.1-debug
+      pullPolicy: IfNotPresent
+      containerPort: '50051'
+      command:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        export SPICEDB_DATASTORE_CONN_URI="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/spicedb"
+        export SPICEDB_GRPC_PRESHARED_KEY="$AUTHZED_TOKEN"
+        n=0
+        until spicedb datastore migrate head; do
+          n=$((n+1)); [ "$n" -gt 60 ] && exit 1
+          echo "waiting for the spicedb database"; sleep 5
+        done
+        exec spicedb serve
+    envVars:
+    - name: SPICEDB_DATASTORE_ENGINE
+      value: postgres
+    # Same variable name as the app's, so the platform gives both services one
+    # generated value (template groups share generated values by name).
+    - name: AUTHZED_TOKEN
+      value: '{{STACKBLAZE_GEN_SHARED:formbricks-spicedb-key:ALNUM:48}}'
+    - name: SPICEDB_SKIP_RELEASE_CHECK
+      value: 'true'
+    - name: SPICEDB_LOG_FORMAT
+      value: json
+    - name: SPICEDB_LOG_LEVEL
+      value: info
+    - name: SPICEDB_TELEMETRY_ENDPOINT
+      value: ''
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+    healthcheck:
+      enabled: false
+  templateServiceAliases:
+  - name: formbricks-spicedb
+    port: 50051
+    targetRole: spicedb

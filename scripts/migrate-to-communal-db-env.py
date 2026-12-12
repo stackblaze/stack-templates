@@ -60,6 +60,7 @@ VARS = {
     "mysql": dict(host="$(MYSQL_HOST)", port="$(MYSQL_PORT)", user="$(MYSQL_USER)", db="$(MYSQL_DATABASE)", password="$(MYSQL_PASSWORD)"),
     "redis": dict(host="$(REDISHOST)", port="$(REDISPORT)"),
 }
+CLICKHOUSE_CONTRACT = {"CLICKHOUSE_HOST", "CLICKHOUSE_PORT", "CLICKHOUSE_HTTP_PORT", "CLICKHOUSE_USER", "CLICKHOUSE_PASSWORD"}
 DEFAULT_PORT = {"pg": "5432", "mysql": "3306", "redis": "6379"}
 
 # Env var NAME classifiers. A standalone literal is only rewritten when the
@@ -386,6 +387,12 @@ def process_file(path: Path, slug: str, apply: bool) -> Report | None:
         return rep
     env = (new_doc.get("spec") or {}).get("envVars") or []
     names = {str(x.get("name")) for x in env if isinstance(x, dict)} | contract_names
+    # A bundled ClickHouseInstallation: kubero-server derives the user and
+    # password from the CR's inline users and injects these (clickhouseEnv,
+    # server/src/apps/addons/shared-connection/analytics-search-env.ts).
+    kinds = {str(a.get("kind")) for a in ((new_doc.get("spec") or {}).get("addons") or []) if isinstance(a, dict)}
+    if "ClickHouseInstallation" in kinds:
+        names |= CLICKHOUSE_CONTRACT
     for x in env:
         if not isinstance(x, dict) or not isinstance(x.get("value"), str):
             continue

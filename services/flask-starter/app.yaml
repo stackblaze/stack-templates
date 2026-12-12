@@ -1,0 +1,67 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: flask-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: A minimal Python JSON API to build on. Flask served by
+      Gunicorn, with a few example endpoints, ready to change and redeploy.
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7046d408/services/flask-starter/icon.png
+    kubero.dev/template.installation: 'This builds github.com/stackblaze/flask-starter from its
+      Dockerfile in your project and runs it: Flask 3.1 on Python 3.15, served by Gunicorn. It
+      answers JSON on GET / (an overview of the endpoints), GET /api/hello?name=you and GET
+      /health. The first deploy includes the build (about 2 minutes). No database or other
+      services are needed. TO CHANGE THE CODE: on GitHub, click "Use this template" on
+      stackblaze/flask-starter to get your own copy, then add it to this project as a new service
+      from your GitHub repository; it builds with the same Dockerfile and redeploys on every push.
+      The app listens on PORT (8000); WEB_CONCURRENCY sets the number of Gunicorn workers (default
+      2).'
+    kubero.dev/template.links: '["https://github.com/stackblaze/flask-starter", "https://flask.palletsprojects.com/"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b4817e2/services/flask-starter/screenshot-canvas.png"]'
+    kubero.dev/template.source: https://github.com/stackblaze/flask-starter
+    kubero.dev/template.categories: '["development", "api"]'
+    kubero.dev/template.title: Flask starter
+    kubero.dev/template.website: https://flask.palletsprojects.com
+  labels:
+    manager: kubero
+spec:
+  name: flask-starter
+  deploymentstrategy: git
+  buildstrategy: dockerfile
+  # Built on deploy from the public starter repo (no image is published). `branch` is a
+  # commit SHA so a push to the repo never rebuilds anyone's app; bump it to ship changes.
+  gitrepo:
+    clone_url: https://github.com/stackblaze/flask-starter.git
+  branch: b41e8c9f0bf75e1a5bb6549aafc085e2e3d3af57
+  buildContext: .
+  addons: []
+  envVars: []
+  extraVolumes: []
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  healthcheck:
+    enabled: true
+    path: /health
+    startupSeconds: 60
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '8000'
+    pullPolicy: Always
+    repository: ''
+    tag: ''
+    run:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false

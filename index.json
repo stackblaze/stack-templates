@@ -1,6 +1,98 @@
 {
  "services": [
   {
+   "name": "Developer Sandbox",
+   "description": "A persistent Linux machine in an isolated micro-VM, with Claude Code, Codex and OpenCode installed. Open it in browser VS Code or a terminal, checkpoint it, fork it, and let it sleep when idle without losing anything.",
+   "source": "https://www.stackblaze.com",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a3e2c3bf62eb2a98cd5b620b6d707a1cb11fa38/services/developer-sandbox/icon.png",
+   "website": "https://www.stackblaze.com",
+   "installation": "Deploy, then open the sandbox in browser VS Code or a shell. Run claude, codex or opencode and sign in with your own account or API key; the sign-in stays on the machine. The whole system persists, so packages you install stay installed.",
+   "architecture": [
+    "linux/amd64"
+   ],
+   "categories": [
+    "ai",
+    "development",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@fe35f1e108461939f1bfb171a61eef2ab046c68c/services/developer-sandbox/screenshot-vscode.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@fe35f1e108461939f1bfb171a61eef2ab046c68c/services/developer-sandbox/screenshot-claude-code.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@fe35f1e108461939f1bfb171a61eef2ab046c68c/services/developer-sandbox/screenshot-sandbox.png"
+   ],
+   "links": [
+    "https://www.stackblaze.com/docs"
+   ],
+   "addons": [],
+   "stars": 0,
+   "forks": 0,
+   "watchers": 0,
+   "issues": 0,
+   "last_updated": "2026-12-10T00:00:00Z",
+   "last_pushed": "2026-12-10T00:00:00Z",
+   "created_at": "2026-12-10T00:00:00Z",
+   "size": 0,
+   "language": "Shell",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/developer-sandbox/app.yaml",
+   "status": "active",
+   "license": "Proprietary",
+   "spdx_id": "NOASSERTION",
+   "dirname": "developer-sandbox",
+   "deploysAs": "sandbox",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/developer-sandbox/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "kestra",
+   "description": "Open source orchestration for data, AI and business workflows. Write flows in YAML, run them on schedules, webhooks or events, and follow every execution, log and output in the web UI.",
+   "source": "https://github.com/kestra-io/kestra",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/c39a1bf9a64314c81a7940741d5ba45c1d661c5b/services/kestra/icon.png",
+   "website": "https://kestra.io/",
+   "installation": "Sign in with ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables). The account exists before the app is reachable, so the setup page never opens. With the Email add-on live, flows send mail with the MailSend task using {{ envs.smtp_host }} and the other envs.smtp_* values. Script tasks use the Process task runner (no Docker inside the container).",
+   "architecture": [],
+   "categories": [
+    "development",
+    "productivity",
+    "work"
+   ],
+   "screenshots": ["https://raw.githubusercontent.com/stackblaze/stack-templates/c39a1bf9a64314c81a7940741d5ba45c1d661c5b/services/kestra/screenshot-flow-editor.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/c39a1bf9a64314c81a7940741d5ba45c1d661c5b/services/kestra/screenshot-flows.png"],
+   "links": [],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 30243,
+   "forks": 3533,
+   "watchers": 30243,
+   "issues": 685,
+   "last_updated": "2026-11-16T14:53:43Z",
+   "last_pushed": "2026-11-16T15:40:46Z",
+   "created_at": "2019-08-24T13:56:15Z",
+   "size": 160178,
+   "language": "Java",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/kestra/app.yaml",
+   "status": "active",
+   "license": "Apache License 2.0",
+   "spdx_id": "Apache-2.0",
+   "dirname": "kestra",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/kestra/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "metabase",
    "description": "Open source business intelligence. Connect a database, ask questions without SQL or with it, and share dashboards, alerts and email subscriptions with your team.",
    "source": "https://github.com/metabase/metabase",
@@ -619,39 +711,45 @@
   },
   {
    "name": "activepieces",
-   "description": "Your friendliest open source all-in-one automation tool \u00e2\u0153\u00a8 Workflow automation tool 100+ integration / Enterprise automation tool / Zapier Alternative",
+   "description": "Open-source automation platform: build flows and AI agents from hundreds of pieces (integrations), webhooks, schedules and your own code steps. Runs in a Kata micro-VM.",
    "source": "https://github.com/activepieces/activepieces",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/activepieces/icon.png",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/d72b995aa9233cfff1e4dad49d3be77c5bbf7800/services/activepieces/icon.png",
    "website": "https://www.activepieces.com/",
-   "installation": "",
+   "installation": "Sign in with ADMIN_EMAIL and the generated ADMIN_PASSWORD (Variables). The owner is created on first start; sign-up is closed and others join by emailed invitation. Code steps run in the app's own Kata micro-VM.",
    "architecture": [],
    "categories": [
+    "automation",
     "productivity",
-    "development",
-    "work"
+    "ai"
    ],
    "screenshots": [
-    "https://github.com/activepieces/activepieces/assets/1812998/e75616ce-7801-45b7-b3fa-eba778bebde3"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/d72b995aa9233cfff1e4dad49d3be77c5bbf7800/services/activepieces/screenshot-automations.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/d72b995aa9233cfff1e4dad49d3be77c5bbf7800/services/activepieces/screenshot-builder.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/d72b995aa9233cfff1e4dad49d3be77c5bbf7800/services/activepieces/screenshot-run.png"
    ],
-   "links": [],
+   "links": [
+    "https://www.activepieces.com/docs",
+    "https://github.com/activepieces/activepieces"
+   ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 22142,
-   "forks": 3638,
-   "watchers": 22142,
-   "issues": 482,
-   "last_updated": "2026-05-11T11:03:19Z",
-   "last_pushed": "2026-05-11T12:24:00Z",
+   "stars": 25527,
+   "forks": 4463,
+   "watchers": 25527,
+   "issues": 934,
+   "last_updated": "2026-11-14T19:10:02Z",
+   "last_pushed": "2026-11-14T18:19:56Z",
    "created_at": "2022-12-03T02:52:46Z",
-   "size": 514836,
+   "size": 1058206,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/activepieces/app.yaml",
-   "status": "unsupported",
-   "license": "Other",
-   "spdx_id": "NOASSERTION",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
    "dirname": "activepieces",
    "deploymentTypes": [
     {
@@ -1256,11 +1354,11 @@
   },
   {
    "name": "stirling-pdf",
-   "description": "Stirling PDF is a hosted web application that allows you to perform various operations on PDF files, such as splitting and adding images.",
-   "source": "https://github.com/Frooodle/Stirling-PDF",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0522dea0f303d9707196108356d351e1ebde3b59/services/stirling-pdf/icon.png",
-   "website": "https://docs.stirlingpdf.com/",
-   "installation": "First boot may take several minutes while Java starts and optional assets download.",
+   "description": "Edit, convert, sign and secure PDFs in your browser. Merge, split, compress, OCR, redact and 50+ more tools, with every file processed on your own server.",
+   "source": "https://github.com/Stirling-Tools/Stirling-PDF",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7db1514b2a0ade65ece2463a4d20d45d884bd0b7/services/stirling-pdf/icon.png",
+   "website": "https://www.stirlingpdf.com",
+   "installation": "Sign in as admin with the password in SECURITY_INITIALLOGIN_PASSWORD (Variables). Login is on from the first start. The free self-hosted tier allows up to 5 users; more users, SSO and an external database need a Stirling PDF licence.",
    "architecture": [
     "linux/amd64",
     "linux/arm64"
@@ -1271,21 +1369,24 @@
     "work"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/stirling-pdf/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0522dea0f303d9707196108356d351e1ebde3b59/services/stirling-pdf/dashboard.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0522dea0f303d9707196108356d351e1ebde3b59/services/stirling-pdf/screenshot-login.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0522dea0f303d9707196108356d351e1ebde3b59/services/stirling-pdf/screenshot-watermark.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7db1514b2a0ade65ece2463a4d20d45d884bd0b7/services/stirling-pdf/screenshot-files.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7db1514b2a0ade65ece2463a4d20d45d884bd0b7/services/stirling-pdf/screenshot-merge.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7db1514b2a0ade65ece2463a4d20d45d884bd0b7/services/stirling-pdf/screenshot-watermark.png"
    ],
-   "links": [],
-   "addons": [],
-   "stars": 78556,
-   "forks": 6876,
-   "watchers": 78556,
-   "issues": 394,
-   "last_updated": "2026-05-11T12:36:12Z",
-   "last_pushed": "2026-05-11T11:10:23Z",
+   "links": [
+    "https://docs.stirlingpdf.com/"
+   ],
+   "addons": [
+    "Smtp"
+   ],
+   "stars": 96533,
+   "forks": 9347,
+   "watchers": 96533,
+   "issues": 538,
+   "last_updated": "2026-11-14T04:14:12Z",
+   "last_pushed": "2026-11-13T17:06:02Z",
    "created_at": "2023-01-27T18:22:42Z",
-   "size": 276295,
+   "size": 695361,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/stirling-pdf/app.yaml",
@@ -1306,7 +1407,7 @@
    "name": "sterlingpdf",
    "description": "Stirling PDF is a hosted web application that allows you to perform various operations on PDF files, such as splitting and adding images.",
    "source": "https://github.com/Frooodle/Stirling-PDF",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/stirling-pdf/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7db1514b2a0ade65ece2463a4d20d45d884bd0b7/services/stirling-pdf/icon.png",
    "website": "https://docs.stirlingpdf.com/",
    "installation": "First boot may take several minutes while Java starts and optional assets download.",
    "architecture": [
@@ -1351,7 +1452,7 @@
    "name": "documenso",
    "description": "Send documents for e-signature, sign them in the browser and keep a digitally signed PDF with a full audit trail. Open source alternative to DocuSign.",
    "source": "https://github.com/documenso/documenso",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/documenso/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2c7b3c0938b7eb0b1a96994d3cc34905a632c662/services/documenso/icon.png",
    "website": "https://documenso.com/",
    "installation": "",
    "architecture": [
@@ -1364,9 +1465,9 @@
     "security"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/documenso/screenshot-documents.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/documenso/screenshot-signing.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/documenso/screenshot-completed.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2c7b3c0938b7eb0b1a96994d3cc34905a632c662/services/documenso/screenshot-documents.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2c7b3c0938b7eb0b1a96994d3cc34905a632c662/services/documenso/screenshot-signing.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2c7b3c0938b7eb0b1a96994d3cc34905a632c662/services/documenso/screenshot-completed.png"
    ],
    "links": [
     "https://docs.documenso.com/docs/self-hosting"
@@ -1402,28 +1503,40 @@
   },
   {
    "name": "rsshub",
-   "description": "RSSHub is an open source, easy to use, and extensible RSS feed generator. It is capable of generating RSS feeds from pretty much everything.",
+   "description": "Turn websites, social accounts and forums into RSS feeds you can follow in any reader.\nThousands of ready-made routes, with a cache and a headless browser built in.",
    "source": "https://github.com/DIYgod/RSSHub",
-   "icon": "https://raw.githubusercontent.com/DIYgod/RSSHub/master/lib/assets/logo.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/icon.png",
    "website": "https://docs.rsshub.app/",
-   "installation": "",
-   "architecture": [],
+   "installation": "Your instance is private: every feed needs the access key generated in ACCESS_KEY (under Variables). Add it to a route as ?key=<ACCESS_KEY>, for example https://<your app>/hackernews/best?key=<ACCESS_KEY>, or share a single feed without the key as ?code=<md5 of the route path followed by the key>, for example md5(\"/hackernews/best\" + key). Only the home page and robots.txt are public. Remove ACCESS_KEY to run a public instance (anyone can then use your app to fetch pages). Feeds are cached in Valkey (5 minutes per feed by default, CACHE_EXPIRE). Routes that need a browser use the bundled Chromium. Some routes need API keys or cookies for the site they read (for example GITHUB_ACCESS_TOKEN, TWITTER_AUTH_TOKEN): add them as variables, see https://docs.rsshub.app/deploy/config#route-specific-configurations. Route list: https://docs.rsshub.app/routes.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
-    "utilities"
+    "utilities",
+    "media"
    ],
    "screenshots": [
-    "https://github.com/user-attachments/assets/68c66528-8c79-4a8a-8e43-ade7d936ab80"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/screenshot-home.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/screenshot-feed.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b675b9b8/services/rsshub/screenshot-access-denied.png"
    ],
-   "links": [],
-   "addons": [],
-   "stars": 43963,
-   "forks": 9764,
-   "watchers": 43963,
-   "issues": 362,
-   "last_updated": "2026-05-11T12:41:25Z",
-   "last_pushed": "2026-05-11T11:02:30Z",
+   "links": [
+    "https://docs.rsshub.app/deploy/",
+    "https://docs.rsshub.app/deploy/config",
+    "https://docs.rsshub.app/routes/popular"
+   ],
+   "addons": [
+    "Valkey"
+   ],
+   "stars": 47646,
+   "forks": 10340,
+   "watchers": 47646,
+   "issues": 17,
+   "last_updated": "2026-12-11T19:50:05Z",
+   "last_pushed": "2026-12-11T18:34:48Z",
    "created_at": "2018-04-02T14:43:21Z",
-   "size": 1054309,
+   "size": 1412556,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/rsshub/app.yaml",
@@ -1442,34 +1555,42 @@
   },
   {
    "name": "affine",
-   "description": "AFFiNE is a next-gen knowledge base that brings planning, sorting and creating all together",
+   "description": "Docs, whiteboards and databases in one workspace, with real-time collaboration. A self-hosted alternative to Notion and Miro.",
    "source": "https://github.com/toeverything/AFFiNE",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/icon.png",
    "website": "https://affine.pro/",
-   "installation": "",
-   "architecture": [],
+   "installation": "Sign in at the app URL with admin@example.com and the password in AFFINE_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so the setup page is never public). Change the admin email and password in your account settings, and manage the server at /admin. Public sign-up starts off: invite people to a workspace, or turn sign-up on in Admin → Settings. The new-account invite limits AFFiNE uses against spam on its public cloud are relaxed for this private server, so you can invite your team right away. Self-hosted AFFiNE Community Edition is free with built-in limits per workspace (10 members, 100 MB per file, 100 GB of storage, 30 days of history); a paid AFFiNE self-host Team licence raises them. AI features need your own model provider key, set in Admin → Settings. Invites, magic sign-in links and password resets are sent through the Email add-on. Files and images are stored on the shared volume at /root/.affine (with the server key); full-text search across a workspace runs in the browser (the server indexer is off).",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
-    "utilities",
-    "work"
+    "work",
+    "collaboration",
+    "utilities"
    ],
    "screenshots": [
-    "https://affine.pro/og.jpeg"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-doc.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-kanban.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-edgeless.png"
    ],
    "links": [
-    "https://docs.affine.pro/docs/hello-bonjour-aloha-%E4%BD%A0%E5%A5%BD"
+    "https://docs.affine.pro/self-host-affine",
+    "https://docs.affine.pro/self-host-affine/install/docker-compose-recommend"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 68267,
-   "forks": 4837,
-   "watchers": 68267,
-   "issues": 610,
-   "last_updated": "2026-05-11T12:38:24Z",
-   "last_pushed": "2026-05-11T10:59:43Z",
+   "stars": 82777,
+   "forks": 6111,
+   "watchers": 306,
+   "issues": 673,
+   "last_updated": "2026-12-11T20:48:00Z",
+   "last_pushed": "2026-12-11T20:50:01Z",
    "created_at": "2022-07-31T18:45:21Z",
-   "size": 434112,
+   "size": 484799,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/app.yaml",
@@ -1662,11 +1783,11 @@
   },
   {
    "name": "excalidraw",
-   "description": "An open source virtual hand-drawn style whiteboard. Collaborative and end-to-end encrypted.",
+   "description": "Virtual whiteboard for sketching hand-drawn style diagrams, with live collaboration and shareable links that are end-to-end encrypted and stored on your own instance.",
    "source": "https://github.com/excalidraw/excalidraw",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/excalidraw/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e425b1bcd4aa3e76eef3ff2ece32e38fd1ade9f5/services/excalidraw/icon.png",
    "website": "https://excalidraw.com/",
-   "installation": "",
+   "installation": "Excalidraw has no accounts and no sign-in: anyone with the app URL can open the whiteboard. Drawings stay in each visitor's browser until shared. Live collaboration rooms and shareable links run on your instance, encrypted in the browser; the key stays in the link.",
    "architecture": [],
    "categories": [
     "documentation",
@@ -1674,23 +1795,23 @@
     "collaboration"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/excalidraw/demo.mp4",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/excalidraw/dashboard.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/excalidraw/screenshot-board.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/excalidraw/screenshot-architecture.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/excalidraw/screenshot-dark.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/excalidraw/screenshot-tools.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e425b1bcd4aa3e76eef3ff2ece32e38fd1ade9f5/services/excalidraw/screenshot-board.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e425b1bcd4aa3e76eef3ff2ece32e38fd1ade9f5/services/excalidraw/screenshot-collab.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e425b1bcd4aa3e76eef3ff2ece32e38fd1ade9f5/services/excalidraw/screenshot-export.png"
    ],
-   "links": [],
+   "links": [
+    "https://docs.excalidraw.com",
+    "https://github.com/excalidraw/excalidraw"
+   ],
    "addons": [],
-   "stars": 122932,
-   "forks": 13599,
-   "watchers": 122932,
-   "issues": 3041,
-   "last_updated": "2026-05-11T12:44:07Z",
-   "last_pushed": "2026-05-11T09:36:39Z",
+   "stars": 135651,
+   "forks": 16153,
+   "watchers": 135651,
+   "issues": 3532,
+   "last_updated": "2026-11-14T05:09:41Z",
+   "last_pushed": "2026-11-13T16:18:43Z",
    "created_at": "2020-01-02T01:04:43Z",
-   "size": 100989,
+   "size": 109242,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/excalidraw/app.yaml",
@@ -1835,41 +1956,48 @@
   },
   {
    "name": "outline",
-   "description": "The fastest knowledge base for growing teams. Beautiful, realtime collaborative, feature packed, and markdown compatible.",
+   "description": "Team knowledge base and wiki: fast, real-time collaborative Markdown documents organized in collections, with search, comments, sharing and passkey or email sign-in, backed by Postgres.",
    "source": "https://github.com/outline/outline",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/outline/icon.png",
-   "website": "https://www.getoutline.com/",
-   "installation": "Deployed from this template, Outline needs no manual configuration: SECRET_KEY and UTILS_SECRET are generated as 64-char hex values and URL/CDN_URL are filled in with the app's public URL automatically.\n\nBundles two add-ons: **PostgreSQL 16** (CloudNativePG) and **Valkey 8.0**. Documents and uploads live on the mounted volume at `/var/lib/outline/data` (FILE_STORAGE=local), so keep that volume when moving or restoring the app. The app listens on port 3000.\n\nOutline refuses to start without SECRET_KEY, UTILS_SECRET and URL: a container that boots and immediately exits almost always means one of those is missing. Deploying Outline from git instead of this template means setting all three yourself, plus DATABASE_URL and REDIS_URL for your own datastores; that is the usual cause of a crash-looping hand-rolled Outline.\n\nThe image tracks `latest`, so a newly released Outline version can require a variable this template does not set yet: check the Outline release notes if a fresh deploy crashes on a missing variable.\n",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b0536b10e8144903a70f0269e6da255d9f6409e/services/outline/icon.png",
+   "website": "https://www.getoutline.com",
+   "installation": "Outline has no passwords: people sign in with a link or code sent by email (through the StackBlaze Email add-on) or, once signed in, with a passkey. Before deploying, set OUTLINE_ADMIN_EMAIL (Variables) to your own email address. The first start creates the workspace (OUTLINE_WORKSPACE_NAME) and its admin with that address before the app is reachable, so nobody can claim a fresh instance. Open the app, choose Continue with email, enter that address and use the link or code you receive. If you deployed with the wrong address, change OUTLINE_ADMIN_EMAIL and redeploy: the admin's address follows the variable until the admin signs in for the first time. Sign-up is invite only: invite people under Settings > Members. Add a passkey under Settings > Account for sign-in without email. Uploads and images are stored on the data volume. Outline is licensed under the Business Source License 1.1: you may run it for your own organization, but not sell it to others as a document service.",
    "architecture": [
     "linux/amd64",
-    "linux/arm64",
-    "linux/arm/v7"
+    "linux/arm64"
    ],
    "categories": [
     "work",
-    "utility"
+    "productivity",
+    "documentation"
    ],
    "screenshots": [
-    "https://user-images.githubusercontent.com/380914/110356468-26374600-7fef-11eb-9f6a-f2cc2c8c6590.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b0536b10e8144903a70f0269e6da255d9f6409e/services/outline/screenshot-doc.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b0536b10e8144903a70f0269e6da255d9f6409e/services/outline/screenshot-comments.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b0536b10e8144903a70f0269e6da255d9f6409e/services/outline/screenshot-search.png"
    ],
-   "links": [],
+   "links": [
+    "https://docs.getoutline.com/s/hosting",
+    "https://docs.getoutline.com/s/guide",
+    "https://www.getoutline.com/developers"
+   ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 38447,
-   "forks": 3278,
-   "watchers": 38447,
-   "issues": 61,
-   "last_updated": "2026-05-11T10:32:50Z",
-   "last_pushed": "2026-05-11T02:28:26Z",
+   "stars": 41265,
+   "forks": 3659,
+   "watchers": 41265,
+   "issues": 59,
+   "last_updated": "2026-11-14T04:25:54Z",
+   "last_pushed": "2026-11-14T04:46:26Z",
    "created_at": "2016-05-22T21:31:47Z",
-   "size": 318020,
+   "size": 343467,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/outline/app.yaml",
    "status": "active",
-   "license": "Other",
+   "license": "Business Source License 1.1",
    "spdx_id": "NOASSERTION",
    "dirname": "outline",
    "deploymentTypes": [
@@ -2104,39 +2232,45 @@
    ]
   },
   {
-   "name": "Cal.com Scheduling",
-   "description": "Turn availability into booked meetings with customizable scheduling pages and automated workflows.\nA flexible alternative to Calendly and SavvyCal.",
-   "source": "https://github.com/calcom/cal.com",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/calcom/icon.png",
+   "name": "Cal.com",
+   "description": "Open-source scheduling: share booking pages, set your availability once, and let people pick a time. Bookings, reschedules and cancellations send email confirmations, with webhooks and embeds for your site.",
+   "source": "https://github.com/calcom/cal.diy",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2a01bb6598e650610b50543dfa421f6051452408/services/calcom/icon.png",
    "website": "https://cal.com/",
-   "installation": "",
+   "installation": "The first start creates the admin account before the app is reachable, so Cal.com's setup wizard is never open to visitors. Sign in at /auth/login with the email in CALCOM_ADMIN_EMAIL (admin@example.com) and the generated password in CALCOM_ADMIN_PASSWORD (Variables). Change the email to your own first (Settings > My account > General, then confirm the link Cal.com mails to the new address), because booking notifications go to it. The first sign-in opens Cal.com's short onboarding (name, time zone, availability); your booking page is then /<username>. Public sign-up is off (the disable-signup feature flag); Cal.com unlocks its admin settings only after the admin turns on two-factor authentication (Settings > Security), and Settings > Admin > Features then lets you open sign-up. Email (confirmations, reschedules, cancellations, password resets) goes out through the Email add-on. CALENDSO_ENCRYPTION_KEY encrypts stored calendar credentials and 2FA secrets: keep it. This is Cal.com's open-source AGPLv3 edition without a license key: teams and round-robin, organizations, workflows, routing forms, insights, API keys, SSO/SAML and admin user management are enterprise features and stay locked. Give every event type a location (a meeting link, phone or address): Cal Video, Cal.com's default, needs a Daily.co API key, and a booking without a location only sends you an \"[Action Required]\" mail instead of the confirmations. Google Calendar, Google Meet and Zoom also need your own accounts with those providers; CalDAV and Apple Calendar work without one.",
    "architecture": [],
    "categories": [
     "work",
     "utilities"
    ],
    "screenshots": [
-    "https://user-images.githubusercontent.com/8019099/176390354-f1bc7069-0341-437a-9bb8-eb41092b4016.gif"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2a01bb6598e650610b50543dfa421f6051452408/services/calcom/screenshot-booking-page.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2a01bb6598e650610b50543dfa421f6051452408/services/calcom/screenshot-event-types.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2a01bb6598e650610b50543dfa421f6051452408/services/calcom/screenshot-bookings.png"
    ],
-   "links": [],
+   "links": [
+    "https://cal.com/docs/self-hosting/installation",
+    "https://cal.com/docs/self-hosting/docker",
+    "https://github.com/calcom/cal.diy/blob/v6.2.0/.env.example"
+   ],
    "addons": [
     "Cluster",
     "Smtp"
    ],
-   "stars": 42447,
-   "forks": 13180,
-   "watchers": 42447,
-   "issues": 1287,
-   "last_updated": "2026-05-11T11:37:19Z",
-   "last_pushed": "2026-05-10T10:32:21Z",
+   "stars": 50021,
+   "forks": 15637,
+   "watchers": 50021,
+   "issues": 1633,
+   "last_updated": "2026-11-14T05:58:14Z",
+   "last_pushed": "2026-11-13T19:35:07Z",
    "created_at": "2021-03-22T13:47:42Z",
-   "size": 1138728,
+   "size": 1161986,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/calcom/app.yaml",
    "status": "active",
-   "license": "MIT License",
-   "spdx_id": "MIT",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
    "dirname": "calcom",
    "deploymentTypes": [
     {
@@ -2364,37 +2498,43 @@
   },
   {
    "name": "ntfy",
-   "description": "ntfy (pronounced \"notify\") is a simple HTTP-based pub-sub notification service. With ntfy, you can send notifications to your phone or desktop via scripts from any computer, without having to sign up or pay any fees",
+   "description": "Send push notifications to your phone or desktop with a simple HTTP PUT or POST. Your own private ntfy server: topics, web app, Android and iOS apps, attachments and access control.",
    "source": "https://github.com/binwiederhier/ntfy",
-   "icon": "https://ntfy.sh/_next/static/media/logo.077f6a13.svg",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/icon.png",
    "website": "https://ntfy.sh/",
-   "installation": "",
+   "installation": "The server is private: anonymous visitors can neither publish nor subscribe (auth-default-access deny-all, sign-up off). Sign in to the web app at your app URL as user \"admin\" with the password in NTFY_ADMIN_PASSWORD (under Variables). Scripts publish with the access token in NTFY_ADMIN_TOKEN, for example: curl -H \"Authorization: Bearer $NTFY_ADMIN_TOKEN\" -d \"Backup done\" https://<your app URL>/backups. In the Android or iOS app, add your server URL and the same user (or use the token). Add more users or topic rules with the NTFY_AUTH_USERS (\"name:bcrypt-hash:user\", hash from \"ntfy user hash\"), NTFY_AUTH_ACCESS (\"name:topic:rw\", or \"everyone:topic:ro\" for a public read-only topic) and NTFY_AUTH_TOKENS variables; the admin entries are added to them at start. Messages are kept 12 hours (NTFY_CACHE_DURATION) in PostgreSQL; attachments up to 15 MB are kept 3 hours on the volume. Instant delivery to the iOS app needs NTFY_UPSTREAM_BASE_URL=https://ntfy.sh (it forwards only a poll request with the message ID, upstream's documented setup); email notifications need an SMTP server (NTFY_SMTP_SENDER_* variables).",
    "architecture": [],
    "categories": [
-    "accessories",
-    "communication"
+    "communication",
+    "development",
+    "monitoring"
    ],
    "screenshots": [
-    "https://ntfy.sh/static/img/screenshot-web-detail.png",
-    "https://ntfy.sh/static/img/screenshot-curl.png",
-    "https://ntfy.sh/static/img/screenshot-phone-notification.jpg",
-    "https://ntfy.sh/static/img/screenshot-phone-detail.jpg"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/screenshot-topic.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/screenshot-deploys.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/screenshot-all.png"
    ],
-   "links": [],
-   "addons": [],
-   "stars": 30138,
-   "forks": 1263,
-   "watchers": 30138,
-   "issues": 376,
-   "last_updated": "2026-05-11T11:53:27Z",
-   "last_pushed": "2026-05-09T17:43:58Z",
+   "links": [
+    "https://docs.ntfy.sh/",
+    "https://docs.ntfy.sh/config/#access-control",
+    "https://docs.ntfy.sh/publish/"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 36038,
+   "forks": 1805,
+   "watchers": 36038,
+   "issues": 414,
+   "last_updated": "2026-12-11T20:52:42Z",
+   "last_pushed": "2026-12-08T21:42:07Z",
    "created_at": "2021-10-23T19:25:32Z",
-   "size": 42078,
+   "size": 44820,
    "language": "Go",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/app.yaml",
    "status": "active",
-   "license": "Apache License 2.0",
+   "license": "Apache License 2.0 / GPL-2.0 (dual)",
    "spdx_id": "Apache-2.0",
    "dirname": "ntfy",
    "deploymentTypes": [
@@ -2541,31 +2681,39 @@
   },
   {
    "name": "memos",
-   "description": "Memos is a simple note taking app. ",
+   "description": "Open-source, self-hosted note taking: a private timeline of quick Markdown notes with tags, tasks, attachments and sharing, backed by Postgres.",
    "source": "https://github.com/usememos/memos",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/memos/icon.png",
-   "website": "https://usememos.com/",
-   "installation": "",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@fcadd80dae23dff51d36b128e5c0bd14391a7cb3/services/memos/icon.png",
+   "website": "https://usememos.com",
+   "installation": "First start creates the admin account before the app is reachable, so nobody can claim a fresh instance. Sign in with the username admin and the generated password in MEMOS_ADMIN_PASSWORD (Variables); change it under Settings > My Account. Public sign-up is off: add people under Settings > Members, or allow registration under Settings > System. The instance starts Private: visitors see only the sign-in page and memo share links until you switch Settings > System > Instance access to Public. Attachments are stored on the data volume. Email notifications (comments, mentions, Space invitations) use the StackBlaze Email add-on, set up on the first start; you can change them under Settings > Notifications.",
    "architecture": [],
    "categories": [
     "productivity",
+    "notes",
     "work"
    ],
    "screenshots": [
-    "https://usememos.com/demo.webp"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@fcadd80dae23dff51d36b128e5c0bd14391a7cb3/services/memos/screenshot-timeline.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@fcadd80dae23dff51d36b128e5c0bd14391a7cb3/services/memos/screenshot-tag.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@fcadd80dae23dff51d36b128e5c0bd14391a7cb3/services/memos/screenshot-dev.png"
    ],
-   "links": [],
+   "links": [
+    "https://usememos.com/docs",
+    "https://github.com/usememos/memos/blob/main/docs/design/declarative-configuration.md",
+    "https://usememos.com/docs/api"
+   ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 59492,
-   "forks": 4336,
-   "watchers": 59492,
-   "issues": 27,
-   "last_updated": "2026-05-11T11:56:19Z",
-   "last_pushed": "2026-05-09T15:37:05Z",
+   "stars": 64451,
+   "forks": 4958,
+   "watchers": 64451,
+   "issues": 63,
+   "last_updated": "2026-11-14T04:21:26Z",
+   "last_pushed": "2026-11-13T01:15:14Z",
    "created_at": "2021-12-08T15:30:18Z",
-   "size": 38001,
+   "size": 49890,
    "language": "Go",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/memos/app.yaml",
@@ -2660,7 +2808,7 @@
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/flowise/app.yaml",
-   "status": "active",
+   "status": "unsupported",
    "license": "Other",
    "spdx_id": "NOASSERTION",
    "dirname": "flowise",
@@ -4954,11 +5102,11 @@
   },
   {
    "name": "nextcloud",
-   "description": "Nextcloud is a self-hosted file sync and collaboration platform.",
+   "description": "Self-hosted file sync and sharing: upload, organise and share files and photos from the browser, desktop and phone apps, with Calendar and Contacts, backed by Postgres and Valkey.",
    "source": "https://github.com/nextcloud/server",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6ee4357571945104337fbb75a7852dd0af0b8c4b/services/nextcloud/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/icon.png",
    "website": "https://nextcloud.com/",
-   "installation": "Auto-installs on first boot against the bundled MariaDB add-on when NEXTCLOUD_ADMIN_USER / NEXTCLOUD_ADMIN_PASSWORD and MYSQL_* are set (no web setup wizard). Default login is admin / nextcloud \u2014 rotate the password after first login. NEXTCLOUD_TRUSTED_DOMAINS is wired to the app host.",
+   "installation": "Nextcloud installs itself on the first start, before the web server is reachable, so there is no setup wizard for a visitor to claim. Sign in with the username admin and the generated password in NEXTCLOUD_ADMIN_PASSWORD (Variables), then change it under Personal settings > Security. Add people under Accounts; there is no public sign-up. Files live on the data volume (/srv/nextcloud/data), the database on Postgres, file locking and caching on Valkey. Background jobs run every 5 minutes in the worker. The app store is switched off, so admins can enable or disable the bundled apps but can't install new PHP apps from the marketplace; Calendar and Contacts are installed on the first start and updated on each redeploy. Mail (password resets, share notifications) goes through the StackBlaze Email add-on and is set by the template. To serve Nextcloud on your own domain as well, add it to TRUSTED_DOMAINS (space separated) and redeploy.",
    "architecture": [],
    "categories": [
     "storage",
@@ -4966,28 +5114,29 @@
     "collaboration"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/nextcloud/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6ee4357571945104337fbb75a7852dd0af0b8c4b/services/nextcloud/dashboard.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6ee4357571945104337fbb75a7852dd0af0b8c4b/services/nextcloud/screenshot-files.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6ee4357571945104337fbb75a7852dd0af0b8c4b/services/nextcloud/screenshot-documents.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6ee4357571945104337fbb75a7852dd0af0b8c4b/services/nextcloud/screenshot-photos.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6ee4357571945104337fbb75a7852dd0af0b8c4b/services/nextcloud/screenshot-dashboard.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/screenshot-files.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/screenshot-folder.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/screenshot-calendar.png"
    ],
    "links": [
-    "https://docs.nextcloud.com/"
+    "https://docs.nextcloud.com/server/latest/admin_manual/",
+    "https://docs.nextcloud.com/server/latest/user_manual/",
+    "https://github.com/nextcloud/docker"
    ],
    "addons": [
-    "MariaDB"
+    "Cluster",
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 28000,
-   "forks": 2800,
-   "watchers": 28000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
-   "language": "TypeScript",
+   "stars": 37512,
+   "forks": 5354,
+   "watchers": 37512,
+   "issues": 3938,
+   "last_updated": "2026-11-14T02:29:02Z",
+   "last_pushed": "2026-11-14T03:47:22Z",
+   "created_at": "2016-06-02T07:44:14Z",
+   "size": 7543064,
+   "language": "PHP",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/nextcloud/app.yaml",
    "status": "active",
@@ -5192,41 +5341,48 @@
   },
   {
    "name": "typebot",
-   "description": "Open-source conversational form builder \u00e2\u20ac\u201d a Typeform alternative you can self-host.",
+   "description": "Build chatbots and conversational forms in a visual editor, then publish them as a link, an embed or a chat bubble. Results, file uploads and email sign-in included.",
    "source": "https://github.com/baptisteArno/typebot.io",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@45afbcf915e2937f16515a4a5b41352ac48cf714/services/typebot/icon.png",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/e5a34d2192c34ebbc42dac44c5d29acb56535f9b/services/typebot/icon.png",
    "website": "https://typebot.io/",
-   "installation": "Deploy typebot-viewer separately for published bots in production.",
-   "architecture": [],
+   "installation": "Builder and viewer services. Set ADMIN_EMAIL to your email before you deploy, then sign in with the code sent to it. Sign-up is closed; invite people from Settings > Members. Runs in Kata micro-VMs.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "automation",
-    "utilities",
+    "marketing",
     "work"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/typebot/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@45afbcf915e2937f16515a4a5b41352ac48cf714/services/typebot/dashboard.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/e5a34d2192c34ebbc42dac44c5d29acb56535f9b/services/typebot/screenshot-editor.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/e5a34d2192c34ebbc42dac44c5d29acb56535f9b/services/typebot/screenshot-typebots.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/e5a34d2192c34ebbc42dac44c5d29acb56535f9b/services/typebot/screenshot-results.png"
    ],
    "links": [
-    "https://docs.typebot.io/"
+    "https://docs.typebot.io/self-hosting/configuration"
    ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Valkey",
+    "Tenant",
+    "Smtp"
    ],
-   "stars": 10000,
-   "forks": 1000,
-   "watchers": 10000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 10626,
+   "forks": 3246,
+   "watchers": 64,
+   "issues": 16,
+   "last_updated": "2026-11-13T22:19:51Z",
+   "last_pushed": "2026-11-07T10:19:56Z",
+   "created_at": "2021-11-19T09:15:31Z",
+   "size": 404036,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/typebot/app.yaml",
    "status": "active",
-   "license": "Other",
-   "spdx_id": "NOASSERTION",
+   "license": "Functional Source License, Version 1.1, Apache 2.0 Future License",
+   "spdx_id": "FSL-1.1-Apache-2.0",
    "dirname": "typebot",
    "deploymentTypes": [
     {
@@ -5239,40 +5395,42 @@
   },
   {
    "name": "plausible",
-   "description": "Privacy-friendly alternative to Google Analytics \u00e2\u20ac\u201d lightweight and open source.",
+   "description": "Simple, cookie-free, privacy-friendly website analytics. A lightweight, open source alternative to Google Analytics.",
    "source": "https://github.com/plausible/analytics",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b034abb844fe2bb6ce82bbf34bb651285f059a6/services/plausible/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/icon.png",
    "website": "https://plausible.io/",
-   "installation": "Requires ClickHouse and PostgreSQL addons. Rotate SECRET_KEY_BASE and TOTP_VAULT_KEY.",
+   "installation": "Sign in with the email in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables). The account is created on the first start, before the app serves any request, so the sign-up page is never open to strangers; after that, registration is invite only (DISABLE_REGISTRATION=invite_only): invite teammates from a site's Settings > People. Change the email and password under Account settings (ADMIN_* are only used while no account exists). Add a site, then paste its tracking snippet into your site's <head>; events can also be sent to /api/event. Mail (invites, password resets, weekly reports) goes through the Email add-on. Visitor countries come from the bundled DB-IP country database; set MAXMIND_LICENSE_KEY for city-level data. Do not change SECRET_KEY_BASE or TOTP_VAULT_KEY after first use: they sign sessions and encrypt two-factor secrets. Plausible Community Edition is AGPL-3.0; a few Plausible Cloud features (funnels, revenue goals, SSO) are not part of it.",
    "architecture": [],
    "categories": [
     "data",
-    "utilities",
-    "work"
+    "utilities"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/plausible/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b034abb844fe2bb6ce82bbf34bb651285f059a6/services/plausible/dashboard.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-breakdowns.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-goals.png"
    ],
    "links": [
-    "https://plausible.io/docs/"
+    "https://plausible.io/docs",
+    "https://github.com/plausible/community-edition"
    ],
    "addons": [
     "Cluster",
-    "ClickHouseInstallation"
+    "ClickHouseInstallation",
+    "Smtp"
    ],
-   "stars": 25000,
-   "forks": 2500,
-   "watchers": 25000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
-   "language": "TypeScript",
+   "stars": 30081,
+   "forks": 1970,
+   "watchers": 165,
+   "issues": 49,
+   "last_updated": "2026-12-11T20:32:31Z",
+   "last_pushed": "2026-12-11T13:25:54Z",
+   "created_at": "2018-12-04T22:33:36Z",
+   "size": 751264,
+   "language": "Elixir",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plausible/app.yaml",
-   "status": "unsupported",
+   "status": "active",
    "license": "GNU Affero General Public License v3.0",
    "spdx_id": "AGPL-3.0",
    "dirname": "plausible",
@@ -5287,24 +5445,23 @@
   },
   {
    "name": "Plane Project Management",
-   "description": "Plan projects, prioritize issues, and deliver work through cycles, modules, and roadmaps.\nA streamlined alternative to Jira and Linear.",
+   "description": "Plan projects, track issues and ship work through cycles, modules and pages. Open source project management with LDAP, OIDC and SAML sign-in, time tracking and workflows included.",
    "source": "https://github.com/stackblaze/plane",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@4f5f2b23abb891e030a3800ce263a27c1ed93170/services/plane/icon.png",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/af050105511720bddc3c0b909b1725cd93411ce5/services/plane/icon.png",
    "website": "https://plane.so/",
-   "installation": "Deploys the stackblaze/plane fork as a multi-service group (api, worker, beat, web, space, live, proxy) with communal PostgreSQL, Valkey, RustFS, and Platform Email. Images are ghcr.io/stackblaze/plane-*:latest. The instance is configured from env on every API boot (ADMIN_EMAIL / ADMIN_PASSWORD / WORKSPACE_NAME, ENABLE_*, EMAIL_*); the /god-mode admin app is not deployed. Sign in at the proxy URL with those credentials. With Platform Email connected, users sign in with an emailed code, no password needed. Rotate ADMIN_PASSWORD, SECRET_KEY, LIVE_SERVER_SECRET_KEY, and RustFS credentials.",
-   "architecture": [],
+   "installation": "Seven services (api, worker, beat, web, space, live and the public proxy) from github.com/stackblaze/plane, Plane v1.4.3, with PostgreSQL, Valkey, an S3 bucket and Email. Open the proxy URL and sign in with ADMIN_EMAIL and the generated ADMIN_PASSWORD (Variables on the api service); the admin and a first workspace are created on the first start. Sign-up is closed: invite members from Workspace settings, and they sign in with an emailed code. Instance settings (sign-in methods, SMTP, LDAP/OIDC/SAML) are read from the api environment on every start; there is no /god-mode app. Telemetry is off.",
+   "architecture": [
+    "linux/amd64"
+   ],
    "categories": [
     "productivity",
     "work",
     "collaboration"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/plane/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@4f5f2b23abb891e030a3800ce263a27c1ed93170/services/plane/dashboard.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@4f5f2b23abb891e030a3800ce263a27c1ed93170/services/plane/screenshot-all-projects.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@4f5f2b23abb891e030a3800ce263a27c1ed93170/services/plane/screenshot-home.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@4f5f2b23abb891e030a3800ce263a27c1ed93170/services/plane/screenshot-analytics.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@4f5f2b23abb891e030a3800ce263a27c1ed93170/services/plane/screenshot-settings.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/af050105511720bddc3c0b909b1725cd93411ce5/services/plane/screenshot-board.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/af050105511720bddc3c0b909b1725cd93411ce5/services/plane/screenshot-cycles.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/af050105511720bddc3c0b909b1725cd93411ce5/services/plane/screenshot-page.png"
    ],
    "links": [
     "https://developers.plane.so/"
@@ -5312,18 +5469,17 @@
    "addons": [
     "Cluster",
     "Valkey",
-    "RabbitmqCluster",
     "Tenant",
     "Smtp"
    ],
-   "stars": 47000,
-   "forks": 4700,
-   "watchers": 47000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 62420,
+   "forks": 6395,
+   "watchers": 187,
+   "issues": 1152,
+   "last_updated": "2026-11-13T23:07:24Z",
+   "last_pushed": "2026-11-13T13:05:26Z",
+   "created_at": "2022-11-19T12:55:01Z",
+   "size": 219817,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plane/app.yaml",
@@ -5342,11 +5498,11 @@
   },
   {
    "name": "discourse",
-   "description": "Open-source community discussion platform \u00e2\u20ac\u201d modern forum software.",
+   "description": "Open-source community forum: categories, threaded topics, likes, search, trust levels and moderation tools, with email notifications and replies.",
    "source": "https://github.com/discourse/discourse",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/icon.png",
    "website": "https://www.discourse.org/",
-   "installation": "Set DISCOURSE_HOST to your public hostname before first boot.",
+   "installation": "The first start creates the forum administrator before the site is reachable, so nobody else can claim it. Sign in with the username in ADMIN_USERNAME (forumadmin) and the generated password in ADMIN_PASSWORD (Variables); a short setup wizard (forum name, sign-up rules) follows. ADMIN_EMAIL starts as admin@example.com: set it to your own address in Variables and redeploy, and the start script moves the admin account to it (Discourse otherwise asks staff to confirm an email change from the old address). Mail (sign-up confirmation, password resets, notifications, digests) goes through the platform Email add-on; the sender is the add-on address. The first start runs the database migrations and compiles assets (3 to 6 minutes); later starts take about 2 minutes. Uploads, backups and logs persist on the shared volume at /shared. Background jobs (Sidekiq) run inside the same container. DISCOURSE_SECRET_KEY_BASE is generated once; changing it signs everyone out. Custom domain: set DISCOURSE_HOSTNAME to the bare host name and redeploy. Plugins need a custom image (Discourse builds plugins into the image).",
    "architecture": [],
    "categories": [
     "communication",
@@ -5354,28 +5510,28 @@
     "work"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/discourse/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/screenshot-latest.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/screenshot-categories.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/screenshot-support.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/dashboard.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-latest.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-topic.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-categories.png"
    ],
    "links": [
-    "https://meta.discourse.org/"
+    "https://meta.discourse.org/",
+    "https://github.com/discourse/discourse_docker"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 43000,
-   "forks": 4300,
-   "watchers": 43000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
-   "language": "TypeScript",
+   "stars": 48188,
+   "forks": 9065,
+   "watchers": 872,
+   "issues": 347,
+   "last_updated": "2026-12-11T20:50:49Z",
+   "last_pushed": "2026-12-11T21:08:01Z",
+   "created_at": "2013-01-12T00:25:55Z",
+   "size": 1331100,
+   "language": "Ruby",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/app.yaml",
    "status": "active",
@@ -5393,11 +5549,11 @@
   },
   {
    "name": "infisical",
-   "description": "Open-source secrets management and internal PKI platform for developers and teams.",
+   "description": "Open-source secrets manager: store, version and sync app secrets across projects and environments, with machine identities for CI and servers, an internal PKI and audit logs.",
    "source": "https://github.com/Infisical/infisical",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/infisical/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@a4698436bdbd1e6fd4a83f478818a5dfc49a5890/services/infisical/icon.png",
    "website": "https://infisical.com/",
-   "installation": "ENCRYPTION_KEY and AUTH_SECRET are generated per deploy. Sign-up is open on first boot; create the admin in the UI.",
+   "installation": "The first start creates the instance admin before the app is reachable, so the admin sign-up page is never open to visitors. Sign in with the email in INFISICAL_ADMIN_EMAIL (admin@example.com) and the generated password in INFISICAL_ADMIN_PASSWORD (Variables), then change the email to your own under Personal Settings. The first sign-in opens a short setup (your name, organization name; invite-only sign-up and email login are preselected). Public sign-up is closed: add people from Organization > Access Control, and invitation mail goes out through the Email add-on. Anonymous secret sharing is off (DISABLE_PUBLIC_SECRET_SHARING); signed-in users can still share secrets. Secrets are encrypted with the generated ENCRYPTION_KEY: keep it, because data encrypted with it cannot be read without it. This is the free self-hosted edition (MIT core): SAML/OIDC SSO, custom roles, audit logs, approvals, secret rotation and dynamic secrets need an Infisical license key (LICENSE_KEY).",
    "architecture": [],
    "categories": [
     "security",
@@ -5405,24 +5561,28 @@
     "work"
    ],
    "screenshots": [
-    "https://infisical.com/images/og-image.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@a4698436bdbd1e6fd4a83f478818a5dfc49a5890/services/infisical/screenshot-secrets.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@a4698436bdbd1e6fd4a83f478818a5dfc49a5890/services/infisical/screenshot-overview.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@a4698436bdbd1e6fd4a83f478818a5dfc49a5890/services/infisical/screenshot-identities.png"
    ],
    "links": [
-    "https://infisical.com/docs/"
+    "https://infisical.com/docs/self-hosting/overview",
+    "https://infisical.com/docs/self-hosting/configuration/envars",
+    "https://infisical.com/docs/cli/overview"
    ],
    "addons": [
     "Cluster",
     "Valkey",
     "Smtp"
    ],
-   "stars": 20000,
-   "forks": 2000,
-   "watchers": 20000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 30502,
+   "forks": 2424,
+   "watchers": 71,
+   "issues": 903,
+   "last_updated": "2026-11-14T04:08:10Z",
+   "last_pushed": "2026-11-14T04:36:01Z",
+   "created_at": "2022-08-05T13:50:00Z",
+   "size": 2070704,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/infisical/app.yaml",
@@ -5662,41 +5822,49 @@
   },
   {
    "name": "formbricks",
-   "description": "Open-source Qualtrics alternative for in-product micro-surveys and experience management.",
+   "description": "Build link and in-app surveys, collect responses and read the results in one place. Open source alternative to Qualtrics and Typeform.",
    "source": "https://github.com/formbricks/formbricks",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/icon.png",
    "website": "https://formbricks.com/",
-   "installation": "Generate NEXTAUTH_SECRET, ENCRYPTION_KEY, CRON_SECRET, HUB_API_KEY, and CUBEJS_API_SECRET with openssl rand -hex 32 before production use.",
-   "architecture": [],
+   "installation": "",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64/v8"
+   ],
    "categories": [
-    "automation",
+    "work",
     "utilities",
-    "work"
+    "productivity"
    ],
    "screenshots": [
-    "https://formbricks.com/images/og-image.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-surveys.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-nps-summary.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-editor.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-link-survey.png"
    ],
    "links": [
-    "https://formbricks.com/docs/self-hosting/setup/docker"
+    "https://formbricks.com/docs/self-hosting/overview"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Tenant",
+    "Smtp"
    ],
-   "stars": 12000,
-   "forks": 1200,
-   "watchers": 12000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 13363,
+   "forks": 2655,
+   "watchers": 13363,
+   "issues": 142,
+   "last_updated": "2026-12-11T19:27:42Z",
+   "last_pushed": "2026-12-11T20:46:21Z",
+   "created_at": "2022-06-06T04:25:21Z",
+   "size": 854849,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/app.yaml",
-   "status": "unsupported",
-   "license": "Other",
-   "spdx_id": "NOASSERTION",
+   "status": "active",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
    "dirname": "formbricks",
    "deploymentTypes": [
     {
@@ -7758,9 +7926,9 @@
    "name": "erpnext",
    "description": "Open-source ERP suite (accounting, inventory, HR, CRM, manufacturing, projects) built on the Frappe framework.",
    "source": "https://github.com/frappe/erpnext",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/erpnext/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/icon.png",
    "website": "https://erpnext.com",
-   "installation": "ERPNext is a MULTI-CONTAINER Frappe stack. This template deploys the PRIMARY backend (gunicorn) image frappe/erpnext, which serves the Frappe HTTP API/app on port 8000. To run a complete, production-ready install you MUST deploy these companion services from the SAME frappe/erpnext image (only the command differs) plus the nginx frontend, and run one-time site creation: (1) frontend - image frappe/erpnext, command 'nginx-entrypoint.sh', env BACKEND=<this-app>:8000, SOCKETIO=<websocket>:9000, FRAPPE_SITE_NAME_HEADER, UPSTREAM_REAL_IP_ADDRESS - this is the public web server (port 8080). (2) websocket - image frappe/erpnext, command 'node /home/frappe/frappe-bench/apps/frappe/socketio.js' (port 9000, real-time). (3) queue-short - command 'bench worker --queue short,default'. (4) queue-long - command 'bench worker --queue long,default,short'. (5) scheduler - command 'bench schedule'. (6) configurator (run-once init) - command writes common_site_config.json from DB_HOST/DB_PORT/REDIS_CACHE/REDIS_QUEUE/SOCKETIO_PORT then exits. (7) create-site (run-once Job) - 'bench new-site' with --db-type mariadb, --mariadb-root-password, --admin-password, then 'bench --site <site> install-app erpnext' and 'bench use <site>'. All services share the /home/frappe/frappe-bench/sites volume (the extraVolume below). FIRST RUN: rotate the MariaDB password (default 'erpnext'), set a strong Administrator password during create-site, then log in at the app URL as user 'Administrator'. SEARCH (optional): full-text search uses the built-in DB by default; ERPNext can optionally integrate an external search backend - omitted here. Frappe officially supports MariaDB (first-class) and PostgreSQL; this template uses the MariaDB add-on as the canonical/recommended database.",
+   "installation": "The whole ERPNext stack runs from one image (frappe/erpnext): the web pod serves nginx, the Frappe app server and the realtime (socket.io) server; the worker pod runs the background job workers and the scheduler. MariaDB holds the data, Valkey holds the cache and the job queue, and uploaded files live on the sites volume. On the first start the web pod creates the site and installs ERPNext, which takes a few minutes. FIRST LOGIN: open the app URL and sign in as user Administrator with the password in the ADMIN_PASSWORD variable, then complete the setup wizard (company, currency, fiscal year). Changing ADMIN_PASSWORD later does not change the password; change it in ERPNext. EMAIL: outgoing mail (password resets, invitations, notifications) goes through the Email add-on with no setup, always from the add-on's sender address; to send from your own domain or receive mail, add an Email Account in ERPNext. Image updates run the database migration on the next start of the web pod. Keep the web pod at one replica.",
    "architecture": [],
    "categories": [
     "erp",
@@ -7768,7 +7936,9 @@
     "crm"
    ],
    "screenshots": [
-    "https://frappe.io/files/ERPNexte2a3b6.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/screenshot-invoices.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/screenshot-invoice.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/screenshot-profit-and-loss.png"
    ],
    "links": [
     "https://docs.frappe.io/erpnext",
@@ -7776,20 +7946,21 @@
    ],
    "addons": [
     "MariaDB",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 24000,
-   "forks": 2400,
-   "watchers": 24000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 41991,
+   "forks": 13758,
+   "watchers": 674,
+   "issues": 1660,
+   "last_updated": "2026-12-08T19:59:04Z",
+   "last_pushed": "2026-12-08T19:33:48Z",
+   "created_at": "2011-06-08T08:20:56Z",
+   "size": 2124284,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/erpnext/app.yaml",
-   "status": "unsupported",
+   "status": "active",
    "license": "GNU General Public License v3.0",
    "spdx_id": "GPL-3.0",
    "dirname": "erpnext",
@@ -8179,6 +8350,58 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/librechat/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "evolution-api",
+   "description": "Connect WhatsApp numbers by QR code and send and receive messages over a REST API, with webhooks for incoming events and a built-in manager to run your instances.",
+   "source": "https://github.com/evolution-foundation/evolution-api",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/icon.png",
+   "website": "https://evolutionfoundation.com.br",
+   "installation": "",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64/v8"
+   ],
+   "categories": [
+    "communication",
+    "automation",
+    "development"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/screenshot-instances.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/screenshot-qr.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/screenshot-webhook.png"
+   ],
+   "links": [
+    "https://doc.evolution-api.com/v2/en/get-started/introduction"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey"
+   ],
+   "stars": 10117,
+   "forks": 7460,
+   "watchers": 168,
+   "issues": 266,
+   "last_updated": "2026-11-14T10:20:46Z",
+   "last_pushed": "2026-11-12T14:22:28Z",
+   "created_at": "2023-06-09T10:46:49Z",
+   "size": 14817,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/evolution-api/app.yaml",
+   "status": "active",
+   "license": "Apache License 2.0 with additional conditions",
+   "spdx_id": "NOASSERTION",
+   "dirname": "evolution-api",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/evolution-api/app.yaml"
     }
    ]
   },
@@ -9910,39 +10133,46 @@
   },
   {
    "name": "odoo",
-   "description": "Open-source suite of business apps: CRM, e-commerce, accounting, inventory, project management, HR and more.",
+   "description": "Open-source suite of business apps: CRM, sales, invoicing, inventory, website, project management and more, in one database.",
    "source": "https://github.com/odoo/odoo",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/icon.png",
    "website": "https://www.odoo.com",
-   "installation": "Odoo requires PostgreSQL ONLY (it does not support MySQL); the postgresql add-on is wired in via HOST/USER/PASSWORD/PORT. On first run the role 'odoo' must be able to CREATE DATABASE so the web installer can provision the Odoo database; the bundled add-on role has this. Rotate the add-on password and the 'admin' master password (set ODOO_RC or use the Database Manager) after install, and lock down /web/database/manager. The /var/lib/odoo volume holds the filestore (attachments, uploads, sessions) and must be persistent. Custom modules go in /mnt/extra-addons. COMPANION SERVICES (deploy as separate apps from the same odoo:18.0 image, sharing the same PostgreSQL add-on and filestore volume): (1) a long-polling/gevent worker for live chat, discuss and websockets, started with command 'odoo gevent' (or 'odoo --workers=N' in multi-worker mode listening on the gevent port 8072); (2) optionally a dedicated cron/scheduler worker (odoo --max-cron-threads=N). In a single-replica deployment the embedded cron and HTTP worker handle scheduling, so the standalone web template alone is functional for evaluation. For production multi-worker mode put a reverse proxy in front (proxy_mode=True) so X-Forwarded-* is honored.",
-   "architecture": [],
+   "installation": "Odoo 20 Community (LGPL-3.0; Enterprise-only apps are not included). The first start creates the database (about 1 to 2 minutes). Sign in at the app URL with login admin and the generated ADMIN_PASSWORD variable, then set your own email and password under My Profile, and install apps (CRM, Sales, Invoicing, Inventory, Website...) from the Apps menu. Public sign-up is off: customers get portal access by invitation only (open it in Settings > Permissions > Customer Account if you want it). The database manager and database list are off (ODOO_LIST_DB=False), so nobody can create, drop or restore databases from the web; ODOO_ADMIN_PASSWD is the master password. Attachments, the filestore and web sessions persist on the shared volume at /var/lib/odoo. Mail (invitations, password resets, quotes and invoices sent to customers) goes through the platform Email add-on; Odoo sends as the add-on address on behalf of the user. Incoming mail (aliases, replies into the chatter) needs your own mail server configured in Settings. Odoo runs in threaded mode with scheduled actions and live chat (websocket) in the same process, sized for a small team. The update notification job, which reports usage to Odoo S.A., is switched off on every start (set ODOO_DISABLE_UPDATE_NOTIFICATION=false to keep it). After an image update the start script runs a module update (-u all) once. Custom or third-party modules need your own image based on odoo:20.0 with the modules in /mnt/extra-addons.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "erp",
     "crm",
     "e-commerce"
    ],
    "screenshots": [
-    "https://www.odoo.com/web/image/54404732-3d9bec26/SPI_homepage.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-crm-pipeline.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-sales-orders.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-invoices.png"
    ],
    "links": [
-    "https://www.odoo.com/documentation",
-    "https://github.com/odoo/docker"
+    "https://www.odoo.com/documentation/20.0/administration/on_premise.html",
+    "https://github.com/odoo/docker",
+    "https://hub.docker.com/_/odoo"
    ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 41000,
-   "forks": 4100,
-   "watchers": 41000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 56443,
+   "forks": 34555,
+   "watchers": 1530,
+   "issues": 11693,
+   "last_updated": "2026-12-11T20:27:17Z",
+   "last_pushed": "2026-12-11T20:52:28Z",
+   "created_at": "2014-05-13T15:38:58Z",
+   "size": 18858012,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo/app.yaml",
-   "status": "unsupported",
+   "status": "active",
    "license": "GNU Lesser General Public License v3.0",
    "spdx_id": "LGPL-3.0",
    "dirname": "odoo",
@@ -11752,39 +11982,42 @@
   },
   {
    "name": "temporal",
-   "description": "Durable execution platform that runs reliable, fault-tolerant workflows and activities as code at scale.",
+   "description": "Durable execution platform that runs reliable, fault-tolerant workflows and activities as code, with the Temporal Web UI to inspect and manage them.",
    "source": "https://github.com/temporalio/temporal",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/icon.png",
    "website": "https://temporal.io",
-   "installation": "This template deploys the PRIMARY Temporal server using the all-in-one `temporalio/auto-setup` image. On first boot auto-setup creates the database schema and starts all four server roles (frontend, history, matching, internal worker) in a single pod. PORTS: the server speaks gRPC on 7233 (the address SDK clients/workers connect to) and exposes an HTTP API on 7243 (the containerPort published here). Add-on: a Postgres add-on backs both the default and visibility keyspaces (DBNAME=temporal, VISIBILITY_DBNAME=temporal_visibility, auto-created by auto-setup). NOTE: auto-setup is the convenience bundle for self-hosting; Temporal recommends the separate `temporalio/server` + `temporalio/admin-tools` images with externally-managed schema for large production deployments, and advanced/large visibility setups can additionally use Elasticsearch or OpenSearch (set ENABLE_ES=true + ES_SEEDS) which is NOT provisioned here. COMPANION SERVICES to deploy as their own Kubero apps: (1) WEB UI -> image `temporalio/ui:latest` (listens on HTTP 8080), set TEMPORAL_ADDRESS=temporal-<pod/service>:7233 and TEMPORAL_CORS_ORIGINS={{STACKBLAZE_APP_URL}}; this is the human-facing dashboard. (2) ADMIN/CLI -> image `temporalio/admin-tools:latest` for running `tctl`/`temporal` operator commands and manual schema upgrades. (3) Your own WORKERS are separate apps built from your code with the Temporal SDK, pointed at this server's 7233 gRPC endpoint. ROTATE the default Postgres password before going live. Set TEMPORAL_ADDRESS/namespaces via tctl after boot; a `default` namespace is auto-registered.",
+   "installation": "Open the app URL and sign in to the Temporal Web UI with the user in UI_BASIC_AUTH_USER (admin) and the password generated in UI_BASIC_AUTH_PASSWORD (both under Variables). The first start creates the database schema and the `default` namespace (72h retention) and takes 1-2 minutes. CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233, which is private to your project: deploy your workers as apps in the same project and set their Temporal address to `<this app name>-kuberoapp:7233` (namespace `default`). The gRPC port is not published on the internet, so workers running outside StackBlaze (your laptop, another cloud) cannot connect: the public URL serves only the Web UI, over HTTPS. The server has no authentication of its own, so anything that can reach 7233 can run and change workflows; only apps in this project can. Single node: the server (all roles), the Web UI and the login proxy run in one container on the Postgres add-on (default store and visibility, SQL visibility, no Elasticsearch). For SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL, ...); the basic-auth login stays in front. SENDING EMAIL FROM WORKERS: the project includes the Email add-on, an SMTP relay. Temporal itself sends no mail; the add-on is for your worker apps, for example to send notification emails from activities. To give a worker the credentials, open the Email add-on in this project, go to Connected apps and switch your worker app on (on the project canvas, then Deploy changes): the worker restarts with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM in its environment (the Temporal app has them too, under Variables). Read those variables in your code instead of copying the values, which change if the Email add-on is reconfigured. Connect on SMTP_PORT (587) with STARTTLS and send from the SMTP_FROM address; the relay rejects other senders.",
    "architecture": [],
    "categories": [
     "development",
-    "automation",
-    "data"
+    "automation"
    ],
    "screenshots": [
-    "https://temporal.io/images/open-graph/shiny.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflows.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow-failed.png"
    ],
    "links": [
-    "https://docs.temporal.io/self-hosted-guide/deployment",
-    "https://docs.temporal.io/self-hosted-guide/setup"
+    "https://docs.temporal.io/",
+    "https://docs.temporal.io/self-hosted-guide",
+    "https://docs.temporal.io/develop"
    ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 14600,
-   "forks": 1460,
-   "watchers": 14600,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 25020,
+   "forks": 2211,
+   "watchers": 126,
+   "issues": 1082,
+   "last_updated": "2026-12-11T20:15:48Z",
+   "last_pushed": "2026-12-11T20:42:35Z",
+   "created_at": "2019-10-16T22:15:35Z",
+   "size": 186162,
    "language": "Go",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal/app.yaml",
-   "status": "unsupported",
+   "status": "active",
    "license": "MIT License",
    "spdx_id": "MIT",
    "dirname": "temporal",
@@ -12454,9 +12687,9 @@
   },
   {
    "name": "ollama",
-   "description": "Run large language models locally \u2014 Llama 3, Mistral, Gemma, Phi, and 100+ models via a simple OpenAI-compatible REST API.",
+   "description": "Run open models like Llama, Qwen, Gemma and Mistral on your own server, with Ollama's REST API and an OpenAI-compatible endpoint. Private to your project, for your other apps to use.",
    "source": "https://github.com/ollama/ollama",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ollama/icon.png",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/76f697806c6548f32b1a865832cbe1bb95ae0394/services/ollama/icon.png",
    "website": "https://ollama.com",
    "installation": "",
    "architecture": [],
@@ -12466,21 +12699,24 @@
     "development"
    ],
    "screenshots": [
-    "https://ollama.com/public/og.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/76f697806c6548f32b1a865832cbe1bb95ae0394/services/ollama/screenshot-chat.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/76f697806c6548f32b1a865832cbe1bb95ae0394/services/ollama/screenshot-openai.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/76f697806c6548f32b1a865832cbe1bb95ae0394/services/ollama/screenshot-private.png"
    ],
    "links": [
     "https://github.com/ollama/ollama",
+    "https://docs.ollama.com",
     "https://ollama.com/library"
    ],
    "addons": [],
-   "stars": 120000,
-   "forks": 0,
-   "watchers": 120000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
+   "stars": 186899,
+   "forks": 19070,
+   "watchers": 186899,
+   "issues": 4651,
+   "last_updated": "2026-11-14T00:00:10Z",
+   "last_pushed": "2026-11-14T00:00:10Z",
+   "created_at": "2023-06-26T19:39:32Z",
+   "size": 97750,
    "language": "Go",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ollama/app.yaml",
@@ -12499,42 +12735,42 @@
   },
   {
    "name": "open-webui",
-   "description": "ChatGPT-style web interface for Ollama and any OpenAI-compatible API \u2014 supports RAG, web search, image generation, and multi-model chat.",
+   "description": "Self-hosted ChatGPT-style AI chat for Ollama and OpenAI-compatible APIs, with chat over your documents (RAG), multi-model chats and MCP tool servers. Locked down and run in a Kata micro-VM.",
    "source": "https://github.com/open-webui/open-webui",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bddd2bdc0792a05092319696827e99fea190b35d/services/open-webui/icon.png",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/0f041325c384fa2e69637f16f09678492358586b/services/open-webui/icon.png",
    "website": "https://openwebui.com",
-   "installation": "",
+   "installation": "Sign in at the app URL as admin@example.com (WEBUI_ADMIN_EMAIL) with the password generated in WEBUI_ADMIN_PASSWORD (under Variables). The admin is created on first start, so nobody can claim the instance first, and sign-up is closed (ENABLE_SIGNUP=false): add people in Admin Panel > Users (there is no email, so no invites or password resets by mail; the admin sets passwords there). WEBUI_ADMIN_PASSWORD is only read on the very first start; change the password later in Settings > Account. Models: deploy the Ollama template in the same project and it answers at http://ollama (OLLAMA_BASE_URL, port 80, no :11434), or set OPENAI_API_KEY / OPENAI_API_BASE_URL for an OpenAI-compatible API. This is the slim image, so documents are embedded by Ollama with nomic-embed-text (pull it, e.g. MODELS_TO_PULL on the Ollama app) or by an API you choose in Admin Panel > Settings > Documents. Users, chats and document vectors (pgvector) are stored in the Postgres add-on; uploaded files on the data volume. Locked down: Tools and Functions (Python that would run on the server) and pip installs are switched off by environment variables, so the admin panel cannot turn them on; MCP/OpenAPI tool servers still work. Telemetry, the version check and community sharing are off. Runs in a Kata micro-VM. Never change WEBUI_SECRET_KEY after the first start. Licence: Open WebUI License (BSD-3 with a branding clause). Open WebUI 0.13.3.",
    "architecture": [],
    "categories": [
     "ai",
     "utilities"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/open-webui/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bddd2bdc0792a05092319696827e99fea190b35d/services/open-webui/dashboard.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bddd2bdc0792a05092319696827e99fea190b35d/services/open-webui/screenshot-login.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bddd2bdc0792a05092319696827e99fea190b35d/services/open-webui/screenshot-connections.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/0f041325c384fa2e69637f16f09678492358586b/services/open-webui/screenshot-chat.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/0f041325c384fa2e69637f16f09678492358586b/services/open-webui/screenshot-rag.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/0f041325c384fa2e69637f16f09678492358586b/services/open-webui/screenshot-admin.png"
    ],
    "links": [
-    "https://docs.openwebui.com/"
+    "https://docs.openwebui.com/",
+    "https://github.com/open-webui/open-webui"
    ],
    "addons": [
     "Cluster"
    ],
-   "stars": 136000,
-   "forks": 0,
-   "watchers": 136000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
-   "language": "Python",
+   "stars": 158635,
+   "forks": 23062,
+   "watchers": 682,
+   "issues": 328,
+   "last_updated": "2026-11-14T14:26:21Z",
+   "last_pushed": "2026-11-14T12:32:40Z",
+   "created_at": "2023-10-06T22:08:27Z",
+   "size": 562806,
+   "language": "Svelte",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/open-webui/app.yaml",
    "status": "active",
-   "license": "MIT",
-   "spdx_id": "MIT",
+   "license": "Open WebUI License",
+   "spdx_id": "NOASSERTION",
    "dirname": "open-webui",
    "deploymentTypes": [
     {
@@ -12687,11 +12923,11 @@
   },
   {
    "name": "anythingllm",
-   "description": "All-in-one private AI workspace \u2014 RAG, multi-user chat, web browsing, custom agents, and 100+ LLM integrations with a clean browser UI.",
+   "description": "Private AI workspace: chat with your documents (RAG), AI agents that browse and scrape the web, and any LLM (Ollama, OpenAI-compatible and more). Postgres with pgvector, locked down and run in a Kata micro-VM.",
    "source": "https://github.com/Mintplex-Labs/anything-llm",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/anythingllm/icon.png",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/09123758091ae0c152cbd0c5ccaa28c5feaec9ae/services/anythingllm/icon.png",
    "website": "https://anythingllm.com",
-   "installation": "",
+   "installation": "Open the app URL and sign in with the password generated in AUTH_TOKEN (under Variables). The password is set before the app serves its first request, so nobody can claim the instance first. To change it, edit AUTH_TOKEN and redeploy (a password changed in the app's settings goes back to AUTH_TOKEN on the next restart). After signing in, pick your LLM in Settings (the wrench, bottom left) > AI Providers > LLM: deploy the Ollama template in the same project and choose Ollama with the base URL http://ollama (port 80, no :11434), or any OpenAI-compatible API. Documents are embedded by the built-in embedder by default (no account needed; its model downloads on first use). New workspaces use the Automatic chat mode, which hands each question to the agent; small local models (for example qwen2.5:1.5b) answer document questions much better in Chat mode (workspace settings > Chat Settings > Chat mode). You can turn on multi-user mode in Settings > Security and add people there; there is no email, so the admin sets their passwords. Settings you make in the app are kept in /app/server/storage/.env on the volume. Workspaces, users and chats are stored in the Postgres add-on, and document vectors in pgvector on the same database (VECTOR_DB=pgvector); documents and models on the storage volume. Locked down: Community Hub skill downloads (custom JavaScript agent skills) are off, and no MCP servers are configured. Telemetry and the API docs page are off. Runs in a Kata micro-VM. Never change JWT_SECRET, SIG_KEY or SIG_SALT after the first start. Licence: MIT. AnythingLLM 1.19.0.",
    "architecture": [],
    "categories": [
     "ai",
@@ -12699,22 +12935,25 @@
     "documentation"
    ],
    "screenshots": [
-    "https://framerusercontent.com/images/KeWFVMJLQ2ELKB9kQFScp7c.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/09123758091ae0c152cbd0c5ccaa28c5feaec9ae/services/anythingllm/screenshot-chat.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/09123758091ae0c152cbd0c5ccaa28c5feaec9ae/services/anythingllm/screenshot-documents.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/09123758091ae0c152cbd0c5ccaa28c5feaec9ae/services/anythingllm/screenshot-settings.png"
    ],
    "links": [
-    "https://docs.anythingllm.com/"
+    "https://docs.anythingllm.com/",
+    "https://github.com/Mintplex-Labs/anything-llm"
    ],
    "addons": [
     "Cluster"
    ],
-   "stars": 42000,
-   "forks": 0,
-   "watchers": 42000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
+   "stars": 68281,
+   "forks": 7706,
+   "watchers": 408,
+   "issues": 341,
+   "last_updated": "2026-11-14T18:57:40Z",
+   "last_pushed": "2026-11-13T22:55:56Z",
+   "created_at": "2023-06-04T02:29:14Z",
+   "size": 96797,
    "language": "JavaScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/anythingllm/app.yaml",
@@ -12780,11 +13019,11 @@
   },
   {
    "name": "keycloak",
-   "description": "Enterprise-grade open-source identity and access management \u2014 SSO, OAuth2, SAML, LDAP federation, MFA, and user management.",
+   "description": "Open source identity and access management. Single sign-on for your apps over OpenID Connect and SAML, user federation with LDAP and Active Directory, social login, multi-factor authentication and an admin console for realms, clients and users.",
    "source": "https://github.com/keycloak/keycloak",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/keycloak/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0d35748992e600e15f5cee58191a665473b7afba/services/keycloak/icon.png",
    "website": "https://www.keycloak.org",
-   "installation": "",
+   "installation": "Sign in to the Administration Console as admin (ADMIN_USERNAME) with the password generated in ADMIN_PASSWORD (both under Variables). The template creates this permanent admin on the first start and removes Keycloak's temporary bootstrap admin, so the instance is never unclaimed. Realms without an email server get the platform Email add-on on each start.",
    "architecture": [],
    "categories": [
     "security",
@@ -12792,27 +13031,30 @@
     "work"
    ],
    "screenshots": [
-    "https://www.keycloak.org/preview/index.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0d35748992e600e15f5cee58191a665473b7afba/services/keycloak/screenshot-users.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0d35748992e600e15f5cee58191a665473b7afba/services/keycloak/screenshot-clients.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0d35748992e600e15f5cee58191a665473b7afba/services/keycloak/screenshot-login.png"
    ],
    "links": [
     "https://www.keycloak.org/documentation"
    ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 24000,
-   "forks": 0,
-   "watchers": 24000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
+   "stars": 37862,
+   "forks": 9189,
+   "watchers": 37862,
+   "issues": 3556,
+   "last_updated": "2026-11-14T04:06:09Z",
+   "last_pushed": "2026-11-14T04:45:08Z",
+   "created_at": "2013-07-02T13:38:51Z",
+   "size": 630153,
    "language": "Java",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/keycloak/app.yaml",
    "status": "active",
-   "license": "Apache-2.0",
+   "license": "Apache License 2.0",
    "spdx_id": "Apache-2.0",
    "dirname": "keycloak",
    "deploymentTypes": [
@@ -12872,11 +13114,11 @@
   },
   {
    "name": "baserow",
-   "description": "Open-source no-code database and Airtable alternative \u2014 build relational databases, forms, and automations with a spreadsheet-like UI.",
-   "source": "https://gitlab.com/bramw/baserow",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/baserow/icon.png",
+   "description": "Open-source no-code database: build relational tables in a spreadsheet-like grid, with forms, gallery views, a REST API and real-time collaboration, backed by Postgres.",
+   "source": "https://github.com/baserow/baserow",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/icon.png",
    "website": "https://baserow.io",
-   "installation": "",
+   "installation": "First start creates the instance admin before the app is reachable, so nobody can claim a fresh instance. Sign in with admin@example.com (BASEROW_ADMIN_EMAIL) and the generated password in BASEROW_ADMIN_PASSWORD (both under Variables), then change the email and password under My settings. Public sign-up is off: invite people to a workspace (invited people can still create their account), or allow sign-up under Admin > Settings. Uploaded files are stored on the data volume. With a custom domain, set BASEROW_PUBLIC_URL to it and redeploy: Baserow serves its API only on that address. Emails (workspace invites, password resets, notifications) go through the StackBlaze Email add-on. This is the free self-hosted edition: Premium and Enterprise features (for example Kanban and Calendar views, the AI assistant) stay locked until you add a Baserow licence under Admin > Licenses; the Enterprise code step for automations is switched off by BASEROW_ENTERPRISE_CODE_RUNNER_DEFAULT_TYPE.",
    "architecture": [],
    "categories": [
     "data",
@@ -12884,28 +13126,33 @@
     "work"
    ],
    "screenshots": [
-    "https://baserow.io/img/baserow_open_graph.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-grid.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-gallery.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-record.png"
    ],
    "links": [
-    "https://baserow.io/docs/index"
+    "https://baserow.io/docs/index",
+    "https://baserow.io/docs/installation/configuration",
+    "https://baserow.io/api-docs"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 12000,
-   "forks": 0,
-   "watchers": 12000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
+   "stars": 6333,
+   "forks": 784,
+   "watchers": 6333,
+   "issues": 1203,
+   "last_updated": "2026-11-14T06:04:02Z",
+   "last_pushed": "2026-11-13T21:58:09Z",
+   "created_at": "2020-07-20T09:32:04Z",
+   "size": 285879,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/baserow/app.yaml",
    "status": "active",
-   "license": "MIT",
+   "license": "MIT License",
    "spdx_id": "MIT",
    "dirname": "baserow",
    "deploymentTypes": [
@@ -13461,33 +13708,39 @@
   },
   {
    "name": "actual-budget",
-   "description": "Local-first personal finance app with envelope budgeting, bank sync, and end-to-end encryption. Self-hosted YNAB alternative.",
+   "description": "Local-first personal finance app with envelope budgeting, reports, rules and optional bank sync. Your budget syncs across devices through your own server.",
    "source": "https://github.com/actualbudget/actual",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/icon.png",
    "website": "https://actualbudget.org",
-   "installation": "",
-   "architecture": [],
+   "installation": "Open your app URL and sign in with the server password in ACTUAL_SERVER_PASSWORD (under Variables). The template sets it on the first start, before the app is reachable, so nobody else can claim the server. Then create a budget file, or import an existing budget (Actual or YNAB) or transactions from a file (OFX, QIF, CSV). Change the password from the server menu at the top right (Server online > Change password); the variable is only read while no password exists, so editing it later has no effect. Five wrong passwords block sign-in from that address for 15 minutes. Budgets live in your browser and sync to the server, which stores them on the /data volume; turn on end-to-end encryption under Settings if you want the server to hold only encrypted data. Bank sync is optional and needs your own GoCardless, SimpleFIN, Enable Banking, Pluggy.ai or Akahu account. One password protects the whole server; separate user accounts need an OpenID provider.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "finance",
     "productivity",
     "utilities"
    ],
    "screenshots": [
-    "https://actualbudget.org/img/og.webp"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/screenshot-budget.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/screenshot-transactions.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@12913e86/services/actual-budget/screenshot-reports.png"
    ],
    "links": [
-    "https://actualbudget.org/docs/"
+    "https://actualbudget.org/docs/",
+    "https://actualbudget.org/docs/config/"
    ],
    "addons": [],
-   "stars": 17000,
-   "forks": 0,
-   "watchers": 17000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
-   "language": "JavaScript",
+   "stars": 30818,
+   "forks": 3477,
+   "watchers": 89,
+   "issues": 179,
+   "last_updated": "2026-12-11T20:51:58Z",
+   "last_pushed": "2026-12-11T15:24:39Z",
+   "created_at": "2022-04-29T02:41:34Z",
+   "size": 833632,
+   "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/actual-budget/app.yaml",
    "status": "active",
@@ -13790,33 +14043,36 @@
   },
   {
    "name": "Supabase",
-   "description": "Build a Postgres backend with auth, storage, and a dashboard from one project.\nAn open-source alternative to Firebase.",
+   "description": "The open-source Postgres development platform: database, Auth, instant APIs, Realtime, Storage and Edge Functions, managed from Studio.",
    "source": "https://github.com/supabase/supabase",
-   "icon": "https://avatars.githubusercontent.com/u/54469796?s=200",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/icon.png",
    "website": "https://supabase.com/",
-   "installation": "Deploys Supabase as a multi-service group (Kong gateway, Studio, Auth, PostgREST, Realtime, Storage, Meta, Edge Functions, imgproxy). PostgreSQL and object storage are platform add-ons: on shared zones they are a communal logical database and a communal-s3 bucket. Kong is the public URL and proxies Studio at /. Sign in to Studio with the gateway env vars DASHBOARD_USERNAME (supabase) and DASHBOARD_PASSWORD (generated per deploy). The anon and service_role keys are the upstream demo JWTs \u2014 rotate JWT_SECRET and those keys before production use.",
+   "installation": "Deploys Supabase as one group of services: the Kong gateway (the public URL), Studio, Auth, PostgREST (plus a read-replica twin), Realtime, Storage, postgres-meta, Edge Functions, imgproxy and RustFS, with its own PostgreSQL, a private RustFS S3 server for Storage's files (on a 20 GiB app volume, cluster internal) and the Email add-on. Open the gateway URL and sign in to Studio as DASHBOARD_USERNAME (supabase) with DASHBOARD_PASSWORD, generated per deploy (on the gateway and Studio cards). Every secret is generated per deploy: JWT_SECRET (on every card), the database passwords, the sb_publishable_ / sb_secret_ API keys and the Realtime and pg-meta keys. The legacy anon and service_role keys are signed from JWT_SECRET when the services start; Studio shows them under Project Settings > API Keys. Keep the secret and service_role keys server-side: they bypass Row Level Security. Edge Functions run in a Kata micro-VM. Data API reads (GET/HEAD on /rest/v1) are served from the Postgres replicas; set KONG_REST_READ_REPLICAS=off on the gateway to keep every read on the primary. New users confirm their email through the Email add-on (GOTRUE_MAILER_AUTOCONFIRM=false on the Auth card).",
    "architecture": [],
    "categories": [
     "development",
     "data"
    ],
-   "screenshots": [],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-table.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-auth.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-storage.png"
+   ],
    "links": [
     "https://supabase.com/docs/guides/self-hosting/docker"
    ],
    "addons": [
     "Cluster",
-    "Tenant",
     "Smtp"
    ],
-   "stars": 80000,
-   "forks": 8000,
-   "watchers": 80000,
-   "issues": 0,
-   "last_updated": "2026-09-27T00:00:00Z",
-   "last_pushed": "2026-09-27T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 115015,
+   "forks": 15133,
+   "watchers": 818,
+   "issues": 1211,
+   "last_updated": "2026-11-14T17:41:22Z",
+   "last_pushed": "2026-11-14T16:24:53Z",
+   "created_at": "2019-10-12T05:56:49Z",
+   "size": 2521882,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/supabase/app.yaml",
@@ -13975,7 +14231,182 @@
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/sillytavern/app.yaml"
     }
    ]
-  }
+  },
+ {
+  "name": "nodejs-starter",
+  "description": "A minimal Node.js app to build on. Express serves a static site from public/ and a small JSON API, ready to change and redeploy.",
+  "source": "https://github.com/stackblaze/nodejs-starter",
+  "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7046d408/services/nodejs-starter/icon.png",
+  "website": "https://nodejs.org",
+  "installation": "This builds github.com/stackblaze/nodejs-starter from its Dockerfile in your project and runs it: Express 5 on Node.js 26 LTS, serving the static files in public/ plus GET /api/info and GET /health. The first deploy includes the build (about 2 minutes). Open the app URL to see the start page. No database or other services are needed. TO CHANGE THE CODE: on GitHub, click \"Use this template\" on stackblaze/nodejs-starter to get your own copy, then add it to this project as a new service from your GitHub repository; it builds with the same Dockerfile and redeploys on every push. The app listens on PORT (3000).",
+  "architecture": [],
+  "categories": [
+   "development"
+  ],
+  "screenshots": [
+   "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b4817e2/services/nodejs-starter/screenshot-canvas.png"
+  ],
+  "links": [
+   "https://github.com/stackblaze/nodejs-starter",
+   "https://expressjs.com/en/5x/api.html"
+  ],
+  "addons": [],
+  "stars": 0,
+  "forks": 0,
+  "watchers": 0,
+  "issues": 0,
+  "last_updated": "2026-12-11T15:47:26Z",
+  "last_pushed": "2026-12-11T15:47:22Z",
+  "created_at": "2026-12-11T15:47:18Z",
+  "size": 0,
+  "language": "CSS",
+  "gitops": false,
+  "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/nodejs-starter/app.yaml",
+  "status": "active",
+  "license": "MIT License",
+  "spdx_id": "MIT",
+  "dirname": "nodejs-starter",
+  "deploymentTypes": [
+   {
+    "id": "standard",
+    "label": "Standard",
+    "default": true,
+    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/nodejs-starter/app.yaml"
+   }
+  ]
+ },
+ {
+  "name": "django-starter",
+  "description": "A Django app to build on, with PostgreSQL, Gunicorn and WhiteNoise, an example model and the admin, ready to change and redeploy.",
+  "source": "https://github.com/stackblaze/django-starter",
+  "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7046d408/services/django-starter/icon.png",
+  "website": "https://www.djangoproject.com",
+  "installation": "This builds github.com/stackblaze/django-starter from its Dockerfile in your project and runs it: Django 6.1 on Python 3.15 with Gunicorn and WhiteNoise, and a PostgreSQL database. The first deploy includes the build (about 2 minutes). On every start the app waits for the database, applies migrations, and serves an example Notes app on the home page. FIRST LOGIN: open <app URL>/admin/ and sign in as user admin with the password in the DJANGO_SUPERUSER_PASSWORD variable. The admin user is created on the first start only; changing the variable later does not change the password, so change it in the admin. APP_URL is the app's public address (allowed host and CSRF origin); if you add a custom domain, add the host to DJANGO_ALLOWED_HOSTS. TO CHANGE THE CODE: on GitHub, click \"Use this template\" on stackblaze/django-starter to get your own copy, then add it to this project as a new service from your GitHub repository with the same variables and the PostgreSQL add-on; it builds with the same Dockerfile and redeploys on every push.",
+  "architecture": [],
+  "categories": [
+   "development"
+  ],
+  "screenshots": [
+   "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b4817e2/services/django-starter/screenshot-canvas.png"
+  ],
+  "links": [
+   "https://github.com/stackblaze/django-starter",
+   "https://docs.djangoproject.com/"
+  ],
+  "addons": [
+   "Cluster"
+  ],
+  "stars": 0,
+  "forks": 0,
+  "watchers": 0,
+  "issues": 0,
+  "last_updated": "2026-12-11T15:47:33Z",
+  "last_pushed": "2026-12-11T15:47:29Z",
+  "created_at": "2026-12-11T15:47:24Z",
+  "size": 0,
+  "language": "Python",
+  "gitops": false,
+  "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/django-starter/app.yaml",
+  "status": "active",
+  "license": "MIT License",
+  "spdx_id": "MIT",
+  "dirname": "django-starter",
+  "deploymentTypes": [
+   {
+    "id": "standard",
+    "label": "Standard",
+    "default": true,
+    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/django-starter/app.yaml"
+   }
+  ]
+ },
+ {
+  "name": "flask-starter",
+  "description": "A minimal Python JSON API to build on. Flask served by Gunicorn, with a few example endpoints, ready to change and redeploy.",
+  "source": "https://github.com/stackblaze/flask-starter",
+  "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7046d408/services/flask-starter/icon.png",
+  "website": "https://flask.palletsprojects.com",
+  "installation": "This builds github.com/stackblaze/flask-starter from its Dockerfile in your project and runs it: Flask 3.1 on Python 3.15, served by Gunicorn. It answers JSON on GET / (an overview of the endpoints), GET /api/hello?name=you and GET /health. The first deploy includes the build (about 2 minutes). No database or other services are needed. TO CHANGE THE CODE: on GitHub, click \"Use this template\" on stackblaze/flask-starter to get your own copy, then add it to this project as a new service from your GitHub repository; it builds with the same Dockerfile and redeploys on every push. The app listens on PORT (8000); WEB_CONCURRENCY sets the number of Gunicorn workers (default 2).",
+  "architecture": [],
+  "categories": [
+   "development",
+   "api"
+  ],
+  "screenshots": [
+   "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b4817e2/services/flask-starter/screenshot-canvas.png"
+  ],
+  "links": [
+   "https://github.com/stackblaze/flask-starter",
+   "https://flask.palletsprojects.com/"
+  ],
+  "addons": [],
+  "stars": 0,
+  "forks": 0,
+  "watchers": 0,
+  "issues": 0,
+  "last_updated": "2026-12-11T15:47:39Z",
+  "last_pushed": "2026-12-11T15:47:35Z",
+  "created_at": "2026-12-11T15:47:30Z",
+  "size": 0,
+  "language": "Python",
+  "gitops": false,
+  "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/flask-starter/app.yaml",
+  "status": "active",
+  "license": "MIT License",
+  "spdx_id": "MIT",
+  "dirname": "flask-starter",
+  "deploymentTypes": [
+   {
+    "id": "standard",
+    "label": "Standard",
+    "default": true,
+    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/flask-starter/app.yaml"
+   }
+  ]
+ },
+ {
+  "name": "Meilisearch",
+  "description": "Fast, typo-tolerant search API for your sites and apps. Send it JSON documents, then get relevant results with filters, facets, sorting and highlighting in milliseconds.",
+  "source": "https://github.com/meilisearch/meilisearch",
+  "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2848ca41/services/meilisearch/icon.png",
+  "website": "https://www.meilisearch.com",
+  "installation": "Meilisearch runs in production mode with a generated master key in MEILI_MASTER_KEY (under Variables): every route except GET /health needs a key. Call GET /keys with the master key as a Bearer token to get the Default Search API Key (safe for front ends) and the Default Admin API Key (for your backend), then create indexes and add documents through the API or an official SDK. Production mode has no built-in search preview page. Data lives on the volume at /meili_data. Community edition (MIT); Enterprise features such as sharding and S3 snapshots are not included.",
+  "architecture": [],
+  "categories": [
+   "development",
+   "data"
+  ],
+  "screenshots": [
+   "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2848ca41/services/meilisearch/screenshot-canvas.png"
+  ],
+  "links": [
+   "https://www.meilisearch.com/docs"
+  ],
+  "addons": [],
+  "stars": 60192,
+  "forks": 2821,
+  "watchers": 60192,
+  "issues": 309,
+  "last_updated": "2026-12-11T21:00:49Z",
+  "last_pushed": "2026-12-10T15:57:15Z",
+  "created_at": "2018-04-23T11:45:28Z",
+  "size": 92986,
+  "language": "Rust",
+  "gitops": false,
+  "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/meilisearch/app.yaml",
+  "status": "active",
+  "license": "MIT License",
+  "spdx_id": "MIT",
+  "dirname": "meilisearch",
+  "deploymentTypes": [
+   {
+    "id": "standard",
+    "label": "Standard",
+    "default": true,
+    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/meilisearch/app.yaml"
+   }
+  ]
+ }
  ],
  "categories": {
   "work": 121,
