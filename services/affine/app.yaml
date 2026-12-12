@@ -1,24 +1,29 @@
 apiVersion: application.kubero.dev/v1alpha1
 kind: KuberoApp
 metadata:
+  name: affine
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: AFFiNE is a next-gen knowledge base that brings
-      planning, sorting and creating all together
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Docs, whiteboards and databases in one workspace, with real-time collaboration.\nA self-hosted alternative to Notion and Miro."
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/icon.png
-    kubero.dev/template.installation: First boot runs database migrations via self-host-predeploy.js;
-      startup can take several minutes.
-    kubero.dev/template.links: '["https://docs.affine.pro/docs/hello-bonjour-aloha-%E4%BD%A0%E5%A5%BD"]'
-    kubero.dev/template.screenshots: '["https://affine.pro/og.jpeg"]'
+    kubero.dev/template.installation: 'Sign in at the app URL with admin@example.com and the password in AFFINE_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so the setup page is never public). Change the admin email and password in your account settings, and manage the server at /admin. Public sign-up starts off: invite people to a workspace, or turn sign-up on in Admin → Settings. The new-account invite limits AFFiNE uses against spam on its public cloud are relaxed for this private server, so you can invite your team right away. Self-hosted AFFiNE Community Edition is free with built-in limits per workspace (10 members, 100 MB per file, 100 GB of storage, 30 days of history); a paid AFFiNE self-host Team licence raises them. AI features need your own model provider key, set in Admin → Settings. Invites, magic sign-in links and password resets are sent through the Email add-on. Files and images are stored on the shared volume at /root/.affine (with the server key); full-text search across a workspace runs in the browser (the server indexer is off).'
+    kubero.dev/template.links: '["https://docs.affine.pro/self-host-affine", "https://docs.affine.pro/self-host-affine/install/docker-compose-recommend"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/screenshot-doc.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/screenshot-kanban.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/screenshot-edgeless.png"]'
     kubero.dev/template.source: https://github.com/toeverything/AFFiNE
-    kubero.dev/template.categories: '["utilities", "work"]'
+    kubero.dev/template.categories: '["work", "collaboration", "utilities"]'
     kubero.dev/template.title: AFFiNE
     kubero.dev/template.website: https://affine.pro/
   labels:
     manager: kubero
-  name: affine
 spec:
+  name: affine
+  deploymentstrategy: docker
   addons:
+  # Postgres with pgvector, as upstream's compose (pgvector/pgvector:pg16).
+  # Migration 20250210090228_ai_context_embedding creates `vector` and
+  # 20260109090137_tokens_and_otp creates `pgcrypto`; `vector` is not a trusted
+  # extension, so the app user cannot create it. Both are created here as the
+  # superuser at bootstrap and the migrations' IF NOT EXISTS is then a no-op.
   - displayName: PostgreSQL (CloudNativePG)
     env: []
     icon: /img/addons/pgsql.svg
@@ -51,6 +56,8 @@ spec:
               secret:
                 name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
               postInitApplicationSQL:
+              - CREATE EXTENSION IF NOT EXISTS vector
+              - CREATE EXTENSION IF NOT EXISTS pgcrypto
               - GRANT ALL ON SCHEMA public TO affine
               - GRANT CREATE ON SCHEMA public TO affine
               - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO affine
@@ -65,7 +72,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: afffine
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -74,7 +81,10 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: affine
-          password: afffine
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Job queues (BullMQ), cache, sessions and the realtime (socket.io) adapter
+  # (src/base/redis/config.ts: REDIS_SERVER_HOST / _PORT). The Valkey add-on
+  # has no password.
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -104,53 +114,181 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
-  cronjobs: []
-  deploymentstrategy: docker
+  # Platform email (README "Email contract"). AFFiNE's mailer
+  # (src/core/mail/config.ts) reads MAILER_HOST / _PORT / _USER / _PASSWORD /
+  # _SENDER; nodemailer upgrades port 587 with STARTTLS. Used for workspace
+  # invites, magic sign-in links, email verification and password resets.
+  # SMTP_FROM can already carry a display name; the start command adds
+  # "AFFiNE" only to a bare address.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAILER_HOST
+      value: '$(SMTP_HOST)'
+    - name: MAILER_PORT
+      value: '$(SMTP_PORT)'
+    - name: MAILER_USER
+      value: '$(SMTP_USER)'
+    - name: MAILER_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: MAILER_SENDER
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
   envVars:
-  - name: REDIS_SERVER_HOST
-    value: '$(REDISHOST)'
+  - name: AFFINE_ADMIN_EMAIL
+    value: admin@example.com
+  - name: AFFINE_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: AFFINE_SERVER_EXTERNAL_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: AFFINE_SERVER_HTTPS
+    value: 'true'
   - name: DATABASE_URL
     value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  - name: REDIS_SERVER_HOST
+    value: '$(REDISHOST)'
+  - name: REDIS_SERVER_PORT
+    value: '$(REDISPORT)'
+  # The server indexer needs Manticore or Elasticsearch (not offered); upstream's
+  # compose turns it off too. Search then runs in the client.
   - name: AFFINE_INDEXER_ENABLED
     value: 'false'
-  - name: NODE_ENV
-    value: production
-  - name: AFFINE_ADMIN_EMAIL
-    value: admin@admin.com
-  - name: AFFINE_ADMIN_PASSWORD
-    value: admin
-  - name: TELEMETRY_ENABLE
-    value: 'false'
-  - name: REDIS_SERVER_PASSWORD
-    value: ''
   extraVolumes:
+  # Upstream mounts /root/.affine/storage (blobs: images, attachments, avatars)
+  # and /root/.affine/config (private.key that signs tokens, optional
+  # config.json). One volume covers both. The image runs as root.
   - accessModes:
     - ReadWriteMany
     emptyDir: false
     mountPath: /root/.affine
-    name: affine-volume
-    size: 1Gi
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 10Gi
     storageClass: shared
-  image:
-    containerPort: '3010'
-    pullPolicy: Always
-    repository: ghcr.io/toeverything/affine
-    tag: stable
-    command:
-    - sh
-    - -c
-    - node ./scripts/self-host-predeploy.js && node ./dist/main.js
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
-  healthcheck:
-    enabled: true
-    path: /
-    startupSeconds: 300
-    timeoutSeconds: 5
-    periodSeconds: 10
-  name: affine
+  cronjobs: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /info
+    startupSeconds: 600
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '3010'
+    pullPolicy: IfNotPresent
+    # Official image (upstream .github/deployment/node/Dockerfile): node 22,
+    # runs as root, WORKDIR /app, single "allinone" server (API, sync, jobs,
+    # static web and admin apps).
+    repository: ghcr.io/toeverything/affine
+    tag: 0.27.4
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -eu
+      case "${MAILER_SENDER:-}" in
+        *"<"*|"") ;;
+        *) export MAILER_SENDER="AFFiNE <$MAILER_SENDER>" ;;
+      esac
+      # Wait for Postgres and Valkey (the server's queues, cache and sessions
+      # log connect errors if Valkey comes up after it), then run upstream's
+      # migration job (server key + prisma + data migrations), as its compose
+      # does; the migration retries cover a database that accepts connections
+      # before its login works.
+      wait_tcp() {
+        i=0
+        until node -e "require('net').connect(+process.argv[2], process.argv[1]).on('connect', () => process.exit(0)).on('error', () => process.exit(1))" "$1" "$2"; do
+          i=$((i + 1)); [ "$i" -lt 90 ] || { echo "$3 not reachable" >&2; exit 1; }
+          echo "waiting for $3"; sleep 2
+        done
+      }
+      wait_tcp "$PGHOST" "$PGPORT" Postgres
+      wait_tcp "$REDIS_SERVER_HOST" "$REDIS_SERVER_PORT" Valkey
+      i=0
+      until node ./scripts/self-host-predeploy.js; do
+        i=$((i + 1)); [ "$i" -lt 10 ] || { echo "migrations failed" >&2; exit 1; }
+        echo "migrations failed, retrying"; sleep 6
+      done
+      # First start: create the admin account while the server listens on
+      # loopback only, so the public setup page (/admin/setup) is never open
+      # (the pod is not Ready and nothing outside can reach it). Settings below
+      # are written once to the admin settings, where they can be changed.
+      MARK=/root/.affine/config/.stackblaze-admin
+      if [ ! -f "$MARK" ]; then
+        echo "first start: creating the admin account"
+        LISTEN_ADDR=127.0.0.1 node ./dist/main.js &
+        pid=$!
+        cat > /tmp/sb-admin.mjs <<'JS'
+      const base = 'http://127.0.0.1:3010';
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const gql = async (query, variables, headers = {}) => {
+        const r = await fetch(base + '/graphql', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...headers },
+          body: JSON.stringify({ query, variables, operationName: /^\w+ (\w+)/.exec(query)[1] }),
+        });
+        const j = await r.json();
+        if (j.errors) throw new Error(JSON.stringify(j.errors));
+        return j.data;
+      };
+      let up = false;
+      for (let i = 0; i < 300 && !up; i++) {
+        try { up = (await fetch(base + '/info')).ok; } catch {}
+        if (!up) await sleep(1000);
+      }
+      if (!up) throw new Error('server did not start');
+      const { serverConfig } = await gql('query init { serverConfig { initialized } }');
+      if (serverConfig.initialized) {
+        console.log('admin account already exists');
+        process.exit(0);
+      }
+      const res = await fetch(base + '/api/setup/create-admin-user', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Admin',
+          email: process.env.AFFINE_ADMIN_EMAIL,
+          password: process.env.AFFINE_ADMIN_PASSWORD,
+        }),
+      });
+      if (!res.ok) throw new Error('create admin: ' + res.status + ' ' + (await res.text()));
+      const cookies = res.headers.getSetCookie().map((c) => c.split(';')[0]);
+      const csrf = (cookies.find((c) => c.startsWith('affine_csrf_token=')) || '').split('=')[1] || '';
+      // Private server: sign-up off. AFFiNE Cloud's anti-spam limits for new
+      // accounts would block every invite and share link for 24 h after the
+      // deploy (newAccountShareActionDelay) and then cap invites per day, so
+      // they are relaxed here (all three can be changed in Admin settings).
+      await gql(
+        'mutation cfg($u: [UpdateAppConfigInput!]!) { updateAppConfig(updates: $u) }',
+        { u: [
+          { module: 'auth', key: 'allowSignup', value: false },
+          { module: 'auth', key: 'newAccountShareActionDelay', value: 0 },
+          { module: 'auth', key: 'inviteQuotaShadowMode', value: true },
+        ] },
+        { cookie: cookies.join('; '), 'x-affine-csrf-token': csrf },
+      );
+      console.log('admin account created; sign-up off, invite limits relaxed');
+      JS
+        ok=0
+        node /tmp/sb-admin.mjs && ok=1
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        rm -f /tmp/sb-admin.mjs
+        [ "$ok" = 1 ] || { echo "admin bootstrap failed" >&2; exit 1; }
+        touch "$MARK"
+      fi
+      exec node ./dist/main.js
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false

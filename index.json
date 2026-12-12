@@ -1555,34 +1555,42 @@
   },
   {
    "name": "affine",
-   "description": "AFFiNE is a next-gen knowledge base that brings planning, sorting and creating all together",
+   "description": "Docs, whiteboards and databases in one workspace, with real-time collaboration. A self-hosted alternative to Notion and Miro.",
    "source": "https://github.com/toeverything/AFFiNE",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/icon.png",
    "website": "https://affine.pro/",
-   "installation": "",
-   "architecture": [],
+   "installation": "Sign in at the app URL with admin@example.com and the password in AFFINE_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so the setup page is never public). Change the admin email and password in your account settings, and manage the server at /admin. Public sign-up starts off: invite people to a workspace, or turn sign-up on in Admin → Settings. The new-account invite limits AFFiNE uses against spam on its public cloud are relaxed for this private server, so you can invite your team right away. Self-hosted AFFiNE Community Edition is free with built-in limits per workspace (10 members, 100 MB per file, 100 GB of storage, 30 days of history); a paid AFFiNE self-host Team licence raises them. AI features need your own model provider key, set in Admin → Settings. Invites, magic sign-in links and password resets are sent through the Email add-on. Files and images are stored on the shared volume at /root/.affine (with the server key); full-text search across a workspace runs in the browser (the server indexer is off).",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
-    "utilities",
-    "work"
+    "work",
+    "collaboration",
+    "utilities"
    ],
    "screenshots": [
-    "https://affine.pro/og.jpeg"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/screenshot-doc.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/screenshot-kanban.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/screenshot-edgeless.png"
    ],
    "links": [
-    "https://docs.affine.pro/docs/hello-bonjour-aloha-%E4%BD%A0%E5%A5%BD"
+    "https://docs.affine.pro/self-host-affine",
+    "https://docs.affine.pro/self-host-affine/install/docker-compose-recommend"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 68267,
-   "forks": 4837,
-   "watchers": 68267,
-   "issues": 610,
-   "last_updated": "2026-05-11T12:38:24Z",
-   "last_pushed": "2026-05-11T10:59:43Z",
+   "stars": 82777,
+   "forks": 6111,
+   "watchers": 306,
+   "issues": 673,
+   "last_updated": "2026-12-11T20:48:00Z",
+   "last_pushed": "2026-12-11T20:50:01Z",
    "created_at": "2022-07-31T18:45:21Z",
-   "size": 434112,
+   "size": 484799,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/app.yaml",
