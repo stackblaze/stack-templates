@@ -1,0 +1,21 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/web/login",
+    "steps": [
+      { "waitForSelector": "input[name=login]", "timeout": 60000 },
+      { "fill": { "input[name=login]": "admin" } },
+      { "fill": { "input[name=password]": "${ODOO_ADMIN_PASSWORD}" } },
+      { "click": "button[type=submit]" },
+      { "waitForURL": "**/odoo**", "timeout": 60000 },
+      { "sleep": 2000 }
+    ],
+    "waitAfterMs": 2000
+  },
+  "pages": [
+    { "name": "crm-pipeline", "path": "/odoo/crm", "waitFor": ".o_kanban_record", "waitMs": 3000 },
+    { "name": "sales-orders", "path": "/odoo/sales", "waitFor": ".o_data_row", "waitMs": 3000 },
+    { "name": "invoices", "path": "/odoo/action-account.action_move_out_invoice_type", "waitFor": ".o_data_row", "waitMs": 3000 }
+  ]
+}
