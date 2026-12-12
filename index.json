@@ -10046,7 +10046,7 @@
    "name": "moodle",
    "description": "Moodle is the world's most popular open-source learning management system (LMS) for building online courses, classrooms and e-learning.",
    "source": "https://github.com/moodle/moodle",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/moodle/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@18c7f06a128d71c38b15dbd365d181e24bde13e0/services/moodle/icon.png",
    "website": "https://moodle.org/",
    "installation": "Sign in as admin with the password generated in MOODLE_ADMIN_PASSWORD (under Variables). The first start downloads Moodle 5.3.2 from download.moodle.org, checks its SHA-256 and installs the database with Moodle's own command line installer before the site opens, so there is no web installer for anyone to claim; it takes about four minutes. After signing in, change the admin email in your profile to an address you read. Self registration is off; add learners under Site administration > Users, or turn on email-based self-registration there. The Email add-on sends password resets, enrolment and forum notifications. Moodle's cron runs every minute as the moodle-cron scheduled task, which calls admin/cron.php inside the app with the generated MOODLE_CRON_PASSWORD. Course files, uploads and caches are kept on the /var/www/moodledata volume; courses and users are stored in PostgreSQL. The Moodle code is unpacked fresh from the checked release on every start, so plugins cannot be installed from the web interface. To upgrade, set MOODLE_VERSION and MOODLE_SHA256 to a newer release; the next start runs Moodle's upgrade. The PHP runtime is Moodle HQ's moodlehq/moodle-php-apache image. Moodle is GPL-3.0 licensed.",
    "architecture": [
@@ -10059,9 +10059,9 @@
     "collaboration"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/moodle/screenshot-course.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/moodle/screenshot-quiz.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/moodle/screenshot-mycourses.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@18c7f06a128d71c38b15dbd365d181e24bde13e0/services/moodle/screenshot-course.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@18c7f06a128d71c38b15dbd365d181e24bde13e0/services/moodle/screenshot-quiz.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@18c7f06a128d71c38b15dbd365d181e24bde13e0/services/moodle/screenshot-mycourses.png"
    ],
    "links": [
     "https://docs.moodle.org/",
