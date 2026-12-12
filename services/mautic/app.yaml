@@ -3,27 +3,29 @@ kind: KuberoApp
 metadata:
   name: mautic
   annotations:
-    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
     kubero.dev/template.description: Open-source marketing automation platform for
       email campaigns, lead management, landing pages, and multichannel customer journeys.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/mautic/icon.png
-    kubero.dev/template.installation: 'Mautic only supports MySQL/MariaDB (no Postgres).
-      This template deploys the primary mautic_web container; on first run open the
-      URL and complete the web installer, or rely on the auto-install env vars (set
-      DOCKER_MAUTIC_LOAD_TEST_DATA=false). IMPORTANT: rotate the mariadb password
-      and the MAUTIC_DB_PASSWORD env to match before going to production. For full
-      functionality deploy two companion containers from the SAME image mautic/mautic:5-apache,
-      changing only DOCKER_MAUTIC_ROLE: (1) a worker container with DOCKER_MAUTIC_ROLE=mautic_worker
-      (consumes the Symfony Messenger queues for email sending/processing), and (2)
-      a cron container with DOCKER_MAUTIC_ROLE=mautic_cron (runs scheduled segment/campaign/email
-      cron jobs). All three containers must share the same MAUTIC_DB_* settings and
-      the same persistent volumes (/var/www/html/config, /var/www/html/var/logs, /var/www/html/docroot/media).
-      Do not mount the entire /var/www/html directory or the app code is hidden. Redis/Valkey
-      can optionally back the Messenger transport and cache for higher throughput
-      but is not required.'
-    kubero.dev/template.links: '["https://docs.mautic.org/en/setup/how-to-install-mautic/docker-installation",
-      "https://github.com/mautic/docker-mautic"]'
-    kubero.dev/template.screenshots: '["https://www.mautic.org/wp-content/uploads/2021/02/dashboard.png"]'
+    kubero.dev/template.installation: 'Mautic installs itself on the first start,
+      before the web server is reachable, so there is no setup wizard for a visitor
+      to claim. Sign in with the username in MAUTIC_ADMIN_USERNAME (admin) and the
+      generated password in MAUTIC_ADMIN_PASSWORD (both under Variables), then change
+      the password and the admin email under Account. The first start creates the
+      database and takes about two minutes. There is no public sign-up; add users
+      under Settings > Users. Email goes out through the Email add-on: the template
+      sets the delivery settings on every start and the sender to the add-on''s address
+      on the first start (keep that sender, or another address on the same verified
+      domain, or the relay refuses the mail). One-off emails from a contact''s page
+      use the signed-in user''s email as the sender, so set your user''s email (Account)
+      to an address on that domain or change From in the dialog. A worker sends queued email and tracking
+      hits and runs Mautic''s scheduled jobs every 5 minutes: segment updates, campaign
+      updates and triggers, segment (broadcast) emails, marketing messages and background
+      imports. Settings live on the config volume, uploaded files and images on their
+      own volumes, logs on the logs volume. Mautic is open source (GPL-3.0); no usage
+      statistics are sent to mautic.org.'
+    kubero.dev/template.links: '["https://docs.mautic.org/en/7.x/", "https://github.com/mautic/docker-mautic"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/mautic/screenshot-contacts.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/mautic/screenshot-email.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/mautic/screenshot-builder.png"]'
     kubero.dev/template.source: https://github.com/mautic/mautic
     kubero.dev/template.categories: '["crm", "automation", "communication"]'
     kubero.dev/template.title: Mautic
@@ -33,10 +35,23 @@ metadata:
 spec:
   name: mautic
   deploymentstrategy: docker
+  # Dependency check (Mautic 7.2.4, docker.io/mautic/mautic 7.2.4-20261209-apache):
+  # - Database: yes. MySQL >= 8.4 or MariaDB >= 10.11 only (app/release_metadata.json
+  #   minimum_mysql_version / minimum_mariadb_version; ParameterLoader hard-codes
+  #   db_driver pdo_mysql). MariaDB add-on. MAUTIC_DB_* (docker-mautic README).
+  # - Cache / queue: none needed. The Symfony Messenger queues (email, hit, failed)
+  #   use the database transport, as in upstream's examples/basic (.mautic_env
+  #   MAUTIC_MESSENGER_DSN_*=doctrine://default). Redis/RabbitMQ are optional.
+  # - Volumes: yes. The image's VOLUMEs: config (local.php with the generated
+  #   secret_key), var/logs, docroot/media/files and docroot/media/images
+  #   (docker-mautic Dockerfile and examples/basic/docker-compose.yml).
+  # - S3: not used. Mautic stores uploads on the local filesystem only.
+  # - SMTP: yes, essential: campaign, segment and transactional emails, password
+  #   resets and notifications (EmailBundle mailer_dsn, Symfony Mailer). Email add-on.
   addons:
   - displayName: MariaDB
     env: []
-    icon: /img/addons/mysql.svg
+    icon: /img/addons/mariadb.svg
     id: kubero-operator
     kind: MariaDB
     resourceDefinitions:
@@ -44,17 +59,17 @@ spec:
         apiVersion: k8s.mariadb.com/v1alpha1
         kind: MariaDB
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb'
         spec:
           metrics:
             enabled: true
           rootPasswordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
             key: password
           database: mautic
           username: mautic
           passwordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
             key: password
           storage:
             size: 5Gi
@@ -71,21 +86,38 @@ spec:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
         type: Opaque
         stringData:
-          password: mautic
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
         type: Opaque
         stringData:
-          password: mautic
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Mautic takes one mailer DSN; the
+  # start command's parameters_local.php builds smtp://user:pass@host:port from
+  # these with the user and password URL-encoded (Symfony Mailer, STARTTLS on 587).
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: MAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: MAIL_USER
+      value: '$(SMTP_USER)'
+    - name: MAIL_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: MAIL_FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
   envVars:
-  - name: DOCKER_MAUTIC_ROLE
-    value: mautic_web
   - name: MAUTIC_DB_HOST
     value: '$(MYSQL_HOST)'
   - name: MAUTIC_DB_PORT
@@ -96,56 +128,281 @@ spec:
     value: '$(MYSQL_USER)'
   - name: MAUTIC_DB_PASSWORD
     value: '$(MYSQL_PASSWORD)'
-  - name: MAUTIC_DB_SERVER_VERSION
-    value: mariadb-10.11.7
-  - name: MAUTIC_RUN_CRON_JOBS
-    value: 'false'
-  - name: DOCKER_MAUTIC_LOAD_TEST_DATA
-    value: 'true'
-  - name: MAUTIC_SITE_URL
+  # Public URL given to `mautic:install` (site_url: links, tracking pixel,
+  # unsubscribe pages). Change it in Settings > System Settings for a custom domain.
+  - name: SITE_URL
     value: '{{STACKBLAZE_APP_URL}}'
+  # First admin, created by upstream's `mautic:install` on the first start.
+  - name: MAUTIC_ADMIN_USERNAME
+    value: admin
+  - name: MAUTIC_ADMIN_EMAIL
+    value: admin@example.com
+  - name: MAUTIC_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # One consumer per queue in the worker (upstream default is 2 each).
+  - name: DOCKER_MAUTIC_WORKERS_CONSUME_EMAIL
+    value: '1'
+  - name: DOCKER_MAUTIC_WORKERS_CONSUME_HIT
+    value: '1'
+  - name: DOCKER_MAUTIC_WORKERS_CONSUME_FAILED
+    value: '1'
+  - name: PHP_INI_VALUE_DATE_TIMEZONE
+    value: UTC
   extraVolumes:
-  - accessModes:
-    - ReadWriteMany
+  # local.php (database settings, generated secret_key, everything saved in
+  # Settings) and the template's parameters_local.php.
+  - name: '{{STACKBLAZE_APP_NAME}}-config'
     emptyDir: false
     mountPath: /var/www/html/config
-    name: '{{STACKBLAZE_APP_NAME}}-config'
     size: 1Gi
     storageClass: shared
-  - accessModes:
+    accessModes:
     - ReadWriteMany
+  - name: '{{STACKBLAZE_APP_NAME}}-logs'
     emptyDir: false
     mountPath: /var/www/html/var/logs
-    name: '{{STACKBLAZE_APP_NAME}}-logs'
     size: 1Gi
     storageClass: shared
-  - accessModes:
+    accessModes:
     - ReadWriteMany
+  # Files and images uploaded in the asset manager and the email/page builders.
+  - name: '{{STACKBLAZE_APP_NAME}}-files'
     emptyDir: false
-    mountPath: /var/www/html/docroot/media
-    name: '{{STACKBLAZE_APP_NAME}}-media'
-    size: 3Gi
+    mountPath: /var/www/html/docroot/media/files
+    size: 2Gi
     storageClass: shared
+    accessModes:
+    - ReadWriteMany
+  - name: '{{STACKBLAZE_APP_NAME}}-images'
+    emptyDir: false
+    mountPath: /var/www/html/docroot/media/images
+    size: 2Gi
+    storageClass: shared
+    accessModes:
+    - ReadWriteMany
   cronjobs: []
-  healthcheck:
-    enabled: true
-    path: /s/login
-    startupSeconds: 900
-    timeoutSeconds: 5
-    periodSeconds: 10
+  # One image, two roles (docker-mautic "Roles"): the web pod installs Mautic
+  # and serves it (mautic_web, PROC_TYPE=web); the worker consumes the
+  # Messenger queues and runs the cron jobs (mautic_worker + cron,
+  # PROC_TYPE=worker). Both mount the same volumes.
   web:
     replicaCount: 1
   worker:
-    replicaCount: 0
+    replicaCount: 1
   image:
     containerPort: '80'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
     repository: docker.io/mautic/mautic
-    tag: 5-apache
+    tag: 7.2.4-20261209-apache
+    # Runs before the image's /entrypoint.sh:
+    # 1. wait for a real database login (the MariaDB operator creates the user
+    #    some seconds after the port opens; the image waits ~30 s on a ping);
+    # 2. web: write parameters_local.php (settings that win over local.php:
+    #    mailer DSN from the Email add-on, database queues, trusted proxies,
+    #    no usage statistics);
+    # 3. web: install with upstream's `mautic:install` and the MAUTIC_ADMIN_*
+    #    variables before Apache starts, so the /installer wizard is never
+    #    reachable; a half-finished install is reset and redone, and the pod
+    #    stops if no admin exists afterwards;
+    # 4. worker: wait for the install, register the cron jobs and run them
+    #    under the image's supervisord next to the queue consumers.
     command:
-    - sh
+    - /bin/bash
     - -c
-    - sleep 45 && exec /entrypoint.sh apache2-foreground
+    - |
+      set -e
+      C=/var/www/html/config
+      CONSOLE=/var/www/html/bin/console
+      db() {
+        MYSQL_PWD="$MAUTIC_DB_PASSWORD" mariadb -N -B -h "$MAUTIC_DB_HOST" -P "${MAUTIC_DB_PORT:-3306}" \
+          -u "$MAUTIC_DB_USER" "$MAUTIC_DB_DATABASE" -e "$1" 2>/dev/null
+      }
+      echo "[stackblaze] waiting for a database login"
+      for i in $(seq 1 150); do
+        if db 'SELECT 1' >/dev/null; then echo "[stackblaze] database ready"; break; fi
+        [ "$i" = 150 ] && { echo "[stackblaze] database not reachable"; exit 1; }
+        sleep 2
+      done
+      # 1 when Mautic's schema and at least one user exist, 0 when not, empty on error.
+      admins() {
+        local t
+        t="$(db "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'users'")" || return 1
+        if [ "$t" = 0 ]; then echo 0; return 0; fi
+        db 'SELECT COUNT(*) FROM users'
+      }
+      site_url_set() {
+        [ -f "$C/local.php" ] && php -r "include '$C/local.php'; exit(empty(\$parameters['site_url']) ? 1 : 0);" 2>/dev/null
+      }
+
+      if [ "${PROC_TYPE:-web}" = worker ]; then
+        export DOCKER_MAUTIC_ROLE=mautic_worker
+        echo "[stackblaze] worker: waiting for the web pod to install Mautic"
+        until site_url_set && [ "$(admins || echo 0)" -gt 0 ] 2>/dev/null; do sleep 10; done
+        # Upstream's cron role (common/entrypoint_mautic_cron.sh), run under the
+        # worker's supervisord. Upstream's crontab plus broadcasts, marketing
+        # messages and imports, every 5 minutes, staggered.
+        mkdir -p /opt/mautic/cron
+        cat > /opt/mautic/cron/mautic <<'CRON'
+      SHELL=/bin/bash
+      PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+      BASH_ENV=/tmp/cron.env
+      0-59/5 * * * * php /var/www/html/bin/console mautic:segments:update 2>&1 | tee /tmp/stdout
+      1-59/5 * * * * php /var/www/html/bin/console mautic:campaigns:update 2>&1 | tee /tmp/stdout
+      2-59/5 * * * * php /var/www/html/bin/console mautic:campaigns:trigger 2>&1 | tee /tmp/stdout
+      3-59/5 * * * * php /var/www/html/bin/console mautic:broadcasts:send 2>&1 | tee /tmp/stdout
+      4-59/5 * * * * php /var/www/html/bin/console mautic:messages:send 2>&1 | tee /tmp/stdout
+      4-59/5 * * * * php /var/www/html/bin/console mautic:import 2>&1 | tee /tmp/stdout
+      CRON
+        crontab -u www-data /opt/mautic/cron/mautic
+        rm -f /tmp/stdout && mkfifo /tmp/stdout && chmod 777 /tmp/stdout
+        declare -p | grep -E '^declare -x (PHP_INI_VALUE_|MAUTIC_|MAIL_)' > /tmp/cron.env
+        cat >> /etc/supervisor/conf.d/supervisord.conf <<'CONF'
+
+      [program:cron]
+      command=cron -f
+      user=root
+      autostart=true
+      autorestart=true
+      stdout_logfile=/dev/fd/1
+      stdout_logfile_maxbytes=0
+      redirect_stderr=true
+
+      [program:cron-output]
+      command=tail -f /tmp/stdout
+      user=root
+      autostart=true
+      autorestart=true
+      stdout_logfile=/dev/fd/1
+      stdout_logfile_maxbytes=0
+      redirect_stderr=true
+      CONF
+        exec /entrypoint.sh
+      fi
+
+      export DOCKER_MAUTIC_ROLE=mautic_web
+      cat > "$C/.parameters_local.php.tmp" <<'PHP'
+      <?php
+      // Written by the StackBlaze template on every start of the web pod; edits
+      // here are lost. These settings win over Settings (local.php).
+      $parameters = [
+          // The platform's ingress is the only way in (https, client address).
+          'trusted_proxies' => ['0.0.0.0/0', '::/0'],
+          // Mail and tracking hits are queued in the database and sent by the
+          // worker (upstream examples/basic).
+          'messenger_dsn_email'  => 'doctrine://default',
+          'messenger_dsn_hit'    => 'doctrine://default',
+          'messenger_dsn_failed' => 'doctrine://default?queue_name=failed',
+          // No usage statistics to updates.mautic.org.
+          'stats_update_url' => '',
+      ];
+      // Database: always the MariaDB add-on's current values (local.php keeps
+      // the ones from the install).
+      foreach (['host' => 'MAUTIC_DB_HOST', 'port' => 'MAUTIC_DB_PORT', 'name' => 'MAUTIC_DB_DATABASE',
+                'user' => 'MAUTIC_DB_USER', 'password' => 'MAUTIC_DB_PASSWORD'] as $k => $env) {
+          if (getenv($env)) $parameters['db_'.$k] = getenv($env);
+      }
+      // Email add-on: present only while the add-on is connected.
+      // User and password are URL-encoded, and every % is doubled: Mautic passes
+      // the DSN through Symfony's parameter bag (%name% references) and turns
+      // %% back into % when it reads it (MailerDsnEnvVarProcessor).
+      if (getenv('MAIL_HOST')) {
+          $enc = fn ($v) => str_replace('%', '%%', rawurlencode((string) $v));
+          $parameters['mailer_dsn'] = sprintf('smtp://%s:%s@%s:%s',
+              $enc(getenv('MAIL_USER')), $enc(getenv('MAIL_PASSWORD')),
+              getenv('MAIL_HOST'), getenv('MAIL_PORT') ?: '587');
+      }
+      PHP
+      mv -f "$C/.parameters_local.php.tmp" "$C/parameters_local.php"
+      # The image's media/files and media/images ship upstream .htaccess files
+      # (no direct downloads of files, no script execution in images) that the
+      # volume mounts hide; put them back.
+      M=/var/www/html/docroot/media
+      printf 'deny from all' > "$M/files/.htaccess"
+      cat > "$M/images/.htaccess" <<'HT'
+      <IfModule mod_php4.c>
+        php_flag engine Off
+      </IfModule>
+      <IfModule mod_php5.c>
+        php_flag engine Off
+      </IfModule>
+      <IfModule mod_php6.c>
+        php_flag engine Off
+      </IfModule>
+      <IfModule mod_cgi.c>
+        Options -ExecCGI
+      </IfModule>
+      RemoveHandler .cgi .pl .py .pyc .pyo .phtml .php .php3 .php4 .php5 .php6 .pcgi .pcgi3 .pcgi4 .pcgi5 .pchi6 .inc
+      RemoveType .cgi .pl .py .pyc .pyo .phtml .php .php3 .php4 .php5 .php6 .pcgi .pcgi3 .pcgi4 .pcgi5 .pchi6 .inc
+      SetHandler None
+      SetHandler default-handler
+      HT
+      [ -f "$C/local.php" ] || cp -p /templates/local.php "$C/local.php"
+      chown www-data:www-data "$C" "$C/local.php" "$C/parameters_local.php" /var/www/html/var/logs \
+        "$M/files" "$M/images" "$M/files/.htaccess" "$M/images/.htaccess"
+
+      n="$(admins)" || { echo "[stackblaze] could not read the users table"; exit 1; }
+      if site_url_set && [ "$n" -gt 0 ]; then
+        echo "[stackblaze] Mautic is installed"
+      elif [ "$n" -gt 0 ]; then
+        echo "[stackblaze] the database has Mautic users but $C/local.php is not installed; stopping (restore the config volume)"
+        exit 1
+      else
+        if site_url_set; then
+          echo "[stackblaze] an earlier install did not finish; starting over"
+          cp -p /templates/local.php "$C/local.php"
+        fi
+        echo "[stackblaze] installing Mautic with the admin $MAUTIC_ADMIN_USERNAME"
+        su -s /bin/bash www-data -c 'php '"$CONSOLE"' mautic:install "$SITE_URL" --force --no-interaction \
+          --db_backup_tables=false --admin_username="$MAUTIC_ADMIN_USERNAME" --admin_email="$MAUTIC_ADMIN_EMAIL" \
+          --admin_password="$MAUTIC_ADMIN_PASSWORD" --admin_firstname=Admin --admin_lastname=User' || true
+        n="$(admins || echo 0)"
+        if ! site_url_set || [ "$n" -lt 1 ]; then
+          echo "[stackblaze] install did not finish (users: ${n:-?}); resetting local.php and stopping"
+          cp -p /templates/local.php "$C/local.php"
+          exit 1
+        fi
+        # Sender: the Email add-on's address on the first install (a
+        # "Name" <address> value is split). Changeable later in Settings.
+        cat > /tmp/sb-sender.php <<'PHP'
+      <?php
+      $f = '/var/www/html/config/local.php';
+      $parameters = [];
+      include $f;
+      $from = (string) getenv('MAIL_FROM');
+      if ($from === '') exit(0);
+      $name = 'Mautic';
+      $addr = $from;
+      if (preg_match('/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/', $from, $m)) {
+          $addr = trim($m[2]);
+          if (trim($m[1]) !== '') $name = trim($m[1]);
+      }
+      $parameters['mailer_from_email'] = $addr;
+      $parameters['mailer_from_name'] = $name;
+      file_put_contents($f.'.tmp', "<?php\n\$parameters = ".var_export($parameters, true).";\n");
+      rename($f.'.tmp', $f);
+      echo "[stackblaze] sender set to $addr\n";
+      PHP
+        su -s /bin/bash www-data -c 'php /tmp/sb-sender.php'
+        echo "[stackblaze] installed"
+      fi
+      exec /entrypoint.sh apache2-foreground
     run:
+      # The entrypoint starts as root (volume ownership, cron, supervisord) and
+      # runs Apache, the console and the consumers as www-data.
       securityContext:
         readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  healthcheck:
+    enabled: true
+    # Mautic has no health endpoint; the login page needs PHP, the config and
+    # an installed app (an uninstalled one redirects to /installer).
+    path: /s/login
+    startupSeconds: 600
+    timeoutSeconds: 5
+    periodSeconds: 10

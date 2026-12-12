@@ -1,0 +1,21 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/s/login",
+    "steps": [
+      { "waitForSelector": "input[name=_username]" },
+      { "fill": { "input[name=_username]": "${MAUTIC_ADMIN_USERNAME}" } },
+      { "fill": { "input[name=_password]": "${MAUTIC_ADMIN_PASSWORD}" } },
+      { "click": "button[type=submit]" },
+      { "waitForSelector": "text=Contacts Created" }
+    ],
+    "waitAfterMs": 1500
+  },
+  "pages": [
+    { "name": "contacts", "path": "/s/contacts", "waitMs": 2500 },
+    { "name": "email", "path": "/s/emails?search=Spring", "waitMs": 2500,
+      "steps": [ { "click": "a[href*='/s/emails/view/']" }, { "waitForSelector": "text=Pending" } ] },
+    { "name": "segments", "path": "/s/segments", "waitMs": 2500 }
+  ]
+}
