@@ -116,7 +116,9 @@ spec:
   healthcheck:
     enabled: true
     path: /misc/ping
-    startupSeconds: 180
+    # The first start creates and migrates the SQLite config DB on
+    # the shared volume: 2-3 minutes on dev. Later starts take ~30 s.
+    startupSeconds: 300
     timeoutSeconds: 5
     periodSeconds: 10
   image:
