@@ -5900,34 +5900,43 @@
   },
   {
    "name": "openproject",
-   "description": "Web-based project management system for location-independent team collaboration.",
+   "description": "Open-source project management: work packages, boards, Gantt charts, team planner, time tracking and wikis for teams of any size.",
    "source": "https://github.com/opf/openproject",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/icon.png",
    "website": "https://www.openproject.org/",
-   "installation": "Set OPENPROJECT_HOST__NAME to your public hostname before first boot.",
-   "architecture": [],
+   "installation": "OpenProject Community Edition (GPL-3.0) from the official openproject/openproject slim image, with PostgreSQL, Valkey (cache), a volume for attachments, a background worker and Email. Sign in at your app URL with the login admin and the password generated in OPENPROJECT_SEED__ADMIN__USER__PASSWORD (under Variables). The first start loads the database and upstream's demo projects, then creates this admin; no password change is forced and later starts never change it. Change the admin email (admin@example.net) under My account so notifications reach you. Self-registration is off (OPENPROJECT_SELF__REGISTRATION=0): invite teammates under Administration > Users, and invitations, notifications and password resets go through the Email add-on. Attachments are stored on the volume at /var/openproject/assets. If you add a custom domain, set OPENPROJECT_HOST__NAME to it. Work packages, boards, Gantt charts, team planner, time and cost tracking, wikis, meetings and the API are included; features marked Enterprise add-on in the app need a paid OpenProject Enterprise licence, and real-time collaborative editing of documents (the separate hocuspocus server) is not included. The AI (LLM) features are off, and so is the MCP server for AI clients (/mcp): an admin can turn it on under Administration, Model Context Protocol (MCP). The first start takes a few minutes.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "productivity",
     "work",
     "collaboration"
    ],
    "screenshots": [
-    "https://www.openproject.org/assets/images/enterprise/home/hero-screenshot-2024.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/screenshot-gantt.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/screenshot-board.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/screenshot-work-package.png"
    ],
    "links": [
-    "https://www.openproject.org/docs/"
+    "https://www.openproject.org/docs/installation-and-operations/installation/docker/",
+    "https://www.openproject.org/docs/installation-and-operations/configuration/environment/",
+    "https://www.openproject.org/enterprise-edition/"
    ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 12000,
-   "forks": 1200,
-   "watchers": 12000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 18221,
+   "forks": 3934,
+   "watchers": 256,
+   "issues": 342,
+   "last_updated": "2026-12-12T20:47:44Z",
+   "last_pushed": "2026-12-12T20:24:46Z",
+   "created_at": "2012-11-28T09:59:11Z",
+   "size": 3303202,
    "language": "Ruby",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/app.yaml",

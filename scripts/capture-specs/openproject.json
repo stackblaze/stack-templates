@@ -1,0 +1,23 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/login",
+    "steps": [
+      { "waitForSelector": "#username" },
+      { "fill": { "#username": "admin" } },
+      { "fill": { "#password": "${OPENPROJECT_SEED__ADMIN__USER__PASSWORD}" } },
+      { "click": "#login-form [type=submit]" },
+      { "waitForSelector": "#main-menu" }
+    ],
+    "waitAfterMs": 1500
+  },
+  "pages": [
+    { "name": "gantt", "path": "/projects/spring-catalog-launch/gantt", "waitMs": 3500,
+      "steps": [ { "waitForSelector": ".timeline-element" } ] },
+    { "name": "board", "path": "/projects/spring-catalog-launch/boards", "waitMs": 3500,
+      "steps": [ { "click": "text=Launch board" }, { "waitForSelector": "wp-single-card" } ] },
+    { "name": "work-package", "path": "/projects/spring-catalog-launch/work_packages", "waitMs": 3500,
+      "steps": [ { "waitForSelector": "text=Write product copy" } ] }
+  ]
+}
