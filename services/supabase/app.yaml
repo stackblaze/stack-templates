@@ -1125,10 +1125,13 @@ spec:
       # sign-in page, Edge Function deploy/delete from the UI, and the screens
       # backed by the hosting platform (backups, branching, GitHub, merge
       # requests, members, Auth settings, function secrets, service versions).
-      # sha-01545c3: master build of stackblaze/supabase#34 (the platform's
-      # PgBouncer pooler in Connect and Database Settings), on top of #31-#33.
+      # sha-3691e3b: build of stackblaze/supabase#36 (branch
+      # dean/studio-functional-fixes) on top of #34: no testimonials on the
+      # sign-in page, the exact Auth user count, Observability without Logflare
+      # answers "unavailable" instead of a 500, sign-in backoff (5 per account,
+      # 20 per IP, then 429).
       repository: ghcr.io/stackblaze/supabase-studio
-      tag: sha-01545c3
+      tag: sha-3691e3b
       containerPort: '3000'
       command:
       - /bin/sh
