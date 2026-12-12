@@ -1,0 +1,33 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "_comment": "The self-hosted dashboard asks for the admin key on every page load, so each page signs in again (CONVEX_ADMIN_KEY = the key printed by the admin-key task) and navigates client-side. Seed: the demo project (tasks table) pushed with npx convex deploy.",
+  "pages": [
+    {
+      "name": "data", "path": "/", "waitFor": "#adminKey",
+      "steps": [
+        { "fill": { "#adminKey": "${CONVEX_ADMIN_KEY}" } }, { "press": { "selector": "#adminKey", "key": "Enter" } },
+        { "click": "role=link[name='Data']" }, { "waitForSelector": "text=Pick the roast for the spring blend" },
+        { "mouseMove": { "x": 1000, "y": 28 } }, { "sleep": 2000 }
+      ]
+    },
+    {
+      "name": "query", "path": "/", "waitFor": "#adminKey",
+      "steps": [
+        { "fill": { "#adminKey": "${CONVEX_ADMIN_KEY}" } }, { "press": { "selector": "#adminKey", "key": "Enter" } },
+        { "click": "role=link[name='Data']" }, { "waitForSelector": "text=Pick the roast for the spring blend" },
+        { "click": "role=button[name=/Run functions/]" }, { "sleep": 1500 },
+        { "click": "button[id^=headlessui-combobox-button] >> text=/tasks:/" }, { "click": "role=option[name='tasks:open']" },
+        { "sleep": 2500 }, { "mouseMove": { "x": 1000, "y": 28 } }, { "sleep": 1000 }
+      ]
+    },
+    {
+      "name": "schema", "path": "/", "waitFor": "#adminKey",
+      "steps": [
+        { "fill": { "#adminKey": "${CONVEX_ADMIN_KEY}" } }, { "press": { "selector": "#adminKey", "key": "Enter" } },
+        { "click": "role=link[name='Schema']" }, { "waitForSelector": "text=by_done" },
+        { "mouseMove": { "x": 1000, "y": 28 } }, { "sleep": 2500 }
+      ]
+    }
+  ]
+}
