@@ -13373,11 +13373,11 @@
   },
   {
    "name": "timescaledb",
-   "description": "Time-series database built on Postgres \u2014 hypertables, compression, continuous aggregates, and full SQL compatibility for metrics and events.",
+   "description": "PostgreSQL for time-series data: hypertables that partition by time on their own, time_bucket queries and full SQL, with a web SQL console.",
    "source": "https://github.com/timescale/timescaledb",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/timescaledb/icon.png",
-   "website": "https://www.timescale.com",
-   "installation": "",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ce1fda31/services/timescaledb/icon.png",
+   "website": "https://www.tigerdata.com/timescaledb",
+   "installation": "TimescaleDB runs as this project's PostgreSQL 17 database (CloudNativePG) with the timescaledb extension already created in the tsdb database. This is the Apache 2.0 (open-source) edition: hypertables, chunks, time_bucket, drop_chunks and full SQL work; the features under the Timescale License (compression, continuous aggregates, retention and compression policies, time_bucket_gapfill) are not included. The app URL is pgweb, a web SQL console locked to this database: sign in with the user in CONSOLE_USER (\"admin\") and the generated password in CONSOLE_PASSWORD (under Variables). The database has no public port. To use psql or a GUI tool from your computer, open the database in the dashboard and turn on Public access (Settings, Access): it opens a TLS port on db.edge.stackblaze.cloud for the IP addresses you allow (connect with sslmode=require). Your other services reach it inside the project with the generated connection details the app holds: DATABASE_URL, or PGHOST, PGPORT, PGUSER, PGPASSWORD and PGDATABASE. Create a hypertable with SELECT create_hypertable('conditions', by_range('time'));",
    "architecture": [],
    "categories": [
     "database",
@@ -13385,20 +13385,26 @@
     "data"
    ],
    "screenshots": [
-    "https://www.tigerdata.com/images/social.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ce1fda31/services/timescaledb/screenshot-time-bucket.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ce1fda31/services/timescaledb/screenshot-chunks.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ce1fda31/services/timescaledb/screenshot-rows.png"
    ],
    "links": [
-    "https://docs.timescale.com/"
+    "https://docs.timescale.com/",
+    "https://docs.timescale.com/about/latest/timescaledb-editions/",
+    "https://github.com/sosedoff/pgweb"
    ],
-   "addons": [],
-   "stars": 18000,
-   "forks": 0,
-   "watchers": 18000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 23961,
+   "forks": 1193,
+   "watchers": 308,
+   "issues": 468,
+   "last_updated": "2026-12-12T19:06:07Z",
+   "last_pushed": "2026-12-12T12:27:54Z",
+   "created_at": "2017-03-07T20:03:41Z",
+   "size": 70144,
    "language": "C",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/timescaledb/app.yaml",
