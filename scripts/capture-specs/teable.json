@@ -1,0 +1,120 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/auth/login",
+    "steps": [
+      {
+        "waitForSelector": "#email",
+        "timeout": 60000
+      },
+      {
+        "fill": {
+          "#email": "${TEABLE_ADMIN_EMAIL}"
+        }
+      },
+      {
+        "fill": {
+          "#password": "${TEABLE_ADMIN_PASSWORD}"
+        }
+      },
+      {
+        "press": {
+          "selector": "#password",
+          "key": "Enter"
+        }
+      },
+      {
+        "waitForURL": "**/space**",
+        "timeout": 30000
+      },
+      {
+        "sleep": 2500
+      }
+    ],
+    "waitAfterMs": 2000
+  },
+  "pages": [
+    {
+      "name": "grid",
+      "path": "/space",
+      "waitFor": "text=Content Calendar",
+      "waitMs": 1500,
+      "steps": [
+        {
+          "click": "text=Content Calendar"
+        },
+        {
+          "waitForSelector": "text=Writers"
+        },
+        {
+          "click": "text=Posts"
+        },
+        {
+          "waitForSelector": "text=All posts"
+        },
+        {
+          "click": "text=All posts"
+        },
+        {
+          "sleep": 4000
+        }
+      ]
+    },
+    {
+      "name": "kanban",
+      "path": "/space",
+      "waitFor": "text=Content Calendar",
+      "waitMs": 1500,
+      "steps": [
+        {
+          "click": "text=Content Calendar"
+        },
+        {
+          "waitForSelector": "text=Writers"
+        },
+        {
+          "click": "text=Posts"
+        },
+        {
+          "waitForSelector": "text=All posts"
+        },
+        {
+          "click": "text=Pipeline"
+        },
+        {
+          "sleep": 4000
+        }
+      ]
+    },
+    {
+      "name": "calendar",
+      "path": "/space",
+      "waitFor": "text=Content Calendar",
+      "waitMs": 1500,
+      "steps": [
+        {
+          "click": "text=Content Calendar"
+        },
+        {
+          "waitForSelector": "text=Writers"
+        },
+        {
+          "click": "text=Posts"
+        },
+        {
+          "waitForSelector": "text=All posts"
+        },
+        {
+          "click": "role=button[name=/Calendar/]"
+        },
+        {
+          "sleep": 4000
+        }
+      ]
+    }
+  ]
+}

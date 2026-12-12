@@ -3,28 +3,26 @@ kind: KuberoApp
 metadata:
   name: teable
   annotations:
-    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
     kubero.dev/template.description: "Open-source Airtable alternative built on native\
-      \ Postgres \u2014 spreadsheet UI over real SQL tables with automations, views,\
+      \ Postgres — spreadsheet UI over real SQL tables with automations, views,\
       \ and API."
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/teable/icon.png
-    kubero.dev/template.installation: "Change SECRET_KEY to a random string. PUBLIC_ORIGIN\
-      \ must match the app URL exactly (used for OAuth callbacks and magic links).\
-      \ Teable stores data directly in Postgres \u2014 each table becomes a real SQL\
-      \ table you can query. The storage volume holds file attachments. Register on\
-      \ first visit to create the admin workspace."
-    kubero.dev/template.links: '["https://help.teable.io/"]'
-    kubero.dev/template.screenshots: '["https://teable.ai/assets/images/og-image.png"]'
+    kubero.dev/template.installation: 'Teable Community Edition (AGPL-3.0, the open-source build of github.com/teableio/teable) from the official teableio/teable-community image, with PostgreSQL, Valkey, a volume for attachments and Email. Sign in at your app URL with the email in TEABLE_ADMIN_EMAIL (admin@example.com) and the password generated in TEABLE_ADMIN_PASSWORD (under Variables). The first start creates this account through Teable''s own sign-up API before the app is reachable, makes it the instance admin, and turns public sign-up off in Admin settings; later starts never change it. Change the email and password under your account settings. Add teammates by inviting them by email to a space or base: invitations, password resets and notifications go through the Email add-on. To let anyone sign up, turn "Disallow sign up" off in Admin settings. Every table is a real PostgreSQL table; attachments are stored on the volume at /app/.assets. The Community Edition has tables, views (grid, form, kanban, gallery, calendar), formulas, automations, API and real-time collaboration; AI features, App Builder and the paid enterprise features are not included. The licence adds brand terms: the Teable name and logo must stay. Telemetry is off. The first start takes a few minutes while the database is set up.'
+    kubero.dev/template.links: '["https://help.teable.ai/en/deploy/docker", "https://help.teable.ai/en/deploy/env", "https://github.com/teableio/teable/blob/develop/LICENSE"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/teable/screenshot-grid.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/teable/screenshot-kanban.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/teable/screenshot-calendar.png"]'
     kubero.dev/template.source: https://github.com/teableio/teable
     kubero.dev/template.categories: '["data", "productivity", "work"]'
     kubero.dev/template.title: Teable
-    kubero.dev/template.website: https://teable.io
+    kubero.dev/template.website: https://teable.ai
   labels:
     manager: kubero
 spec:
   name: teable
   deploymentstrategy: docker
   addons:
+  # Metadata and every table's rows: Teable keeps each base as its own schema
+  # and each table as a real SQL table (PRISMA_DATABASE_URL).
   - displayName: PostgreSQL (CloudNativePG)
     env: []
     icon: /img/addons/pgsql.svg
@@ -71,7 +69,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: teable
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -80,7 +78,9 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: teable
-          password: teable
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Required: BullMQ queues (automations, imports, computed fields), cache and
+  # real-time collaboration state (BACKEND_CACHE_REDIS_URI; app.module.ts).
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -91,7 +91,7 @@ spec:
         apiVersion: rds.valkey.buf.red/v1alpha1
         kind: Valkey
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-cache'
+          name: '{{STACKBLAZE_APP_NAME}}-valkey'
         spec:
           version: '8.0'
           arch: replica
@@ -110,30 +110,63 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
+  # Invitations, password resets, email-change codes and notifications
+  # (configs/mail.config.ts). Teable sends From "<BACKEND_MAIL_SENDER_NAME>
+  # <BACKEND_MAIL_SENDER>" (mail-helpers.ts buildEmailFrom), so the sender is
+  # the platform's bare address. Port 587 with STARTTLS: secure stays false.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: BACKEND_MAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: BACKEND_MAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: BACKEND_MAIL_SECURE
+      value: 'false'
+    - name: BACKEND_MAIL_AUTH_USER
+      value: '$(SMTP_USER)'
+    - name: BACKEND_MAIL_AUTH_PASS
+      value: '$(SMTP_PASSWORD)'
+    - name: BACKEND_MAIL_SENDER
+      value: '$(SMTP_FROM)'
+    - name: BACKEND_MAIL_SENDER_NAME
+      value: Teable
+    resourceDefinitions: {}
   envVars:
-  - name: PRISMA_DATABASE_URL
-    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
-  - name: BACKEND_CACHE_PROVIDER
-    value: redis
-  - name: BACKEND_CACHE_REDIS_URI
-    value: 'redis://$(REDISHOST):$(REDISPORT)/0'
-  - name: SECRET_KEY
-    value: change-me-to-random-string
+  # Links in emails, OAuth callbacks and the web app's API origin.
   - name: PUBLIC_ORIGIN
     value: '{{STACKBLAZE_APP_URL}}'
+  # Root secret: signs sessions and JWTs, and every other key (access tokens,
+  # attachment read tokens, stored credentials) derives from it
+  # (configs/secrets/secret-specs.ts). Any string; keep it for the life of
+  # the deployment.
+  - name: SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:48}}'
+  - name: PRISMA_DATABASE_URL
+    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  - name: BACKEND_CACHE_REDIS_URI
+    value: '$(REDIS_URL)'
+  # Attachments (storage.ts, provider local). Upstream's compose mounts
+  # /app/.assets; uploads land in /app/.assets/uploads.
   - name: BACKEND_STORAGE_PROVIDER
     value: local
-  - name: BACKEND_STORAGE_LOCAL_PATH
-    value: /app/.teable
-  - name: MAX_ATTACHMENT_UPLOAD_SIZE
-    value: '209715200'
+  # The first account (instance admin, created on the first start).
+  - name: TEABLE_ADMIN_EMAIL
+    value: admin@example.com
+  # Hex: Teable requires a letter and a digit in sign-up passwords.
+  - name: TEABLE_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_HEX:32}}'
+  - name: TZ
+    value: UTC
   extraVolumes:
   - accessModes:
     - ReadWriteMany
     emptyDir: false
-    mountPath: /app/.teable
-    name: '{{STACKBLAZE_APP_NAME}}-storage'
-    size: 1Gi
+    mountPath: /app/.assets
+    name: '{{STACKBLAZE_APP_NAME}}-assets'
+    size: 5Gi
     storageClass: shared
   cronjobs: []
   web:
@@ -143,21 +176,105 @@ spec:
   resources:
     requests:
       cpu: 250m
-      memory: 512Mi
+      memory: 768Mi
     limits:
       cpu: '2'
       memory: 2Gi
   healthcheck:
     enabled: true
+    # Pings the metadata database (features/health).
     path: /health
-    startupSeconds: 180
+    startupSeconds: 600
     timeoutSeconds: 5
     periodSeconds: 10
   image:
     containerPort: '3000'
-    pullPolicy: Always
-    repository: ghcr.io/teableio/teable
-    tag: latest
+    pullPolicy: IfNotPresent
+    # Community Edition: the AGPL build of github.com/teableio/teable
+    # (.github/workflows/docker-push.yml). The ghcr.io/teableio/teable image
+    # adds paid features behind a licence key, so it is not used. Runs as root,
+    # WORKDIR /app, ENTRYPOINT scripts/start.sh (migrate, then the backend that
+    # also serves the Next.js web app on 3000, plus the plugin server).
+    repository: docker.io/teableio/teable-community
+    tag: release.2026-12-10T10-04-58Z.1738
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -euo pipefail
+      cd /app
+      wait_tcp() {
+        local i=0
+        until node -e "require('net').connect(+process.argv[2], process.argv[1]).on('connect', () => process.exit(0)).on('error', () => process.exit(1))" "$1" "$2"; do
+          i=$((i + 1)); [ "$i" -lt 90 ] || { echo "$3 not reachable" >&2; exit 1; }
+          echo "waiting for $3"; sleep 2
+        done
+      }
+      wait_tcp "$PGHOST" "$PGPORT" Postgres
+      wait_tcp "$REDISHOST" "$REDISPORT" Valkey
+      # Upstream's migration step (scripts/start.sh migrate-only), retried in
+      # case the database accepts connections before its login works.
+      i=0
+      until node scripts/db-migrate.mjs; do
+        i=$((i + 1)); [ "$i" -lt 10 ] || { echo "migration failed" >&2; exit 1; }
+        echo "migration failed, retrying"; sleep 6
+      done
+      # First start: create the admin account through Teable's own sign-up
+      # API (the first user becomes instance admin) and close public sign-up,
+      # with the backend on a private port. Nothing outside reaches it: the
+      # Service and the probes use 3000, so the pod is not Ready yet.
+      MARK=/app/.assets/.stackblaze-admin
+      if [ ! -f "$MARK" ]; then
+        echo "first start: creating the admin account"
+        PORT=3999 BACKEND_SKIP_NEXT_START=true node ./apps/nestjs-backend/dist/index.js &
+        pid=$!
+        cat > /tmp/sb-admin.mjs <<'JS'
+      const base = 'http://127.0.0.1:3999';
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const email = process.env.TEABLE_ADMIN_EMAIL;
+      const password = process.env.TEABLE_ADMIN_PASSWORD;
+      let up = false;
+      for (let i = 0; i < 300 && !up; i++) {
+        try { up = (await fetch(base + '/health')).ok; } catch {}
+        if (!up) await sleep(1000);
+      }
+      if (!up) throw new Error('backend did not start');
+      const post = (path, body, cookie) => fetch(base + path, {
+        method: path === '/api/admin/setting' ? 'PATCH' : 'POST',
+        headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
+        body: JSON.stringify(body),
+      });
+      let res = await post('/api/auth/signup', { email, password });
+      if (res.ok) {
+        console.log('admin account created');
+      } else {
+        // Already there (e.g. a restart between sign-up and the marker): sign in.
+        console.log('sign-up answered ' + res.status + ', signing in');
+        res = await post('/api/auth/signin', { email, password });
+        if (!res.ok) throw new Error('admin sign-in failed: ' + res.status);
+      }
+      const cookie = res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+      const me = await (await fetch(base + '/api/auth/user/me', { headers: { cookie } })).json();
+      if (!me.isAdmin) throw new Error('the admin account is not the instance admin');
+      res = await post('/api/admin/setting', { disallowSignUp: true }, cookie);
+      if (!res.ok) throw new Error('closing sign-up failed: ' + res.status + ' ' + (await res.text()));
+      const pub = await (await fetch(base + '/api/admin/setting/public')).json();
+      if (pub.disallowSignUp !== true) throw new Error('sign-up is still open');
+      console.log('public sign-up closed');
+      JS
+        if node /tmp/sb-admin.mjs; then ok=1; else ok=0; fi
+        rm -f /tmp/sb-admin.mjs
+        # The backend shuts down cleanly on SIGTERM but its process stays up
+        # (open handles), so stop it for good after a grace period.
+        kill "$pid" 2>/dev/null || true
+        n=0
+        while kill -0 "$pid" 2>/dev/null && [ "$n" -lt 20 ]; do n=$((n + 1)); sleep 1; done
+        kill -9 "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+        [ "$ok" = 1 ] || { echo "admin bootstrap failed" >&2; exit 1; }
+        touch "$MARK"
+      fi
+      exec scripts/start.sh skip-migrate
     run:
       securityContext:
         readOnlyRootFilesystem: false
