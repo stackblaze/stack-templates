@@ -1375,10 +1375,14 @@ spec:
       value: 'false'
     - name: PGRST_APP_SETTINGS_JWT_EXP
       value: '3600'
+    # No probes: PostgREST answers them with a database query, and without
+    # replicas each new pool connection first waits out connect_timeout on the
+    # replica host (3s), longer than the platform's probe timeouts (1-2s), so
+    # the probes restarted it while its pool warmed up. PostgREST's own
+    # /live and /ready need a second port the platform doesn't probe. Unused
+    # unless KONG_REST_READ_REPLICAS=on.
     healthcheck:
-      enabled: true
-      path: /
-      startupSeconds: 120
+      enabled: false
   - id: realtime
     nameHint: supabase-realtime
     exposeInternet: false
