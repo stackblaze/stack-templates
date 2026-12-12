@@ -10,16 +10,19 @@ metadata:
     kubero.dev/template.installation: 'Sign in at /ghost with the email in GHOST_ADMIN_EMAIL
       and the password generated in GHOST_ADMIN_PASSWORD (both under Variables).
       The template creates this owner on the first start while Ghost only listens
-      on 127.0.0.1, so the public setup page is never open. The first start runs
-      the database migrations and takes about 2 minutes. After signing in, change
-      the owner email in your profile to a real address you read, then set
+      on 127.0.0.1, so the public setup page is never open. The first start sets
+      up the database and takes about 2 minutes. After signing in, change the
+      owner email in your profile to a real address you read, then set
       security__staffDeviceVerification to true: Ghost then emails a sign-in code
-      for every new device. The database is MySQL 8.4 (the MySQL add-on), the only
-      database Ghost supports in production. Images and themes are kept on the
-      content volume. The Email add-on sends staff invites, password resets and
-      member sign-in links. Newsletters (bulk email) need a Mailgun account, set
-      in Settings > Newsletters; the Email add-on does not send them. If you add
-      a custom domain, set url to it.'
+      for every new device. The database is MariaDB with a pinned utf8mb4 collation.
+      Ghost officially supports only MySQL 8 in production; this template is tested
+      on MariaDB for new installs and upgrades; take a backup before you move
+      to a newer Ghost image. Images and themes are kept on the content volume. The
+      Email add-on sends staff invites, password resets and member sign-in links.
+      Newsletters (bulk email) need a Mailgun account, set in Settings > Newsletters;
+      the Email add-on does not send them. Network (ActivityPub) is off: it needs
+      Ghost''s separate ActivityPub service. If you add a custom domain, set url
+      to it.'
     kubero.dev/template.links: '["https://ghost.org/docs/", "https://ghost.org/docs/config/"]'
     kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-site.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-editor.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-posts.png"]'
     kubero.dev/template.source: https://github.com/TryGhost/Ghost
@@ -32,44 +35,72 @@ spec:
   name: ghost
   deploymentstrategy: docker
   addons:
-  # Ghost: "MySQL 8 is the only supported database in production"
-  # (docs.ghost.org/faq/supported-databases). KuberoMySQL runs the official
-  # mysql image (8.4 LTS). The platform injects MYSQL_HOST, MYSQL_PORT,
-  # MYSQL_USER, MYSQL_PASSWORD (from the add-on's Secret), MYSQL_DATABASE,
-  # MYSQL_URL and DATABASE_URL (kubero-server sql-env.ts mysqlEnv).
-  # Passwords are set here: left empty, the chart mints them with a Secret
-  # lookup, which helm-operator's dry run cannot see.
-  - displayName: MySQL
+  # MariaDB (mariadb-operator), the database add-on available on every plan.
+  # Ghost's docs name MySQL 8 as the only supported production database
+  # (docs.ghost.org/faq/supported-databases); upstream still fixes MariaDB
+  # breaks (TryGhost/Ghost#32291, 6.7x). Tested on dev: a fresh 6.83.0 install
+  # and an upgrade from 6.52.1 to 6.83.0, across the 6.53, 6.63 and 6.73
+  # migrations that failed for MariaDB users with errno 150, ended with the
+  # same schema as a fresh install. Those failures come from new tables
+  # getting a different default collation than the old ones (foreign keys
+  # between string ids need the same collation), so the collation is pinned
+  # here for every table Ghost will ever create.
+  # The platform injects MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD
+  # and MYSQL_DATABASE.
+  - displayName: MariaDB
     env: []
-    icon: /img/addons/mysql.svg
+    icon: /img/addons/mariadb.svg
     id: kubero-operator
-    kind: KuberoMySQL
+    kind: MariaDB
     resourceDefinitions:
-      KuberoMySQL:
-        apiVersion: application.kubero.dev/v1alpha1
-        kind: KuberoMySQL
+      MariaDB:
+        apiVersion: k8s.mariadb.com/v1alpha1
+        kind: MariaDB
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb'
         spec:
-          mysql:
-            image:
-              tag: '8.4'
-            auth:
-              username: ghost
-              database: ghost
-              password: '{{STACKBLAZE_GEN_ALNUM:32}}'
-              rootPassword: '{{STACKBLAZE_GEN_ALNUM:32}}'
-            persistence:
-              enabled: true
-              size: 5Gi
-              storageClass: smart
-            resources:
-              requests:
-                cpu: 100m
-                memory: 512Mi
-              limits:
-                cpu: '1'
-                memory: 1Gi
+          metrics:
+            enabled: true
+          rootPasswordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
+            key: password
+          database: ghost
+          username: ghost
+          passwordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
+            key: password
+          myCnf: |
+            [mariadb]
+            character-set-server=utf8mb4
+            collation-server=utf8mb4_general_ci
+            character_set_collations=utf8mb4=utf8mb4_general_ci
+          storage:
+            size: 5Gi
+            storageClassName: fast
+          replicas: 1
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+      rootSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   # Platform email (README "Email contract"): staff invites, password resets,
   # staff device verification codes and member sign-in links
   # (docs.ghost.org/config/#mail). Bulk mail (newsletters) needs Mailgun
@@ -141,7 +172,7 @@ spec:
     containerPort: '2368'
     pullPolicy: IfNotPresent
     repository: docker.io/library/ghost
-    tag: 6.77.0
+    tag: 6.83.0
     command:
     - /bin/bash
     - -c
@@ -241,6 +272,10 @@ spec:
         // the Email add-on's relay refuses. Empty means "use mail.from"
         // (settings-helpers getMembersSupportAddress), i.e. SMTP_FROM.
         await c.query("UPDATE settings SET value = '' WHERE `key` = 'members_support_address'");
+        // Network (ActivityPub) needs Ghost's separate ActivityPub service,
+        // which this template does not run: with it on, Ghost logs a failed
+        // webhook setup on every boot and the Network tab cannot load.
+        await c.query("UPDATE settings SET value = 'false' WHERE `key` = 'social_web'");
         await c.end();
       }
       (async () => {
