@@ -7201,19 +7201,23 @@
   },
   {
    "name": "convex",
-   "description": "Open-source reactive backend-as-a-service with a TypeScript database, server functions, file storage, and real-time sync.",
+   "description": "Open-source reactive backend with a TypeScript database, server functions, file storage and real-time sync, self-hosted from the official Convex backend and dashboard images.",
    "source": "https://github.com/get-convex/convex-backend",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/convex/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0a917a57/services/convex/icon.png",
    "website": "https://www.convex.dev",
-   "installation": "This template deploys ONLY the Convex backend (ghcr.io/get-convex/convex-backend). It exposes two HTTP ports: 3210 is the client API / sync endpoint (containerPort, what you publish as CONVEX_CLOUD_ORIGIN) and 3211 serves HTTP actions / the 'site' origin (CONVEX_SITE_ORIGIN). Because Kubero routes a single ingress to one port, the public URL maps to 3210; if you need HTTP actions reachable externally, expose port 3211 with a second route or host and update CONVEX_SITE_ORIGIN accordingly. COMPANION SERVICE: deploy the Convex dashboard separately as its own app from image ghcr.io/get-convex/convex-dashboard:latest (listens on 6791), and point its NEXT_PUBLIC_DEPLOYMENT_URL at this backend's CONVEX_CLOUD_ORIGIN. Database: the bundled Postgres add-on holds all application data; note POSTGRES_URL must be the SERVER connection string WITHOUT a database path (Convex creates and manages its own database named after INSTANCE_NAME). DO_NOT_REQUIRE_SSL=true is set because the in-cluster Postgres uses plaintext; remove it if you front Postgres with TLS. ROTATE before going live: INSTANCE_SECRET (openssl rand -hex 32) and the Postgres password. FIRST RUN: after the backend is up, generate a deploy admin key with `kubectl exec <backend-pod> -- ./generate_admin_key.sh` (or `docker compose exec backend ./generate_admin_key.sh` style) and use it as CONVEX_SELF_HOSTED_ADMIN_KEY when running `npx convex deploy/dev` against CONVEX_SELF_HOSTED_URL (the 3210 origin). File storage defaults to the local persistent volume at /convex/data; for production-scale file/snapshot storage Convex can use S3-compatible object storage via the AWS_* / S3_STORAGE_*_BUCKET env vars (not configured here).",
-   "architecture": [],
+   "installation": "Self-hosted Convex (official images ghcr.io/convex/convex-backend and convex-dashboard, release 4133a70 of 2026-11-30) as two services: convex-api (the backend) and convex-dashboard, with PostgreSQL for your data and a volume for files and pushed code. Licence: FSL-1.1-Apache-2.0 (Functional Source License; each release becomes Apache 2.0 two years later). You may run it for your own apps, but not to offer a competing Convex service. INSTANCE_SECRET is generated at deploy. To get your admin key, open the convex-api service, go to Scheduled tasks and run admin-key (or run stackblaze cron run admin-key): the task runs upstream's generate_admin_key.sh and prints the key in its log. Keep it secret; anyone holding it has full access. Sign in to the convex-dashboard URL with that key. To push functions from your project, set CONVEX_SELF_HOSTED_URL to the convex-api URL and CONVEX_SELF_HOSTED_ADMIN_KEY to the key in .env.local, then run npx convex deploy (or npx convex dev). Your app's client connects to the same convex-api URL, and HTTP actions are served under its /http path (CONVEX_SITE_ORIGIN). The open-source self-hosted edition runs as a single backend: no Convex Cloud features such as preview deployments, teams or managed backups. Usage reporting to Convex (beacon) is off. Back up with npx convex export.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "development",
-    "data",
-    "automation"
+    "data"
    ],
    "screenshots": [
-    "https://www.convex.dev/api/og?title=The%20backend%20building%20blocks%20for%20your%20agents"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0a917a57/services/convex/screenshot-data.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0a917a57/services/convex/screenshot-query.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0a917a57/services/convex/screenshot-schema.png"
    ],
    "links": [
     "https://docs.convex.dev/self-hosting",
@@ -7222,19 +7226,19 @@
    "addons": [
     "Cluster"
    ],
-   "stars": 11900,
-   "forks": 1190,
-   "watchers": 11900,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
-   "language": "Rust",
+   "stars": 12853,
+   "forks": 875,
+   "watchers": 48,
+   "issues": 307,
+   "last_updated": "2026-12-12T17:24:50Z",
+   "last_pushed": "2026-12-12T19:16:20Z",
+   "created_at": "2024-03-08T07:23:15Z",
+   "size": 218645,
+   "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/convex/app.yaml",
    "status": "active",
-   "license": "Other",
+   "license": "FSL-1.1-Apache-2.0",
    "spdx_id": "NOASSERTION",
    "dirname": "convex",
    "deploymentTypes": [
