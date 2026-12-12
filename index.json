@@ -1557,7 +1557,7 @@
    "name": "affine",
    "description": "Docs, whiteboards and databases in one workspace, with real-time collaboration. A self-hosted alternative to Notion and Miro.",
    "source": "https://github.com/toeverything/AFFiNE",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/icon.png",
    "website": "https://affine.pro/",
    "installation": "Sign in at the app URL with admin@example.com and the password in AFFINE_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so the setup page is never public). Change the admin email and password in your account settings, and manage the server at /admin. Public sign-up starts off: invite people to a workspace, or turn sign-up on in Admin → Settings. The new-account invite limits AFFiNE uses against spam on its public cloud are relaxed for this private server, so you can invite your team right away. Self-hosted AFFiNE Community Edition is free with built-in limits per workspace (10 members, 100 MB per file, 100 GB of storage, 30 days of history); a paid AFFiNE self-host Team licence raises them. AI features need your own model provider key, set in Admin → Settings. Invites, magic sign-in links and password resets are sent through the Email add-on. Files and images are stored on the shared volume at /root/.affine (with the server key); full-text search across a workspace runs in the browser (the server indexer is off).",
    "architecture": [
@@ -1570,9 +1570,9 @@
     "utilities"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/screenshot-doc.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/screenshot-kanban.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/screenshot-edgeless.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-doc.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-kanban.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-edgeless.png"
    ],
    "links": [
     "https://docs.affine.pro/self-host-affine",
@@ -2500,7 +2500,7 @@
    "name": "ntfy",
    "description": "Send push notifications to your phone or desktop with a simple HTTP PUT or POST. Your own private ntfy server: topics, web app, Android and iOS apps, attachments and access control.",
    "source": "https://github.com/binwiederhier/ntfy",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/icon.png",
    "website": "https://ntfy.sh/",
    "installation": "The server is private: anonymous visitors can neither publish nor subscribe (auth-default-access deny-all, sign-up off). Sign in to the web app at your app URL as user \"admin\" with the password in NTFY_ADMIN_PASSWORD (under Variables). Scripts publish with the access token in NTFY_ADMIN_TOKEN, for example: curl -H \"Authorization: Bearer $NTFY_ADMIN_TOKEN\" -d \"Backup done\" https://<your app URL>/backups. In the Android or iOS app, add your server URL and the same user (or use the token). Add more users or topic rules with the NTFY_AUTH_USERS (\"name:bcrypt-hash:user\", hash from \"ntfy user hash\"), NTFY_AUTH_ACCESS (\"name:topic:rw\", or \"everyone:topic:ro\" for a public read-only topic) and NTFY_AUTH_TOKENS variables; the admin entries are added to them at start. Messages are kept 12 hours (NTFY_CACHE_DURATION) in PostgreSQL; attachments up to 15 MB are kept 3 hours on the volume. Instant delivery to the iOS app needs NTFY_UPSTREAM_BASE_URL=https://ntfy.sh (it forwards only a poll request with the message ID, upstream's documented setup); email notifications need an SMTP server (NTFY_SMTP_SENDER_* variables).",
    "architecture": [],
@@ -2510,9 +2510,9 @@
     "monitoring"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/screenshot-topic.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/screenshot-deploys.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ntfy/screenshot-all.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/screenshot-topic.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/screenshot-deploys.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@2b476adf/services/ntfy/screenshot-all.png"
    ],
    "links": [
     "https://docs.ntfy.sh/",
@@ -5500,7 +5500,7 @@
    "name": "discourse",
    "description": "Open-source community forum: categories, threaded topics, likes, search, trust levels and moderation tools, with email notifications and replies.",
    "source": "https://github.com/discourse/discourse",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/icon.png",
    "website": "https://www.discourse.org/",
    "installation": "The first start creates the forum administrator before the site is reachable, so nobody else can claim it. Sign in with the username in ADMIN_USERNAME (forumadmin) and the generated password in ADMIN_PASSWORD (Variables); a short setup wizard (forum name, sign-up rules) follows. ADMIN_EMAIL starts as admin@example.com: set it to your own address in Variables and redeploy, and the start script moves the admin account to it (Discourse otherwise asks staff to confirm an email change from the old address). Mail (sign-up confirmation, password resets, notifications, digests) goes through the platform Email add-on; the sender is the add-on address. The first start runs the database migrations and compiles assets (3 to 6 minutes); later starts take about 2 minutes. Uploads, backups and logs persist on the shared volume at /shared. Background jobs (Sidekiq) run inside the same container. DISCOURSE_SECRET_KEY_BASE is generated once; changing it signs everyone out. Custom domain: set DISCOURSE_HOSTNAME to the bare host name and redeploy. Plugins need a custom image (Discourse builds plugins into the image).",
    "architecture": [],
@@ -5510,9 +5510,9 @@
     "work"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/screenshot-latest.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/screenshot-topic.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/screenshot-categories.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-latest.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-topic.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-categories.png"
    ],
    "links": [
     "https://meta.discourse.org/",
@@ -5824,7 +5824,7 @@
    "name": "formbricks",
    "description": "Build link and in-app surveys, collect responses and read the results in one place. Open source alternative to Qualtrics and Typeform.",
    "source": "https://github.com/formbricks/formbricks",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/icon.png",
    "website": "https://formbricks.com/",
    "installation": "",
    "architecture": [
@@ -5837,10 +5837,10 @@
     "productivity"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/screenshot-surveys.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/screenshot-nps-summary.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/screenshot-editor.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/formbricks/screenshot-link-survey.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-surveys.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-nps-summary.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-editor.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@adaa1ce0/services/formbricks/screenshot-link-survey.png"
    ],
    "links": [
     "https://formbricks.com/docs/self-hosting/overview"
