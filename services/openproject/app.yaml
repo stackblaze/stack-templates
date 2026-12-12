@@ -6,7 +6,7 @@ metadata:
     kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
     kubero.dev/template.description: 'Open-source project management: work packages, boards, Gantt charts, team planner, time tracking and wikis for teams of any size.'
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/icon.png
-    kubero.dev/template.installation: 'OpenProject Community Edition (GPL-3.0) from the official openproject/openproject slim image, with PostgreSQL, Valkey (cache), a volume for attachments, a background worker and Email. Sign in at your app URL with the login admin and the password generated in OPENPROJECT_SEED__ADMIN__USER__PASSWORD (under Variables). The first start loads the database and upstream''s demo projects, then creates this admin; no password change is forced and later starts never change it. Change the admin email (admin@example.net) under My account so notifications reach you. Self-registration is off (OPENPROJECT_SELF__REGISTRATION=0): invite teammates under Administration > Users, and invitations, notifications and password resets go through the Email add-on. Attachments are stored on the volume at /var/openproject/assets. If you add a custom domain, set OPENPROJECT_HOST__NAME to it. Work packages, boards, Gantt charts, team planner, time and cost tracking, wikis, meetings and the API are included; features marked Enterprise add-on in the app need a paid OpenProject Enterprise licence, and real-time collaborative editing of documents (the separate hocuspocus server) is not included. The AI (LLM) features are off. The first start takes a few minutes.'
+    kubero.dev/template.installation: 'OpenProject Community Edition (GPL-3.0) from the official openproject/openproject slim image, with PostgreSQL, Valkey (cache), a volume for attachments, a background worker and Email. Sign in at your app URL with the login admin and the password generated in OPENPROJECT_SEED__ADMIN__USER__PASSWORD (under Variables). The first start loads the database and upstream''s demo projects, then creates this admin; no password change is forced and later starts never change it. Change the admin email (admin@example.net) under My account so notifications reach you. Self-registration is off (OPENPROJECT_SELF__REGISTRATION=0): invite teammates under Administration > Users, and invitations, notifications and password resets go through the Email add-on. Attachments are stored on the volume at /var/openproject/assets. If you add a custom domain, set OPENPROJECT_HOST__NAME to it. Work packages, boards, Gantt charts, team planner, time and cost tracking, wikis, meetings and the API are included; features marked Enterprise add-on in the app need a paid OpenProject Enterprise licence, and real-time collaborative editing of documents (the separate hocuspocus server) is not included. The AI (LLM) features are off, and so is the MCP server for AI clients (/mcp): an admin can turn it on under Administration, Model Context Protocol (MCP). The first start takes a few minutes.'
     kubero.dev/template.links: '["https://www.openproject.org/docs/installation-and-operations/installation/docker/", "https://www.openproject.org/docs/installation-and-operations/configuration/environment/", "https://www.openproject.org/enterprise-edition/"]'
     kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/screenshot-gantt.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/screenshot-board.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/screenshot-work-package.png"]'
     kubero.dev/template.source: https://github.com/opf/openproject
@@ -239,9 +239,22 @@ spec:
         echo "waiting for PostgreSQL"
         sleep 5
       done
+      # Is this the first seed of the MCP server setting? (No table or no row yet.)
+      MCP_NEW=t
+      if [ "$(psql -qtAX -c "SELECT to_regclass('public.mcp_configurations') IS NOT NULL")" = t ] &&
+        [ "$(psql -qtAX -c "SELECT count(*) FROM mcp_configurations WHERE identifier = 'mcp_server'")" != 0 ]; then
+        MCP_NEW=f
+      fi
       # Upstream's seeder service: schema load or migrations, then db:seed
       # (idempotent; the admin is only created when none exists).
       ./docker/prod/seeder
+      # The seed turns the MCP server (/mcp, for AI clients) on. Start with it
+      # off; an admin can turn it on under Administration > Model Context
+      # Protocol (MCP). Later starts leave the admin's choice alone.
+      if [ "$MCP_NEW" = t ]; then
+        psql -qtAX -c "UPDATE mcp_configurations SET enabled = false WHERE identifier = 'mcp_server'"
+        echo "MCP server switched off (first start)"
+      fi
       exec ./docker/prod/web
     run:
       securityContext:
