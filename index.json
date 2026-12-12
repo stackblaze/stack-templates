@@ -9756,7 +9756,7 @@
    "name": "mautic",
    "description": "Open-source marketing automation platform for email campaigns, lead management, landing pages, and multichannel customer journeys.",
    "source": "https://github.com/mautic/mautic",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/mautic/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5a38107f2307b80a355b91b6b864ba88577cc98a/services/mautic/icon.png",
    "website": "https://www.mautic.org",
    "installation": "Mautic installs itself on the first start, before the web server is reachable, so there is no setup wizard for a visitor to claim. Sign in with the username in MAUTIC_ADMIN_USERNAME (admin) and the generated password in MAUTIC_ADMIN_PASSWORD (both under Variables), then change the password and the admin email under Account. The first start creates the database and takes about two minutes. There is no public sign-up; add users under Settings > Users. Email goes out through the Email add-on: the template sets the delivery settings on every start and the sender to the add-on's address on the first start (keep that sender, or another address on the same verified domain, or the relay refuses the mail). One-off emails from a contact's page use the signed-in user's email as the sender, so set your user's email (Account) to an address on that domain or change From in the dialog. A worker sends queued email and tracking hits and runs Mautic's scheduled jobs every 5 minutes: segment updates, campaign updates and triggers, segment (broadcast) emails, marketing messages and background imports. Settings live on the config volume, uploaded files and images on their own volumes, logs on the logs volume. Mautic is open source (GPL-3.0); no usage statistics are sent to mautic.org.",
    "architecture": [
@@ -9769,9 +9769,9 @@
     "communication"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/mautic/screenshot-contacts.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/mautic/screenshot-email.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/mautic/screenshot-builder.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5a38107f2307b80a355b91b6b864ba88577cc98a/services/mautic/screenshot-contacts.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5a38107f2307b80a355b91b6b864ba88577cc98a/services/mautic/screenshot-email.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5a38107f2307b80a355b91b6b864ba88577cc98a/services/mautic/screenshot-builder.png"
    ],
    "links": [
     "https://docs.mautic.org/en/7.x/",
