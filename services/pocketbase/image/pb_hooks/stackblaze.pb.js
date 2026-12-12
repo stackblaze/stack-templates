@@ -17,6 +17,30 @@
 //    is live. Without them PocketBase falls back to a sendmail binary the
 //    image does not have, so verification, reset and OTP mails would fail.
 //    While the add-on is live its relay settings are applied on every start.
+// 4. Backups: the template's S3 bucket add-on injects S3_ENDPOINT, S3_BUCKET,
+//    S3_ACCESS_KEY, S3_SECRET_KEY and AWS_REGION. Settings > Backups gets
+//    that bucket (path-style) plus a daily backup that keeps the last 7, once:
+//    only while the backup settings are still upstream's defaults. After that
+//    the owner's choices (schedule, retention, S3 off, another bucket) are
+//    kept; while the settings still point at the add-on's bucket, only its
+//    connection (endpoint, region, keys) is refreshed. File uploads stay on
+//    the volume, so every backup holds the database and the files.
+//
+// The start script's volume handover files (.takeover, .instance.lock) live
+// in pb_data. They belong to the running pods, not to the data: they are
+// left out of every backup and left in place by a restore. (Each handler
+// runs on its own, without this file's top-level names, so the list is
+// repeated.)
+onBackupCreate((e) => {
+  e.exclude = e.exclude.concat(['.takeover', '.instance.lock'])
+  e.next()
+})
+
+onBackupRestore((e) => {
+  e.exclude = e.exclude.concat(['.takeover', '.instance.lock'])
+  e.next()
+})
+
 onBootstrap((e) => {
   e.next()
 
@@ -104,9 +128,48 @@ onBootstrap((e) => {
     }
   }
 
+  // 4. Backups to the S3 bucket add-on
+  const s3 = {
+    endpoint: env('S3_ENDPOINT').replace(/\/+$/, ''),
+    bucket: env('S3_BUCKET'),
+    region: env('AWS_REGION') || 'us-east-1',
+    accessKey: env('S3_ACCESS_KEY'),
+    secret: env('S3_SECRET_KEY'),
+  }
+  if (/^https?:\/\//.test(s3.endpoint) && s3.bucket && s3.accessKey && s3.secret) {
+    const b = settings.backups
+    const untouched = !b.cron && !b.s3.enabled && !b.s3.bucket && !b.s3.endpoint
+    if (untouched) {
+      // Daily, at a minute taken from the bucket name so the deploys sharing
+      // one bucket gateway do not all upload at the same moment (UTC).
+      let h = 0
+      for (let i = 0; i < s3.bucket.length; i++) h = (h * 31 + s3.bucket.charCodeAt(i)) % 60
+      b.cron = h + ' 3 * * *'
+      b.cronMaxKeep = 7
+      b.s3.enabled = true
+      changed.push('backups.cron', 'backups.cronMaxKeep', 'backups.s3.enabled')
+    }
+    if (untouched || (b.s3.enabled && b.s3.bucket === s3.bucket)) {
+      const want = {
+        bucket: s3.bucket,
+        endpoint: s3.endpoint,
+        region: s3.region,
+        accessKey: s3.accessKey,
+        secret: s3.secret,
+        forcePathStyle: true,
+      }
+      for (const k of Object.keys(want)) {
+        if (b.s3[k] !== want[k]) {
+          b.s3[k] = want[k]
+          changed.push('backups.s3.' + k)
+        }
+      }
+    }
+  }
+
   if (changed.length) {
     app.save(settings)
-    // Names only: never log values (the SMTP password is among them).
+    // Names only: never log values (SMTP password, S3 secret).
     app.logger().info('StackBlaze: applied settings', 'fields', changed.join(','))
   }
 })
