@@ -35,7 +35,7 @@ metadata:
       user because bench restore wants a MariaDB root login), unpacks the public and
       private files over the current ones as bench restore --with-public-files
       --with-private-files does, sets the site encryption key to the backup''s,
-      migrates and reopens the site; then redeploy. All data, users and the
+      migrates and reopens the site (allow a minute). All data, users and the
       Administrator password return to the backup''s state. To restore on another
       Frappe server, download the folder from the bucket, run bench --site <site>
       restore <...-database.sql.gz> --with-public-files <...-files.tgz>
@@ -400,10 +400,13 @@ spec:
               client.put_object(Bucket=BUCKET, Key=f"{PREFIX}{stamp}/manifest.json", Body=json.dumps(manifest, indent=1).encode())
               total = sum(manifest["files"].values())
               log(f"uploaded {len(names)} files ({total} bytes) to s3://{BUCKET}/{PREFIX}{stamp}/")
-              prune(client)
           finally:
               shutil.rmtree(tmp, ignore_errors=True)
           json.dump({"last_success": stamp}, open(STATE, "w"))
+          try:
+              prune(client)
+          except Exception as e:
+              log(f"pruning old backups failed, next backup retries: {e!r}")
           return stamp
 
 
@@ -414,10 +417,11 @@ spec:
           cutoff = (dt.datetime.now(dt.UTC) - dt.timedelta(days=1)).strftime(STAMP)
           old |= {s for s in found if s not in done and s < cutoff}
           for stamp in sorted(old):
-              client.delete_objects(
-                  Bucket=BUCKET,
-                  Delete={"Objects": [{"Key": f"{PREFIX}{stamp}/{n}"} for n in found[stamp]]},
-              )
+              # One DeleteObject per key: the bucket gateway refuses DeleteObjects
+              # without a Content-MD5 header. manifest.json goes first, so a
+              # half-deleted folder counts as unfinished, never as a backup.
+              for name in sorted(found[stamp], key=lambda n: n != "manifest.json"):
+                  client.delete_object(Bucket=BUCKET, Key=f"{PREFIX}{stamp}/{name}")
               log(f"pruned {PREFIX}{stamp}/")
 
 
@@ -490,7 +494,7 @@ spec:
           bench("--site", SITE, "clear-cache")
           bench("--site", SITE, "set-maintenance-mode", "off")
           shutil.rmtree(f"{WORK}/restore", ignore_errors=True)
-          log(f"restored {stamp}; restart the worker (redeploy) so its jobs reconnect")
+          log(f"restored {stamp}; the site reopens within about a minute")
 
 
       def loop():
