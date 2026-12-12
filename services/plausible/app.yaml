@@ -4,16 +4,27 @@ metadata:
   name: plausible
   annotations:
     kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: "Privacy-friendly alternative to Google Analytics\
-      \ \u2014 lightweight and open source."
-    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b034abb844fe2bb6ce82bbf34bb651285f059a6/services/plausible/icon.png
-    kubero.dev/template.installation: Generate SECRET_KEY_BASE with `openssl rand
-      -hex 64` and TOTP_VAULT_KEY with `openssl rand -base64 32`. Update BASE_URL
-      before going live.
-    kubero.dev/template.links: '["https://plausible.io/docs/"]'
-    kubero.dev/template.screenshots: '["https://media.stackblaze.cloud/templates/plausible/demo.mp4", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b034abb844fe2bb6ce82bbf34bb651285f059a6/services/plausible/dashboard.png"]'
+    kubero.dev/template.description: "Simple, cookie-free, privacy-friendly website analytics.\nA lightweight, open source alternative to Google Analytics."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/icon.png
+    kubero.dev/template.installation: 'Sign in with the email in ADMIN_EMAIL and
+      the password generated in ADMIN_PASSWORD (both under Variables). The
+      account is created on the first start, before the app serves any
+      request, so the sign-up page is never open to strangers; after that,
+      registration is invite only (DISABLE_REGISTRATION=invite_only): invite
+      teammates from a site''s Settings > People. Change the email and
+      password under Account settings (ADMIN_* are only used while no account
+      exists). Add a site, then paste its tracking snippet into your site''s
+      <head>; events can also be sent to /api/event. Mail (invites, password
+      resets, weekly reports) goes through the Email add-on. Visitor countries
+      come from the bundled DB-IP country database; set MAXMIND_LICENSE_KEY for
+      city-level data. Do not change SECRET_KEY_BASE or TOTP_VAULT_KEY after
+      first use: they sign sessions and encrypt two-factor secrets. Plausible
+      Community Edition is AGPL-3.0; a few Plausible Cloud features (funnels,
+      revenue goals, SSO) are not part of it.'
+    kubero.dev/template.links: '["https://plausible.io/docs", "https://github.com/plausible/community-edition"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-dashboard.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-breakdowns.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@ee440050/services/plausible/screenshot-goals.png"]'
     kubero.dev/template.source: https://github.com/plausible/analytics
-    kubero.dev/template.categories: '["data", "utilities", "work"]'
+    kubero.dev/template.categories: '["data", "utilities"]'
     kubero.dev/template.title: Plausible Analytics
     kubero.dev/template.website: https://plausible.io/
   labels:
@@ -39,7 +50,7 @@ spec:
           primaryUpdateStrategy: unsupervised
           storage:
             storageClass: smart
-            size: 5Gi
+            size: 2Gi
           resources:
             requests:
               cpu: 100m
@@ -68,7 +79,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: plausible
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -77,7 +88,12 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: plausible
-          password: plausible
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Event store (Altinity operator). Upstream's compose runs
+  # clickhouse-server 24.12 with logs.xml / low-resources.xml /
+  # default-profile-low-resources-overrides.xml; the same settings are inlined
+  # below. The platform derives CLICKHOUSE_USER / CLICKHOUSE_PASSWORD /
+  # CLICKHOUSE_HOST / CLICKHOUSE_HTTP_PORT from this CR and injects them.
   - displayName: ClickHouse
     env: []
     icon: /img/addons/clickhouse.svg
@@ -92,9 +108,38 @@ spec:
         spec:
           configuration:
             users:
-              admin/password: plausible
-              admin/networks/ip:
+              plausible/password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+              plausible/networks/ip:
               - 0.0.0.0/0
+              - ::/0
+              plausible/profile: default
+            profiles:
+              default/max_threads: 1
+              default/max_block_size: 8192
+              default/max_download_threads: 1
+              default/input_format_parallel_parsing: 0
+              default/output_format_parallel_formatting: 0
+            settings:
+              mark_cache_size: 524288000
+              max_server_memory_usage_to_ram_ratio: 0.8
+            files:
+              config.d/zz-plausible-logs.xml: |
+                <clickhouse>
+                  <logger><level>warning</level><console>true</console></logger>
+                  <query_log replace="1">
+                    <database>system</database>
+                    <table>query_log</table>
+                    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
+                    <engine>ENGINE = MergeTree PARTITION BY event_date ORDER BY (event_time) TTL event_date + interval 30 day SETTINGS ttl_only_drop_parts=1</engine>
+                  </query_log>
+                  <metric_log remove="remove" />
+                  <asynchronous_metric_log remove="remove" />
+                  <query_thread_log remove="remove" />
+                  <text_log remove="remove" />
+                  <trace_log remove="remove" />
+                  <session_log remove="remove" />
+                  <part_log remove="remove" />
+                </clickhouse>
             clusters:
             - name: db
               layout:
@@ -102,11 +147,29 @@ spec:
                 replicasCount: 1
           defaults:
             templates:
-              dataVolumeClaimTemplate: data-volume-template
-              logVolumeClaimTemplate: log-volume-template
+              podTemplate: clickhouse
+              dataVolumeClaimTemplate: data
+              serviceTemplate: clickhouse
           templates:
+            podTemplates:
+            - name: clickhouse
+              spec:
+                securityContext:
+                  fsGroup: 101
+                  fsGroupChangePolicy: OnRootMismatch
+                containers:
+                - name: clickhouse
+                  image: docker.io/clickhouse/clickhouse-server:24.12.6.70-alpine
+                  imagePullPolicy: IfNotPresent
+                  resources:
+                    requests:
+                      cpu: 100m
+                      memory: 512Mi
+                    limits:
+                      memory: 1Gi
             volumeClaimTemplates:
-            - name: data-volume-template
+            - name: data
+              reclaimPolicy: Delete
               spec:
                 accessModes:
                 - ReadWriteOnce
@@ -114,26 +177,70 @@ spec:
                 resources:
                   requests:
                     storage: 5Gi
-            - name: log-volume-template
+            # The operator's default access Service is a LoadBalancer; keep it
+            # inside the cluster.
+            serviceTemplates:
+            - name: clickhouse
+              generateName: clickhouse-{chi}
               spec:
-                accessModes:
-                - ReadWriteOnce
-                storageClassName: smart
-                resources:
-                  requests:
-                    storage: 1Gi
+                type: ClusterIP
+                ports:
+                - name: http
+                  port: 8123
+                - name: tcp
+                  port: 9000
+  # Invites, password resets, weekly/monthly reports and traffic alerts
+  # (Bamboo.Mua, config/runtime.exs). MAILER_EMAIL must be a bare address; the
+  # start command splits a "Name <addr>" SMTP_FROM into MAILER_NAME/EMAIL.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: SMTP_HOST_ADDR
+      value: '$(SMTP_HOST)'
+    - name: SMTP_HOST_PORT
+      value: '$(SMTP_PORT)'
+    - name: SMTP_USER_NAME
+      value: '$(SMTP_USER)'
+    - name: SMTP_USER_PWD
+      value: '$(SMTP_PASSWORD)'
+    - name: MAILER_EMAIL
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
   envVars:
   - name: BASE_URL
     value: '{{STACKBLAZE_APP_URL}}'
+  # Signs sessions and cookies; at least 32 bytes (upstream: openssl rand
+  # -base64 48). 64 alphanumeric characters.
   - name: SECRET_KEY_BASE
-    value: '0000000000000000000000000000000000000000000000000000000000000000'
-  - name: TOTP_VAULT_KEY
-    value: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # TOTP_VAULT_KEY must be base64 of exactly 32 bytes, which no generator
+  # token produces. Left unset, Plausible derives it from SECRET_KEY_BASE
+  # (Plug.Crypto.KeyGenerator, "totp"), which is what this template relies on.
   - name: DATABASE_URL
     value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
   - name: CLICKHOUSE_DATABASE_URL
-    value: http://admin:plausible@chi-{{STACKBLAZE_APP_NAME}}-clickhouse-db-0-0:8123/plausible_events
-  extraVolumes: []
+    value: 'http://$(CLICKHOUSE_USER):$(CLICKHOUSE_PASSWORD)@$(CLICKHOUSE_HOST):$(CLICKHOUSE_HTTP_PORT)/plausible_events_db'
+  # Upstream's CE default, spelled out: after the first account only invited
+  # people can register.
+  - name: DISABLE_REGISTRATION
+    value: invite_only
+  # First account, created by the start command while no user exists.
+  - name: ADMIN_EMAIL
+    value: 'admin@{{STACKBLAZE_APP_HOST}}'
+  - name: ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: TMPDIR
+    value: /var/lib/plausible/tmp
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /var/lib/plausible
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 2Gi
+    storageClass: shared
   cronjobs: []
   web:
     replicaCount: 1
@@ -141,28 +248,72 @@ spec:
     replicaCount: 0
   resources:
     requests:
-      cpu: 250m
-      memory: 1Gi
+      cpu: 100m
+      memory: 384Mi
     limits:
-      cpu: '2'
-      memory: 3Gi
+      cpu: '1'
+      memory: 1Gi
   healthcheck:
     enabled: true
-    path: /api/health
-    startupSeconds: 900
+    path: /api/system/health/live
+    startupSeconds: 600
     timeoutSeconds: 5
     periodSeconds: 10
   image:
     containerPort: '8000'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
     repository: ghcr.io/plausible/community-edition
-    tag: v3.0.1
+    tag: v3.2.2
     command:
-    - sh
+    - /bin/sh
     - -c
-    - "for i in $(seq 1 90); do\n  if wget -q -O- http://chi-{{STACKBLAZE_APP_NAME}}-clickhouse-db-0-0:8123/ping\
-      \ 2>/dev/null | grep -q Ok; then break; fi\n  sleep 5\ndone\n/entrypoint.sh\
-      \ db createdb && /entrypoint.sh db migrate && /entrypoint.sh run\n"
+    - |
+      set -e
+      mkdir -p "$TMPDIR"
+      # Email add-on: SMTP_FROM may carry a display name ("Name <addr>").
+      case "${MAILER_EMAIL:-}" in
+        *"<"*">"*)
+          n="${MAILER_EMAIL%%<*}"; n="$(echo "$n" | sed 's/^ *//; s/ *$//; s/^"//; s/"$//')"
+          [ -n "$n" ] && [ -z "${MAILER_NAME:-}" ] && export MAILER_NAME="$n"
+          a="${MAILER_EMAIL#*<}"; export MAILER_EMAIL="${a%%>*}" ;;
+      esac
+      [ -z "${MAILER_NAME:-}" ] && export MAILER_NAME="Plausible Analytics"
+      # On a fresh deploy Postgres and ClickHouse can come up after the app.
+      # createdb logs in to both (and creates the ClickHouse database), so
+      # retry it until it succeeds.
+      i=0
+      until /entrypoint.sh db createdb; do
+        i=$((i+1))
+        if [ "$i" -ge 90 ]; then echo "databases not reachable"; exit 1; fi
+        echo "waiting for Postgres and ClickHouse ($i)"; sleep 5
+      done
+      /entrypoint.sh db migrate
+      # First account: created before the server listens, so the first-launch
+      # sign-up page is never public. Skipped once any user exists.
+      cat > /tmp/stackblaze-admin.exs <<'EXS'
+      :ok = Application.ensure_loaded(:plausible)
+      Enum.each([:ssl, :postgrex, :ch, :ecto], &Application.ensure_all_started/1)
+      {:ok, _} = Plausible.Repo.start_link(pool_size: 2)
+      if Plausible.Repo.exists?(Plausible.Auth.User) do
+        IO.puts("stackblaze: an account exists, first-account step skipped")
+      else
+        email = System.get_env("ADMIN_EMAIL") || ""
+        pw = System.get_env("ADMIN_PASSWORD") || ""
+        if String.length(pw) < 12 or email == "" do
+          IO.puts("stackblaze: ADMIN_EMAIL/ADMIN_PASSWORD missing; refusing to start with an open sign-up page")
+          System.halt(1)
+        end
+        attrs = %{name: "Admin", email: email, password: pw, password_confirmation: pw}
+        case Plausible.Repo.insert(Plausible.Auth.User.new(attrs)) do
+          {:ok, _} -> IO.puts("stackblaze: created the first account (ADMIN_EMAIL)")
+          {:error, cs} -> IO.inspect(cs.errors, label: "stackblaze: first account failed"); System.halt(1)
+        end
+      end
+      EXS
+      /app/bin/plausible eval 'Code.eval_file("/tmp/stackblaze-admin.exs")'
+      exec /entrypoint.sh run
     run:
       securityContext:
+        runAsUser: 999
+        runAsGroup: 65534
         readOnlyRootFilesystem: false
