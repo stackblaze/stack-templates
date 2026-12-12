@@ -16,11 +16,10 @@ metadata:
       policies, time_bucket_gapfill) are not included. The app URL is pgweb, a web
       SQL console locked to this database: sign in with the user in CONSOLE_USER
       ("admin") and the generated password in CONSOLE_PASSWORD (under Variables).
-      From your computer, stackblaze connect postgres -p <project> -a timescaledb
-      opens psql, and --tunnel keeps a private local port open for GUI tools. The
-      database has no public port unless you turn on Public access on its card in
-      the dashboard, which opens a TLS port on db.edge.stackblaze.cloud for the IP
-      addresses you allow. Your other services reach it inside the project
+      The database has no public port. To use psql or a GUI tool from your computer,
+      turn on Public access on the database card in the dashboard: it opens a TLS
+      port on db.edge.stackblaze.cloud for the IP addresses you allow (connect with
+      sslmode=require). Your other services reach it inside the project
       with the generated connection details the app holds: DATABASE_URL, or PGHOST,
       PGPORT, PGUSER, PGPASSWORD and PGDATABASE. Create a hypertable with SELECT
       create_hypertable(''conditions'', by_range(''time''));'
@@ -108,7 +107,7 @@ spec:
   # The app: pgweb (upstream sosedoff/pgweb, MIT), a web SQL console. It is
   # locked to this database (no connect form, so it cannot reach other hosts)
   # and behind HTTP basic auth with a generated password. Its image also
-  # carries psql, which `stackblaze connect postgres` runs inside this pod.
+  # carries psql (`stackblaze connect postgres` runs it inside this pod).
   envVars:
   - name: PGWEB_DATABASE_URL
     value: 'postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=require'
