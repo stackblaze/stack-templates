@@ -5283,41 +5283,48 @@
   },
   {
    "name": "typebot",
-   "description": "Open-source conversational form builder \u00e2\u20ac\u201d a Typeform alternative you can self-host.",
+   "description": "Build chatbots and conversational forms in a visual editor, then publish them as a link, an embed or a chat bubble. Results, file uploads and email sign-in included.",
    "source": "https://github.com/baptisteArno/typebot.io",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@45afbcf915e2937f16515a4a5b41352ac48cf714/services/typebot/icon.png",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/e5a34d2192c34ebbc42dac44c5d29acb56535f9b/services/typebot/icon.png",
    "website": "https://typebot.io/",
-   "installation": "Deploy typebot-viewer separately for published bots in production.",
-   "architecture": [],
+   "installation": "Two services: the builder (typebot-api, where you build bots) and the viewer (typebot-viewer, where published bots run). First set ADMIN_EMAIL on the builder (typebot-api, Variables) to your own email address and redeploy the builder; until then it is the placeholder admin@example.com and nobody can sign in (with the CLI, pass --env ADMIN_EMAIL=you@example.com to templates deploy). Then open the builder URL, enter that address and type the 6-digit code from the email (or click its link). Typebot has no passwords: sign-in is by emailed code, sent through the Email add-on. Sign-up is closed (DISABLE_SIGNUP=true): only ADMIN_EMAIL and people you invite from Settings > Members can create an account. Uploads (images, avatars, files from file-upload blocks) are stored in the S3 bucket add-on. Valkey rate-limits sign-in emails per IP. Both services run in Kata micro-VMs because Typebot runs bot authors' JavaScript (Set variable and Script blocks) on the server. Licence: FSL-1.1-Apache-2.0 (each release becomes Apache-2.0 after two years); you may not offer it as a competing hosted service. Typebot 3.19.1.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "automation",
-    "utilities",
+    "marketing",
     "work"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/typebot/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@45afbcf915e2937f16515a4a5b41352ac48cf714/services/typebot/dashboard.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/e5a34d2192c34ebbc42dac44c5d29acb56535f9b/services/typebot/screenshot-editor.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/e5a34d2192c34ebbc42dac44c5d29acb56535f9b/services/typebot/screenshot-typebots.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/e5a34d2192c34ebbc42dac44c5d29acb56535f9b/services/typebot/screenshot-results.png"
    ],
    "links": [
-    "https://docs.typebot.io/"
+    "https://docs.typebot.io/self-hosting/configuration"
    ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Valkey",
+    "Tenant",
+    "Smtp"
    ],
-   "stars": 10000,
-   "forks": 1000,
-   "watchers": 10000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 10722,
+   "forks": 3266,
+   "watchers": 63,
+   "issues": 28,
+   "last_updated": "2026-12-12T01:25:28Z",
+   "last_pushed": "2026-12-10T19:00:03Z",
+   "created_at": "2021-11-19T09:15:31Z",
+   "size": 400298,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/typebot/app.yaml",
    "status": "active",
-   "license": "Other",
-   "spdx_id": "NOASSERTION",
+   "license": "Functional Source License, Version 1.1, Apache 2.0 Future License",
+   "spdx_id": "FSL-1.1-Apache-2.0",
    "dirname": "typebot",
    "deploymentTypes": [
     {
