@@ -7,7 +7,7 @@ metadata:
     kubero.dev/template.description: "The open-source Postgres development platform: database, Auth, instant APIs, Realtime, Storage and Edge Functions, managed from Studio."
     kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/icon.png
     kubero.dev/template.installation: |
-      Deploys Supabase as one group of services: the Kong gateway (the public URL), Studio, Auth, PostgREST (plus a read-replica twin), Realtime, Storage, postgres-meta, Edge Functions, imgproxy and RustFS, with its own PostgreSQL (plus a PgBouncer connection pooler in transaction mode, CloudNativePG's own: PGHOST_POOLER / PGPORT_POOLER, shown in Studio's Connect dialog), a private RustFS S3 server for Storage's files (on a 20 GiB app volume, cluster internal) and the Email add-on. Open the gateway URL and sign in to Studio as DASHBOARD_USERNAME (supabase) with DASHBOARD_PASSWORD, generated per deploy (on the gateway and Studio cards). Every secret is generated per deploy: JWT_SECRET (on every card), the database passwords, the sb_publishable_ / sb_secret_ API keys and the Realtime and pg-meta keys. The legacy anon and service_role keys are signed from JWT_SECRET when the services start; Studio shows them under Project Settings > API Keys. Keep the secret and service_role keys server-side: they bypass Row Level Security. Edge Functions run in a Kata micro-VM. Data API reads (GET/HEAD on /rest/v1) are served from the Postgres replicas; set KONG_REST_READ_REPLICAS=off on the gateway to keep every read on the primary. New users confirm their email through the Email add-on (GOTRUE_MAILER_AUTOCONFIRM=false on the Auth card).
+      Deploys Supabase as one group of services: the Kong gateway (the public URL), Studio, Auth, PostgREST (plus a read-replica twin), Realtime, Storage, postgres-meta, Edge Functions, imgproxy and RustFS, with its own PostgreSQL (plus a PgBouncer connection pooler in transaction mode, CloudNativePG's own: PGHOST_POOLER / PGPORT_POOLER, shown in Studio's Connect dialog), a private RustFS S3 server for Storage's files (on a 20 GiB app volume, cluster internal) and the Email add-on. Open the gateway URL and sign in to Studio as DASHBOARD_USERNAME (supabase) with DASHBOARD_PASSWORD, generated per deploy (on the gateway and Studio cards). Every secret is generated per deploy: JWT_SECRET (on every card), the database passwords, the sb_publishable_ / sb_secret_ API keys and the Realtime and pg-meta keys. The legacy anon and service_role keys are signed from JWT_SECRET when the services start; Studio shows them under Project Settings > API Keys. Keep the secret and service_role keys server-side: they bypass Row Level Security. Edge Functions run in a Kata micro-VM. Data API reads (GET/HEAD on /rest/v1) are served by the primary; once the database has replicas, set KONG_REST_READ_REPLICAS=on on the gateway to serve them from the replicas. New users confirm their email through the Email add-on (GOTRUE_MAILER_AUTOCONFIRM=false on the Auth card).
     kubero.dev/template.links: '["https://supabase.com/docs/guides/self-hosting/docker"]'
     kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-table.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-auth.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-storage.png"]'
     kubero.dev/template.source: https://github.com/supabase/supabase
@@ -66,8 +66,10 @@ spec:
           primaryUpdateStrategy: unsupervised
           postgresql:
             parameters:
-              # Realtime's Postgres Changes decode the WAL with wal2json.
-              output_plugin_libraries: wal2json
+              # Realtime's Postgres Changes decode the WAL with wal2json; its
+              # Broadcast from Database (realtime.send / realtime.messages)
+              # replicates with pgoutput.
+              output_plugin_libraries: wal2json,pgoutput
           storage:
             storageClass: smart
             size: 8Gi
@@ -147,8 +149,23 @@ spec:
                 CREATE SCHEMA IF NOT EXISTS extensions;
                 CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
                 CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+                -- In extensions, as upstream: CloudNativePG creates pg_stat_statements in
+                -- every database (it is preloaded), and in public the Data API exposed it
+                -- with the public schema's default grants (anon could reset it). Created here
+                -- first, CloudNativePG's CREATE EXTENSION IF NOT EXISTS leaves it alone.
+                CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA extensions;
+                DO $do$ DECLARE f regprocedure; BEGIN
+                  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                           WHERE n.nspname = 'extensions' AND p.proname = 'pg_stat_statements_reset' LOOP
+                    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', f, 'supabase_admin');
+                  END LOOP;
+                END $do$;
                 GRANT USAGE ON SCHEMA extensions TO postgres, anon, authenticated, service_role;
                 GRANT ALL ON SCHEMA extensions TO "supabase_admin";
+                -- Studio's reports and pg-meta name extension objects unqualified
+                -- (pg_stat_statements, gen_random_uuid …), as upstream's postgres role does.
+                ALTER ROLE "supabase_admin" SET search_path = public, extensions;
+                ALTER ROLE "supabase_readonly" SET search_path = public, extensions;
                 GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
                 GRANT USAGE, CREATE ON SCHEMA public TO "supabase_admin";
                 -- Tables made in Studio (admin) or by the owner role are reachable through
@@ -382,10 +399,12 @@ spec:
     value: supabase
   - name: DASHBOARD_PASSWORD
     value: '{{STACKBLAZE_GEN_ALNUM:24}}'
-  # Data API reads (GET/HEAD on /rest/v1) are served by a PostgREST on the
-  # Postgres replicas; 'off' sends them to the primary like writes.
+  # 'on' serves Data API reads (GET/HEAD on /rest/v1) from a PostgREST on the
+  # Postgres replicas. Off by default: the database starts with one instance
+  # (no replicas), and without one every new read connection first waits out
+  # the replica's connect timeout. Turn it on once the database has replicas.
   - name: KONG_REST_READ_REPLICAS
-    value: 'on'
+    value: 'off'
   # How the gateway finds this group's services (supabase-<role>-<suffix>-kuberoapp).
   - name: SB_NAME_SUFFIX
     value: '{{STACKBLAZE_NAME_SUFFIX}}'
@@ -584,9 +603,9 @@ spec:
                 allow:
                   - admin
 
-        ## PostgREST reads (StackBlaze): GET/HEAD on /rest/v1/* go to the instance on the
-        ## Postgres replicas. Writes and RPC POSTs stay on rest-v1 (primary).
-        ## KONG_REST_READ_REPLICAS=off points this at the primary instance instead.
+        ## PostgREST reads (StackBlaze): with KONG_REST_READ_REPLICAS=on, GET/HEAD on
+        ## /rest/v1/* go to the instance on the Postgres replicas. Writes and RPC POSTs
+        ## stay on rest-v1 (primary). 'off' (the default) points this at the primary.
         - name: rest-v1-ro
           _comment: 'PostgREST reads: GET/HEAD /rest/v1/* -> http://rest-ro:3000/*'
           url: http://rest-ro:3000/
@@ -1045,7 +1064,7 @@ spec:
       # <hint>-<suffix>-kuberoapp is each service's alias by its install name.
       suffix="${SB_NAME_SUFFIX:?SB_NAME_SUFFIX is not set}"
       sb_svc() { printf 'supabase-%s-%s-kuberoapp' "$1" "$suffix"; }
-      if [ "${KONG_REST_READ_REPLICAS:-on}" = "off" ]; then rest_ro=$(sb_svc rest); else rest_ro=$(sb_svc rest-ro); fi
+      if [ "${KONG_REST_READ_REPLICAS:-off}" = "on" ]; then rest_ro=$(sb_svc rest-ro); else rest_ro=$(sb_svc rest); fi
       sed -i \
         -e "s|http://auth:9999|http://$(sb_svc auth)|g" \
         -e "s|http://rest-ro:3000|http://$rest_ro|g" \
@@ -1204,6 +1223,29 @@ spec:
       repository: docker.io/supabase/gotrue
       tag: v2.197.0
       containerPort: '9999'
+      # The Email add-on's SMTP_* values (Amazon SES, STARTTLS on 587) as the
+      # GOTRUE_SMTP_* settings GoTrue reads, so sign-up confirmations, magic
+      # links, OTPs and password resets are sent. Mapped here, not with
+      # $(SMTP_*) in envVars: the add-on's variables come after this card's in
+      # the container env, where Kubernetes doesn't expand references to them,
+      # and they are absent while the add-on is off (then GoTrue keeps its
+      # no-op mailer, as before). A GOTRUE_SMTP_* set on this card wins.
+      # (Alpine image: /bin/sh is there; CMD is `auth`.)
+      command:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        if [ -n "${SMTP_HOST:-}" ]; then
+          : "${GOTRUE_SMTP_HOST:=$SMTP_HOST}"
+          : "${GOTRUE_SMTP_PORT:=${SMTP_PORT:-587}}"
+          : "${GOTRUE_SMTP_USER:=${SMTP_USER:-}}"
+          : "${GOTRUE_SMTP_PASS:=${SMTP_PASSWORD:-}}"
+          : "${GOTRUE_SMTP_ADMIN_EMAIL:=${SMTP_FROM:-}}"
+          : "${GOTRUE_SMTP_SENDER_NAME:=Supabase}"
+          export GOTRUE_SMTP_HOST GOTRUE_SMTP_PORT GOTRUE_SMTP_USER GOTRUE_SMTP_PASS GOTRUE_SMTP_ADMIN_EMAIL GOTRUE_SMTP_SENDER_NAME
+        fi
+        exec auth
     envVars:
     # This deployment's JWT signing secret: one value per deployment, shared
     # with every card by its name. The settings below refer to it.
@@ -1312,10 +1354,13 @@ spec:
       value: '{{STACKBLAZE_GEN_SHARED:SB_JWT_SECRET:ALNUM:48}}'
     - name: PGRST_DB_URI
       # Replica first, primary second: libpq opens the pool on the first host
-      # that answers, PostgREST's schema-reload listener insists on a
-      # read-write host (>= 12.2), and a zone without replicas just uses the
-      # primary. Kong only sends GET/HEAD here.
-      value: 'postgres://$(SUPABASE_DB_AUTHENTICATOR_USER):$(PGPASSWORD)@$(PGHOST_RO):$(PGPORT_RO),$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=disable'
+      # that answers, and PostgREST's schema-reload listener insists on a
+      # read-write host (>= 12.2). Kong only sends GET/HEAD here, and only with
+      # KONG_REST_READ_REPLICAS=on. connect_timeout: without replicas the -ro
+      # Service has no endpoints and some dataplanes drop the connection
+      # instead of refusing it; libpq would wait ~130s for the replica before
+      # trying the primary, past the startup probe, and crash-loop.
+      value: 'postgres://$(SUPABASE_DB_AUTHENTICATOR_USER):$(PGPASSWORD)@$(PGHOST_RO):$(PGPORT_RO),$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=disable&connect_timeout=3'
     - name: PGRST_DB_SCHEMAS
       value: public,storage,graphql_public
     - name: PGRST_DB_MAX_ROWS
@@ -1330,10 +1375,14 @@ spec:
       value: 'false'
     - name: PGRST_APP_SETTINGS_JWT_EXP
       value: '3600'
+    # No probes: PostgREST answers them with a database query, and without
+    # replicas each new pool connection first waits out connect_timeout on the
+    # replica host (3s), longer than the platform's probe timeouts (1-2s), so
+    # the probes restarted it while its pool warmed up. PostgREST's own
+    # /live and /ready need a second port the platform doesn't probe. Unused
+    # unless KONG_REST_READ_REPLICAS=on.
     healthcheck:
-      enabled: true
-      path: /
-      startupSeconds: 120
+      enabled: false
   - id: realtime
     nameHint: supabase-realtime
     exposeInternet: false
