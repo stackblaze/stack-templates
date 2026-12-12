@@ -55,8 +55,8 @@ Workflows in `.github/workflows` (none gate PRs):
 - No production changes, deletions or teardowns without an explicit human OK
   (stop and ask). Removing a template from `index.json` or `services/` removes it
   from the live catalog.
-- Commit as `adam@stackblaze.com` (current rule; Vercel rejects other authors for
-  the dashboard). Add an `Agent: <name>` trailer to agent-made commits.
+- Commit as `Dean Kamali <dean@stackblaze.com>` (Dean's rule since 2026-12-12; it is set in each
+  clone's local git config, so use a plain `git commit`). Add an `Agent: <name>` trailer to agent-made commits.
 - Own branch (`<your-name>/<topic>`); never push to someone else's branch or
   force-push shared ones; rebase on the latest `main` before merge; nobody pushes
   to `main` directly.
