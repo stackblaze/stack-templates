@@ -5,7 +5,7 @@ usage: seed-plane-demo.py <api vars.json> <proxy url>
 (vars.json = `stackblaze variables list -p <project> -a <plane-api app> --reveal -o json`, chmod 600)
 
 Adds a "Website Relaunch" project (WEB) with labels, ~16 work items across states and
-priorities, a current cycle, a finished cycle, modules and a project page; and a smaller
+priorities, a current cycle, a finished cycle, modules, a project page and a few comments; and a smaller
 "Mobile App" project. No personal data: the only member is the template's admin.
 Also marks the admin's product tour done. Idempotent per project identifier (skips a project that already exists). Never prints secrets.
 """
@@ -94,12 +94,12 @@ def project(name, ident, desc, emoji):
         print('exists', ident)
         return None
     p = call('POST', f'{W}/projects/', {'name': name, 'identifier': ident, 'network': 2, 'description': desc,
-                                         'logo_props': {'in_use': 'emoji', 'emoji': {'value': emoji}}})
+                                         'logo_props': {'in_use': 'emoji', 'emoji': {'value': str(ord(emoji))}}})
     print('project', ident)
     return p['id']
 
 
-def seed_project(pid, labels, items, cycles, modules, pages):
+def seed_project(pid, labels, items, cycles, modules, pages, comments=()):
     P = f'{W}/projects/{pid}'
     # projects created through the API start with cycles, modules and views switched off
     call('PATCH', f'{P}/', {'cycle_view': True, 'module_view': True, 'page_view': True, 'issue_views_view': True})
@@ -127,6 +127,8 @@ def seed_project(pid, labels, items, cycles, modules, pages):
         call('POST', f'{P}/modules/{m["id"]}/issues/', {'issues': [ids[x] for x in members]})
     for name, html in pages:
         call('POST', f'{P}/pages/', {'name': name, 'description_html': html, 'access': 0})
+    for name, html in comments:
+        call('POST', f'{P}/issues/{ids[name]}/comments/', {'comment_html': html})
     print('seeded', len(ids), 'items')
 
 
@@ -179,6 +181,11 @@ WEB_PAGES = [
     ('Content style guide', '<h2>Voice</h2><p>Plain, direct and friendly. Short sentences.</p>'
                             '<h2>Headlines</h2><p>Sentence case, no full stop.</p>'),
 ]
+WEB_COMMENTS = [
+    ('Migrate blog posts to the new CMS', '<p>Exported the first 60 posts. Slugs match, images moved to the bucket.</p>'),
+    ('Migrate blog posts to the new CMS', '<p>Remaining posts go in tomorrow, then the redirect check.</p>'),
+    ('Accessibility pass on forms', '<p>Signup form done. The contact form still needs error messages tied to fields.</p>'),
+]
 
 MOB_ITEMS = [
     ('Offline mode for the task list', 'In Progress', 'high', ['Feature'], True, (-4, 6), None),
@@ -192,9 +199,9 @@ MOB_LABELS = [('Feature', '#3b82f6'), ('Bug', '#ef4444'), ('Design', '#8b5cf6'),
 
 pid = project('Website Relaunch', 'WEB', 'The new marketing site: CMS migration, design system and performance.', '🚀')
 if pid:
-    seed_project(pid, WEB_LABELS, WEB_ITEMS, WEB_CYCLES, WEB_MODULES, WEB_PAGES)
+    seed_project(pid, WEB_LABELS, WEB_ITEMS, WEB_CYCLES, WEB_MODULES, WEB_PAGES, WEB_COMMENTS)
 pid = project('Mobile App', 'MOB', 'iOS and Android app, release 2.4.', '📱')
 if pid:
     seed_project(pid, MOB_LABELS, MOB_ITEMS, [('Release 2.4', -6, 7, [i[0] for i in MOB_ITEMS[:5]])], [], [])
-call('PATCH', '/api/users/me/tour-completed/', {})
+call('PATCH', '/api/users/me/tour-completed/', {'is_tour_completed': True})
 print('done')
