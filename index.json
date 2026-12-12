@@ -5445,13 +5445,14 @@
   },
   {
    "name": "Plane Project Management",
-   "description": "Plan projects, track issues and ship work through cycles, modules and pages. Open source project management with LDAP, OIDC and SAML sign-in, time tracking and workflows included.",
-   "source": "https://github.com/stackblaze/plane",
+   "description": "Plan projects, track work items and ship work through cycles, modules and pages. Plane Community Edition, the open source project management tool, from the official images.",
+   "source": "https://github.com/makeplane/plane",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/af050105511720bddc3c0b909b1725cd93411ce5/services/plane/icon.png",
    "website": "https://plane.so/",
-   "installation": "Seven services (api, worker, beat, web, space, live and the public plane-proxy) with PostgreSQL, Valkey, an S3 bucket and Email. Open the URL of the plane-proxy service and sign in with the email in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables on the api service). The template creates this admin and a first workspace on the first start, so there is no setup page, and later starts never reset the password. Sign-up is closed: invite people from Workspace settings > Members (invites are sent through the Email add-on, and invited members can sign in with a code sent by email). Uploads (attachments, covers, avatars) are stored in the S3 bucket add-on and served through the proxy. Instance settings such as sign-in methods, SMTP and LDAP/OIDC/SAML are read from the api environment on every start (ENABLE_*, EMAIL_*, LDAP_*, OIDC_*, SAML_*); there is no /god-mode admin app. AI features stay off unless you add your own model provider key. The first start runs the database migrations and takes a few minutes. Telemetry is off (ENABLE_TELEMETRY=0). Built from github.com/stackblaze/plane, Plane v1.5.1.",
+   "installation": "Plane Community Edition v1.5.1 from the official makeplane images, as nine services (api, worker, beat, migrator, web, space, admin, live and the public plane-proxy) with PostgreSQL, Valkey (cache and job queue), an S3 bucket and Email. Open the URL of the plane-proxy service and sign in with the email in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables on the api service). The plane-migrator service runs the database migrations and then creates this instance admin through Plane's own admin sign-up, and the api only starts once the admin exists, so nobody else can claim the instance at /god-mode. Later starts never change the admin or its password. After the first sign-in Plane asks for your name and creates your first workspace. Sign-up is closed: invite people from Workspace settings > Members (invites and sign-in codes are sent through the Email add-on). Instance settings (sign-in methods, Google, GitHub, GitLab and Gitea sign-in, SMTP, AI and image keys) are managed in the admin console at /god-mode with the same admin account; the ENABLE_* and EMAIL_* variables only seed them on the first start. Uploads (attachments, covers, avatars) are stored in the S3 bucket add-on and served through the proxy. Community Edition: no LDAP, OIDC or SAML sign-in and none of Plane's paid Pro or Business features. Telemetry is off. The first start takes a few minutes.",
    "architecture": [
-    "linux/amd64"
+    "linux/amd64",
+    "linux/arm64"
    ],
    "categories": [
     "productivity",
@@ -5464,7 +5465,7 @@
     "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@4f60f934/services/plane/screenshot-page.png"
    ],
    "links": [
-    "https://developers.plane.so/"
+    "https://developers.plane.so/self-hosting/overview"
    ],
    "addons": [
     "Cluster",
@@ -5472,14 +5473,14 @@
     "Tenant",
     "Smtp"
    ],
-   "stars": 64138,
-   "forks": 6720,
+   "stars": 64153,
+   "forks": 6723,
    "watchers": 192,
-   "issues": 1251,
-   "last_updated": "2026-12-12T02:05:42Z",
-   "last_pushed": "2026-12-11T19:56:34Z",
+   "issues": 1260,
+   "last_updated": "2026-12-12T11:26:59Z",
+   "last_pushed": "2026-12-12T10:20:23Z",
    "created_at": "2022-11-19T12:55:01Z",
-   "size": 221651,
+   "size": 221611,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plane/app.yaml",
