@@ -3,16 +3,13 @@ kind: KuberoApp
 metadata:
   name: pgadmin
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: The most popular open-source administration and
-      management platform for PostgreSQL databases, with a full-featured web UI.
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: pgAdmin 4 is the open-source administration
+      and development platform for PostgreSQL, with an object browser, a Query Tool,
+      an ERD tool and backup and restore in your browser.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pgadmin/icon.png
-    kubero.dev/template.installation: Change PGADMIN_DEFAULT_EMAIL and PGADMIN_DEFAULT_PASSWORD.
-      Log in with those credentials. Add your PostgreSQL servers via Object > Register
-      > Server, entering the pooler host (e.g. myapp-postgresql — ProxySQL, not `-rw`) and credentials.
-      Connection details are saved in the pgadmin-data volume. For security, restrict
-      ingress access to authorised users only.
-    kubero.dev/template.links: '["https://www.pgadmin.org/docs/"]'
+    kubero.dev/template.installation: 'Sign in at the app URL with the email in PGADMIN_DEFAULT_EMAIL and the password generated in PGADMIN_DEFAULT_PASSWORD (both under Variables). pgAdmin creates this administrator on its first start, and later changes to those variables do not change the account: change the password in pgAdmin under your user menu > Change Password. The email has a random part so the sign-in name cannot be guessed, because pgAdmin locks an account after 3 wrong passwords; if you lock yourself out, set PGADMIN_CONFIG_MAX_LOGIN_ATTEMPTS to a higher number, redeploy and sign in. No database is included: register yours under Object > Register > Server. For a PostgreSQL add-on in the same project, use the host, port, database, user and password the add-on gives its app (PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD); a database elsewhere must accept connections from the internet. Saved database passwords are encrypted with your pgAdmin password. pgAdmin is on a public URL: keep a long password, turn on two-factor authentication under your user menu > Two-Factor Authentication (authenticator app or email code), and give each person their own account with the User role under Users. Session cookies are HTTPS-only and tied to the browser that signed in. Password resets and email codes go through the Email add-on; to receive them, set PGADMIN_DEFAULT_EMAIL to your own address before the first deploy, or add an administrator with your address under Users. Users, saved servers, preferences and each user''s files (backups, exports) are kept in SQLite on the volume at /var/lib/pgadmin, so pgAdmin runs as a single instance and a redeploy has a short gap. The psql tool and the online update check are off. pgAdmin is free under the PostgreSQL licence, with no paid edition.'
+    kubero.dev/template.links: '["https://www.pgadmin.org/docs/pgadmin4/latest/", "https://www.pgadmin.org/docs/pgadmin4/latest/container_deployment.html"]'
     kubero.dev/template.screenshots: '[]'
     kubero.dev/template.source: https://github.com/pgadmin-org/pgadmin4
     kubero.dev/template.categories: '["database", "development", "utilities"]'
@@ -23,26 +20,87 @@ metadata:
 spec:
   name: pgadmin
   deploymentstrategy: docker
-  addons: []
+  # Dependency check (pgAdmin 9.20, dpage/pgadmin4:9.20.0, tag REL-9_20):
+  # - Database: none of its own. pgAdmin keeps users, saved servers and
+  #   preferences in SQLite at /var/lib/pgadmin/pgadmin4.db (config.py
+  #   DATA_DIR / SQLITE_PATH); CONFIG_DATABASE_URI (an external Postgres
+  #   config DB) is optional. The databases you manage are your own: you
+  #   register them in pgAdmin, so the template declares no PostgreSQL add-on.
+  # - Cache: none (sessions are files under /var/lib/pgadmin/sessions).
+  # - Volume: yes, /var/lib/pgadmin (Dockerfile VOLUME): the SQLite config DB,
+  #   sessions, and each user's storage folder (backups, exported files).
+  # - S3: none.
+  # - SMTP: yes. Password reset ("Forgotten your password?") and the email
+  #   MFA method send mail through Flask-Mail (config.py MAIL_*,
+  #   SECURITY_EMAIL_SENDER). The image's own postfix is turned off; the
+  #   Email add-on is the relay.
+  addons:
+  # Platform email (README "Email contract"). PGADMIN_CONFIG_* values are
+  # written into config_distro.py as Python literals by the image's
+  # entrypoint, so strings are quoted. Port 587 with STARTTLS (MAIL_USE_TLS).
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: PGADMIN_CONFIG_MAIL_SERVER
+      value: '''$(SMTP_HOST)'''
+    - name: PGADMIN_CONFIG_MAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: PGADMIN_CONFIG_MAIL_USE_TLS
+      value: 'True'
+    - name: PGADMIN_CONFIG_MAIL_USE_SSL
+      value: 'False'
+    - name: PGADMIN_CONFIG_MAIL_USERNAME
+      value: '''$(SMTP_USER)'''
+    - name: PGADMIN_CONFIG_MAIL_PASSWORD
+      value: '''$(SMTP_PASSWORD)'''
+    - name: PGADMIN_CONFIG_SECURITY_EMAIL_SENDER
+      value: '''$(SMTP_FROM)'''
+    resourceDefinitions: {}
   envVars:
+  # First admin, created by the image's entrypoint on the first start (while
+  # /var/lib/pgadmin/pgadmin4.db does not exist). Later starts never change
+  # it. The random part of the email keeps the sign-in name unguessable:
+  # pgAdmin locks an account after MAX_LOGIN_ATTEMPTS (3) wrong passwords, so
+  # a well-known admin email on a public URL could be locked by anyone.
   - name: PGADMIN_DEFAULT_EMAIL
-    value: admin@example.com
+    value: 'admin-{{STACKBLAZE_GEN_HEX:8}}@example.com'
   - name: PGADMIN_DEFAULT_PASSWORD
-    value: change-me
-  - name: PGADMIN_LISTEN_PORT
-    value: 80
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Multi-user server mode (login required), as in upstream's container.
+  - name: PGADMIN_CONFIG_SERVER_MODE
+    value: 'True'
+  # Ties the session cookie to the browser (user agent and address) so a
+  # stolen cookie is refused (upstream default, set explicitly).
   - name: PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION
-    value: true
-  - name: PGADMIN_CONFIG_LOGIN_BANNER
-    value: '''Authorised users only'''
+    value: 'True'
+  # The platform serves the app over HTTPS only.
+  - name: PGADMIN_CONFIG_SESSION_COOKIE_SECURE
+    value: 'True'
+  # No version check against pgadmin.org from the server.
+  - name: PGADMIN_CONFIG_UPGRADE_CHECK_ENABLED
+    value: 'False'
+  # Mail goes through the Email add-on, not the image's postfix (which needs
+  # sudo to start).
+  - name: PGADMIN_DISABLE_POSTFIX
+    value: 'true'
+  # A port above 1024, so gunicorn needs no file capability as uid 5050.
+  - name: PGADMIN_LISTEN_PORT
+    value: '8080'
+  # SQLite has one writer: stop the old pod before the new one opens the
+  # config DB on the shared volume.
+  rolloutStrategy: Recreate
   extraVolumes:
-  - accessModes:
-    - ReadWriteMany
+  # Config DB (users, saved servers, preferences), sessions and each user's
+  # storage folder (backups, exports).
+  - name: '{{STACKBLAZE_APP_NAME}}-data'
     emptyDir: false
     mountPath: /var/lib/pgadmin
-    name: '{{STACKBLAZE_APP_NAME}}-data'
-    size: 1Gi
+    size: 5Gi
     storageClass: shared
+    accessModes:
+    - ReadWriteMany
   cronjobs: []
   web:
     replicaCount: 1
@@ -58,14 +116,18 @@ spec:
   healthcheck:
     enabled: true
     path: /misc/ping
-    startupSeconds: 120
+    startupSeconds: 180
     timeoutSeconds: 5
     periodSeconds: 10
   image:
-    containerPort: '80'
-    pullPolicy: Always
-    repository: ghcr.io/stackblaze/stack-templates/pgadmin4
-    tag: latest
+    containerPort: '8080'
+    pullPolicy: IfNotPresent
+    repository: docker.io/dpage/pgadmin4
+    tag: 9.20.0
     run:
+      # The image's user: pgadmin (5050), group root, which owns
+      # /var/lib/pgadmin, /run/pgadmin and config_distro.py.
       securityContext:
         readOnlyRootFilesystem: false
+        runAsUser: 5050
+        runAsGroup: 0

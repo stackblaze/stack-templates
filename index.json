@@ -13567,12 +13567,15 @@
   },
   {
    "name": "pgadmin",
-   "description": "The most popular open-source administration and management platform for PostgreSQL databases, with a full-featured web UI.",
+   "description": "pgAdmin 4 is the open-source administration and development platform for PostgreSQL, with an object browser, a Query Tool, an ERD tool and backup and restore in your browser.",
    "source": "https://github.com/pgadmin-org/pgadmin4",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pgadmin/icon.png",
    "website": "https://www.pgadmin.org",
-   "installation": "",
-   "architecture": [],
+   "installation": "Sign in at the app URL with the email in PGADMIN_DEFAULT_EMAIL and the password generated in PGADMIN_DEFAULT_PASSWORD (both under Variables). pgAdmin creates this administrator on its first start, and later changes to those variables do not change the account: change the password in pgAdmin under your user menu > Change Password. The email has a random part so the sign-in name cannot be guessed, because pgAdmin locks an account after 3 wrong passwords; if you lock yourself out, set PGADMIN_CONFIG_MAX_LOGIN_ATTEMPTS to a higher number, redeploy and sign in. No database is included: register yours under Object > Register > Server. For a PostgreSQL add-on in the same project, use the host, port, database, user and password the add-on gives its app (PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD); a database elsewhere must accept connections from the internet. Saved database passwords are encrypted with your pgAdmin password. pgAdmin is on a public URL: keep a long password, turn on two-factor authentication under your user menu > Two-Factor Authentication (authenticator app or email code), and give each person their own account with the User role under Users. Session cookies are HTTPS-only and tied to the browser that signed in. Password resets and email codes go through the Email add-on; to receive them, set PGADMIN_DEFAULT_EMAIL to your own address before the first deploy, or add an administrator with your address under Users. Users, saved servers, preferences and each user's files (backups, exports) are kept in SQLite on the volume at /var/lib/pgadmin, so pgAdmin runs as a single instance and a redeploy has a short gap. The psql tool and the online update check are off. pgAdmin is free under the PostgreSQL licence, with no paid edition.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "database",
     "development",
@@ -13580,17 +13583,20 @@
    ],
    "screenshots": [],
    "links": [
-    "https://www.pgadmin.org/docs/"
+    "https://www.pgadmin.org/docs/pgadmin4/latest/",
+    "https://www.pgadmin.org/docs/pgadmin4/latest/container_deployment.html"
    ],
-   "addons": [],
-   "stars": 4000,
-   "forks": 0,
-   "watchers": 4000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
+   "addons": [
+    "Smtp"
+   ],
+   "stars": 3974,
+   "forks": 936,
+   "watchers": 54,
+   "issues": 145,
+   "last_updated": "2026-12-12T19:40:45Z",
+   "last_pushed": "2026-12-12T10:27:49Z",
+   "created_at": "2017-02-20T11:54:13Z",
+   "size": 382821,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pgadmin/app.yaml",
