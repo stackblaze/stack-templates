@@ -1,0 +1,22 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/dashboard",
+    "steps": [
+      { "waitForSelector": "input[placeholder='Admin secret']" },
+      { "fill": { "input[placeholder='Admin secret']": "${AUTHORIZER_ADMIN_SECRET}" } },
+      { "click": "role=button[name=/Login/]" },
+      { "waitForSelector": "text=Recent Activity" }
+    ],
+    "waitAfterMs": 1500
+  },
+  "pages": [
+    { "name": "users", "path": "/dashboard/users", "waitMs": 2000,
+      "steps": [ { "waitForSelector": "text=Invite Members" } ] },
+    { "name": "overview", "path": "/dashboard", "waitMs": 2000,
+      "steps": [ { "waitForSelector": "text=Recent Activity" } ] },
+    { "name": "login", "path": "/app", "waitMs": 1500,
+      "steps": [ { "waitForSelector": "role=button[name=/Log In/]" } ] }
+  ]
+}

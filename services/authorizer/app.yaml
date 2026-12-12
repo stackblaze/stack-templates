@@ -1,21 +1,46 @@
 apiVersion: application.kubero.dev/v1alpha1
 kind: KuberoApp
 metadata:
+  name: authorizer
   annotations:
     kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Authorizer is an open-source authentication and
-      authorization solution for your applications.
-    kubero.dev/template.icon: https://authorizer.dev/images/favicon_io/android-chrome-192x192.png
-    kubero.dev/template.installation: ''
-    kubero.dev/template.links: '[]'
-    kubero.dev/template.screenshots: '["https://docs.authorizer.dev/images/authorizer-arch.png"]'
+    kubero.dev/template.description: Open-source authentication and user management
+      server. Sign-up and login pages, OAuth2 and OpenID Connect, magic links,
+      MFA, roles and a GraphQL API for your apps.
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authorizer/icon.png
+    kubero.dev/template.installation: 'Open your app URL at /dashboard and sign in
+      with the generated admin secret in AUTHORIZER_ADMIN_SECRET (under Variables).
+      The dashboard lists users, roles, OAuth clients, webhooks and email templates.
+      Your users sign up and sign in on the hosted login page at /app, or through
+      the GraphQL API at /graphql and the OAuth2/OpenID Connect endpoints
+      (discovery at /.well-known/openid-configuration). Sign-up is open and every
+      new account must confirm its email address before it can sign in; set
+      AUTHORIZER_ENABLE_SIGNUP to false to close sign-up and create users from the
+      dashboard instead. Verification, password reset and magic-link mail go
+      through the Email add-on; without it email verification is turned off. Add
+      the origins of the apps that use this server to AUTHORIZER_ALLOWED_ORIGINS
+      (comma separated). Any other Authorizer flag (social logins, roles, magic
+      links via --enable-magic-link-login=true) goes in AUTHORIZER_EXTRA_FLAGS.
+      Tokens are signed with HS256 using the generated AUTHORIZER_JWT_SECRET; the
+      built-in client is AUTHORIZER_CLIENT_ID. Users, sessions and settings are
+      stored in PostgreSQL. This is the open-source edition of Authorizer (Apache
+      2.0) from the official image.'
+    kubero.dev/template.links: '["https://docs.authorizer.dev/", "https://docs.authorizer.dev/core/server-config", "https://docs.authorizer.dev/core/graphql-api"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authorizer/screenshot-users.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authorizer/screenshot-login.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authorizer/screenshot-overview.png"]'
     kubero.dev/template.source: https://github.com/authorizerdev/authorizer
-    kubero.dev/template.categories: '["security", "accessories"]'
+    kubero.dev/template.categories: '["security", "development", "utilities"]'
     kubero.dev/template.title: Authorizer
     kubero.dev/template.website: https://authorizer.dev/
-  name: authorizer
+  labels:
+    manager: kubero
 spec:
+  name: authorizer
+  deploymentstrategy: docker
   addons:
+  # Users, roles, OAuth clients and also the session store: with a database
+  # configured and no --redis-url, Authorizer keeps sessions, OTP and cache
+  # entries in the database (internal/memory_store/provider.go at 2.5.2), so no
+  # Redis/Valkey is needed.
   - displayName: PostgreSQL (CloudNativePG)
     env: []
     icon: /img/addons/pgsql.svg
@@ -26,7 +51,7 @@ spec:
         apiVersion: postgresql.cnpg.io/v1
         kind: Cluster
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-db'
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
         spec:
           instances: 1
           imageName: ghcr.io/cloudnative-pg/postgresql:16
@@ -46,81 +71,175 @@ spec:
               database: authorizer
               owner: authorizer
               secret:
-                name: '{{STACKBLAZE_APP_NAME}}-db-app'
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
               postInitApplicationSQL:
               - GRANT ALL ON SCHEMA public TO authorizer
               - GRANT CREATE ON SCHEMA public TO authorizer
               - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO authorizer
           enableSuperuserAccess: true
           superuserSecret:
-            name: '{{STACKBLAZE_APP_NAME}}-db-superuser'
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
       superuserSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-db-superuser'
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: authorizer
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-db-app'
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
         type: kubernetes.io/basic-auth
         stringData:
           username: authorizer
-          password: authorizer
-  cronjobs: []
-  deploymentstrategy: docker
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Email verification on sign-up, password reset, magic-link login and email
+  # OTP (--smtp-* flags, internal/email/email.go). Authorizer reads no
+  # environment variables, so the start command turns these into flags, and
+  # only when the add-on is connected (--enable-email-verification without SMTP
+  # stops the server at boot).
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: AUTHORIZER_SMTP_HOST
+      value: '$(SMTP_HOST)'
+    - name: AUTHORIZER_SMTP_PORT
+      value: '$(SMTP_PORT)'
+    - name: AUTHORIZER_SMTP_USER
+      value: '$(SMTP_USER)'
+    - name: AUTHORIZER_SMTP_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: AUTHORIZER_SMTP_FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
   envVars:
-  - name: DATABASE_TYPE
-    value: postgres
-  - name: DATABASE_URL
-    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
-  - name: CLIENT_ID
-    value: authorizer-client
-  - name: CLIENT_SECRET
-    value: changeMeSecret
-  - name: ADMIN_SECRET
-    value: changeMe
-  - name: JWT_SECRET
-    value: changeMeJwtSecret
-  - name: ALLOWED_ORIGINS
-    value: '{{STACKBLAZE_APP_URL}},https://{{STACKBLAZE_APP_HOST}}'
-  healthcheck:
-    enabled: true
-    path: /healthz
-    startupSeconds: 600
-    timeoutSeconds: 5
-    periodSeconds: 10
+  # Authorizer 2.x is configured only through command-line flags; the start
+  # command below maps these variables onto them.
+  # --url: the canonical base URL for email links, the JWT iss claim and OIDC
+  # discovery. Required since 2.5.
+  - name: AUTHORIZER_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # --admin-secret: the dashboard login and the X-Authorizer-Admin-Secret header.
+  - name: AUTHORIZER_ADMIN_SECRET
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  # --client-id / --client-secret: the built-in client used by the hosted login
+  # page and your apps.
+  - name: AUTHORIZER_CLIENT_ID
+    value: '{{STACKBLAZE_GEN_HEX:32}}'
+  - name: AUTHORIZER_CLIENT_SECRET
+    value: '{{STACKBLAZE_GEN_ALNUM:48}}'
+  # --jwt-type=HS256 signs tokens with this secret. --encryption-key protects
+  # TOTP seeds and OTP digests at rest; it is kept separate so the JWT secret
+  # can be rotated without locking out enrolled TOTP users.
+  - name: AUTHORIZER_JWT_SECRET
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  - name: AUTHORIZER_ENCRYPTION_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # --allowed-origins: the apps allowed to call this server and receive
+  # redirects. Add your app origins, comma separated.
+  - name: AUTHORIZER_ALLOWED_ORIGINS
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: AUTHORIZER_ENABLE_SIGNUP
+    value: 'true'
+  # Applied only while the Email add-on is connected.
+  - name: AUTHORIZER_ENABLE_EMAIL_VERIFICATION
+    value: 'true'
+  - name: AUTHORIZER_ORGANIZATION_NAME
+    value: Authorizer
+  # --trusted-proxies: the platform's ingress sits in front of the app, so
+  # X-Forwarded-For is honoured from private networks only. Without it every
+  # visitor shares the ingress IP for rate limiting and the admin-secret
+  # lockout.
+  - name: AUTHORIZER_TRUSTED_PROXIES
+    value: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+  # The HTTP router's (gin) production mode: no route dump in the logs.
+  - name: GIN_MODE
+    value: release
+  # Any other flags, space separated, e.g. --enable-magic-link-login=true
+  # --google-client-id=... --google-client-secret=...
+  - name: AUTHORIZER_EXTRA_FLAGS
+    value: ''
   extraVolumes: []
-  image:
-    containerPort: '8080'
-    pullPolicy: Always
-    repository: docker.io/lakhansamani/authorizer
-    tag: latest
-    command:
-    - sh
-    - -c
-    - "until ./authorizer \\\n  --database-type=postgres \\\n  --database-url=\"$DATABASE_URL\"\
-      \ \\\n  --client-id=\"$CLIENT_ID\" \\\n  --client-secret=\"$CLIENT_SECRET\"\
-      \ \\\n  --admin-secret=\"$ADMIN_SECRET\" \\\n  --jwt-type=HS256 \\\n  --jwt-secret=\"\
-      $JWT_SECRET\" \\\n  --allowed-origins=\"$ALLOWED_ORIGINS\"; do\n  sleep 5\n\
-      done\n"
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
-  name: authorizer
-  resources:
-    requests:
-      cpu: 100m
-      memory: 256Mi
-    limits:
-      cpu: '1'
-      memory: 512Mi
+  cronjobs: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi
+  healthcheck:
+    enabled: true
+    # Checks the database connection (internal/http_handlers/health.go).
+    path: /healthz
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '8080'
+    pullPolicy: IfNotPresent
+    # Official image (Alpine, USER 1000, ENTRYPOINT ./authorizer), published by
+    # upstream's release workflow (DOCKERHUB_IMAGE docker.io/lakhansamani/authorizer).
+    repository: docker.io/lakhansamani/authorizer
+    tag: 2.5.2
+    command:
+    - /bin/sh
+    - -c
+    - |
+      # Authorizer exits when the database is unreachable, so wait for it.
+      n=0
+      until nc -z -w 2 "$PGHOST" "$PGPORT" 2>/dev/null; do
+        n=`expr $n + 1`
+        if [ "$n" -gt 150 ]; then echo "PostgreSQL at $PGHOST:$PGPORT not reachable"; exit 1; fi
+        sleep 2
+      done
+      set -- \
+        --database-type=postgres \
+        --database-url="postgres://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT/$PGDATABASE" \
+        --url="$AUTHORIZER_URL" \
+        --admin-secret="$AUTHORIZER_ADMIN_SECRET" \
+        --client-id="$AUTHORIZER_CLIENT_ID" \
+        --client-secret="$AUTHORIZER_CLIENT_SECRET" \
+        --jwt-type=HS256 \
+        --jwt-secret="$AUTHORIZER_JWT_SECRET" \
+        --encryption-key="$AUTHORIZER_ENCRYPTION_KEY" \
+        --allowed-origins="$AUTHORIZER_ALLOWED_ORIGINS" \
+        --enable-signup="$AUTHORIZER_ENABLE_SIGNUP" \
+        --organization-name="$AUTHORIZER_ORGANIZATION_NAME" \
+        --trusted-proxies="$AUTHORIZER_TRUSTED_PROXIES" \
+        --log-level=info
+      if [ -n "$AUTHORIZER_SMTP_HOST" ]; then
+        # SMTP_FROM is either an address or "Name" <address>.
+        from_addr=`echo "$AUTHORIZER_SMTP_FROM" | sed -n 's/.*<\([^>]*\)>.*/\1/p'`
+        from_name=`echo "$AUTHORIZER_SMTP_FROM" | sed -n 's/^[[:space:]]*"\{0,1\}\([^"<]*[^"< ]\)"\{0,1\}[[:space:]]*<.*/\1/p'`
+        if [ -z "$from_addr" ]; then from_addr="$AUTHORIZER_SMTP_FROM"; fi
+        if [ -z "$from_name" ]; then from_name="$AUTHORIZER_ORGANIZATION_NAME"; fi
+        set -- "$@" \
+          --smtp-host="$AUTHORIZER_SMTP_HOST" \
+          --smtp-port="$AUTHORIZER_SMTP_PORT" \
+          --smtp-username="$AUTHORIZER_SMTP_USER" \
+          --smtp-password="$AUTHORIZER_SMTP_PASSWORD" \
+          --smtp-sender-email="$from_addr" \
+          --smtp-sender-name="$from_name" \
+          --enable-email-verification="$AUTHORIZER_ENABLE_EMAIL_VERIFICATION"
+      else
+        echo "Email add-on not connected: email verification and password reset mail are off."
+        set -- "$@" --enable-email-verification=false
+      fi
+      # AUTHORIZER_EXTRA_FLAGS is split on spaces on purpose.
+      exec ./authorizer "$@" $AUTHORIZER_EXTRA_FLAGS
+    run:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false
