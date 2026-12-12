@@ -4,67 +4,164 @@ metadata:
   name: timescaledb
   annotations:
     kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: "Time-series database built on Postgres \u2014\
-      \ hypertables, compression, continuous aggregates, and full SQL compatibility\
-      \ for metrics and events."
+    kubero.dev/template.description: "PostgreSQL for time-series data: hypertables\
+      \ that partition by time on their own, time_bucket queries and full SQL, with\
+      \ a web SQL console."
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/timescaledb/icon.png
-    kubero.dev/template.installation: "Change POSTGRES_PASSWORD. Connect via PostgreSQL\
-      \ clients on port 5432 (note: this port is internal; use port-forwarding or\
-      \ the kubero connection info to access it). Create hypertables with SELECT create_hypertable('my_table',\
-      \ 'time'). TimescaleDB adds time-series superpowers to standard Postgres \u2014\
-      \ all standard psql tools and ORMs work unchanged."
-    kubero.dev/template.links: '["https://docs.timescale.com/"]'
-    kubero.dev/template.screenshots: '["https://www.tigerdata.com/images/social.png"]'
+    kubero.dev/template.installation: 'TimescaleDB runs as this project''s PostgreSQL
+      17 database (CloudNativePG) with the timescaledb extension already created in
+      the tsdb database. This is the Apache 2.0 (open-source) edition: hypertables,
+      chunks, time_bucket, drop_chunks and full SQL work; the features under the
+      Timescale License (compression, continuous aggregates, retention and compression
+      policies, time_bucket_gapfill) are not included. The app URL is pgweb, a web
+      SQL console locked to this database: sign in with the user in CONSOLE_USER
+      ("admin") and the generated password in CONSOLE_PASSWORD (under Variables).
+      The database has no public port. To use psql or a GUI tool from your computer,
+      open the database in the dashboard and turn on Public access (Settings, Access): it opens a TLS
+      port on db.edge.stackblaze.cloud for the IP addresses you allow (connect with
+      sslmode=require). Your other services reach it inside the project
+      with the generated connection details the app holds: DATABASE_URL, or PGHOST,
+      PGPORT, PGUSER, PGPASSWORD and PGDATABASE. Create a hypertable with SELECT
+      create_hypertable(''conditions'', by_range(''time''));'
+    kubero.dev/template.links: '["https://docs.timescale.com/", "https://docs.timescale.com/about/latest/timescaledb-editions/", "https://github.com/sosedoff/pgweb"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/timescaledb/screenshot-time-bucket.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/timescaledb/screenshot-chunks.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/timescaledb/screenshot-rows.png"]'
     kubero.dev/template.source: https://github.com/timescale/timescaledb
     kubero.dev/template.categories: '["database", "analytics", "data"]'
     kubero.dev/template.title: TimescaleDB
-    kubero.dev/template.website: https://www.timescale.com
+    kubero.dev/template.website: https://www.tigerdata.com/timescaledb
   labels:
     manager: kubero
 spec:
   name: timescaledb
   deploymentstrategy: docker
-  addons: []
+  addons:
+  # The database itself: the platform's TimescaleDB Postgres (kubero-server
+  # pipelines/timescaledb.ts, the "TimescaleDB" variant of the Postgres add-on).
+  # CloudNativePG's own PostgreSQL 17 image plus Timescale's Apache 2.0 package
+  # (timescaledb-2-oss-postgresql-17), so dumps, restores, the database browser
+  # and `stackblaze connect` treat it as TimescaleDB. The settings the platform
+  # adds to a TimescaleDB database created from the Data menu are set here too:
+  # the preload library, the Apache licence, telemetry off and the extension.
+  - displayName: TimescaleDB
+    env: []
+    icon: /img/addons/timescaledb.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/stackblaze/cnpg-timescaledb:17.11-ts2.32.0
+          primaryUpdateStrategy: unsupervised
+          postgresql:
+            shared_preload_libraries:
+            - timescaledb
+            parameters:
+              timescaledb.license: apache
+              timescaledb.telemetry_level: 'off'
+          storage:
+            storageClass: smart
+            size: 10Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '2'
+              memory: 2Gi
+          bootstrap:
+            initdb:
+              database: tsdb
+              owner: tsdb
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              # Runs as the superuser in the tsdb database, so the app role
+              # (not a superuser) can create hypertables straight away.
+              postInitApplicationSQL:
+              - CREATE EXTENSION IF NOT EXISTS timescaledb
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: tsdb
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # The app: pgweb (upstream sosedoff/pgweb, MIT), a web SQL console. It is
+  # locked to this database (no connect form, so it cannot reach other hosts)
+  # and behind HTTP basic auth with a generated password. Its image also
+  # carries psql (`stackblaze connect postgres` runs it inside this pod).
   envVars:
-  - name: POSTGRES_USER
-    value: postgres
-  - name: POSTGRES_PASSWORD
-    value: change-me
-  - name: POSTGRES_DB
-    value: timescaledb
-  - name: TIMESCALEDB_TELEMETRY
-    value: false
-  - name: PGDATA
-    value: /var/lib/postgresql/data/pgdata
-  extraVolumes:
-  - accessModes:
-    - ReadWriteMany
-    emptyDir: false
-    mountPath: /var/lib/postgresql/data
-    name: '{{STACKBLAZE_APP_NAME}}-data'
-    size: 20Gi
-    storageClass: shared
+  - name: PGWEB_DATABASE_URL
+    value: 'postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=require'
+  # Console sign-in (HTTP basic auth). Passed to pgweb as --auth-user /
+  # --auth-pass below: pgweb's own PGWEB_AUTH_* names read as database
+  # credentials to the repo's DB env lint.
+  - name: CONSOLE_USER
+    value: admin
+  - name: CONSOLE_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: PGWEB_LOCK_SESSION
+    value: 'true'
+  extraVolumes: []
   cronjobs: []
+  # Basic auth covers every pgweb path, so an HTTP probe would only see 401:
+  # check /api/info with the credentials from inside the container instead
+  # (pgweb itself; a database outage must not restart the console).
   healthcheck:
-    enabled: false
-  ingress:
-    enabled: false
+    enabled: true
+    type: command
+    command: curl -fsS -o /dev/null -u "$CONSOLE_USER:$CONSOLE_PASSWORD" http://127.0.0.1:8081/api/info
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
   resources:
     requests:
-      cpu: 250m
-      memory: 512Mi
+      cpu: 25m
+      memory: 32Mi
     limits:
-      cpu: '4'
-      memory: 4Gi
+      cpu: 500m
+      memory: 256Mi
   image:
-    containerPort: '5432'
-    pullPolicy: Always
-    repository: docker.io/timescale/timescaledb
-    tag: latest-pg16
+    containerPort: '8081'
+    pullPolicy: IfNotPresent
+    repository: docker.io/sosedoff/pgweb
+    tag: 0.17.0
+    # Upstream's entrypoint plus: no SSH tunnels, and wait for the database on
+    # a fresh deploy (it starts after the app) instead of exiting.
+    command:
+    - /usr/bin/pgweb
+    - --bind=0.0.0.0
+    - --listen=8081
+    - --no-ssh
+    - --auth-user=$(CONSOLE_USER)
+    - --auth-pass=$(CONSOLE_PASSWORD)
+    - --open-retry=60
+    - --open-retry-delay=5
     run:
       securityContext:
+        # The image's user (pgweb, uid 1000).
+        runAsUser: 1000
+        runAsGroup: 1000
         readOnlyRootFilesystem: false
