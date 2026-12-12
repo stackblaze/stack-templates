@@ -77,7 +77,8 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: openbooks-change-me-min-24-chars
+          # Generated per deploy; OPENBOOKS_MIGRATION_DB_URL shares this value.
+          password: '{{STACKBLAZE_GEN_SHARED:openbooks-pg-superuser:ALNUM:32}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -86,8 +87,8 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: openbooks
-          # OpenBooks requires the runtime DB password to be ≥24 characters.
-          password: openbooks-change-me-min-24-chars
+          # Generated per deploy. OpenBooks requires the runtime DB password to be ≥24 characters.
+          password: '{{STACKBLAZE_GEN_ALNUM:32}}'
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -193,8 +194,11 @@ spec:
     value: 'postgres://openbooks_app:$(OPENBOOKS_APP_PASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
   - name: OPENBOOKS_RUNTIME_DB_URL
     value: 'postgres://openbooks_app:$(OPENBOOKS_APP_PASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  # Bootstrap migrates as postgres with the superuser Secret's generated
+  # password (shared token). Not $(PGPASSWORD): that is the injected login's
+  # password, which can be the app owner role's (a different generated value).
   - name: OPENBOOKS_MIGRATION_DB_URL
-    value: 'postgres://postgres:$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+    value: 'postgres://postgres:{{STACKBLAZE_GEN_SHARED:openbooks-pg-superuser:ALNUM:32}}@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
   - name: OPENBOOKS_REDIS_URL
     value: 'redis://$(REDISHOST):$(REDISPORT)'
   - name: OPENBOOKS_APP_URL
@@ -224,10 +228,10 @@ spec:
     value: admin@example.com
   - name: ADMIN_NAME
     value: Administrator
-  # Fixed ≥24-char password so catalog e2e can sign in without scraping
-  # a generated secret from the deploy. Rotate for production.
+  # Generated per deploy; bootstrap sets it only when the admin is first
+  # created. Shown in the app's Variables tab.
   - name: ADMIN_PASSWORD
-    value: KuberoQaOpenBooksPass123
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
   - name: S3_REGION
     value: '$(AWS_REGION)'
   - name: S3_ACCESS_KEY_ID
