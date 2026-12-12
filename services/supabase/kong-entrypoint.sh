@@ -79,7 +79,7 @@ sed -i '/^[[:space:]]*- key:[[:space:]]*$/d' "$KONG_DECLARATIVE_CONFIG"
 # <hint>-<suffix>-kuberoapp is each service's alias by its install name.
 suffix="${SB_NAME_SUFFIX:?SB_NAME_SUFFIX is not set}"
 sb_svc() { printf 'supabase-%s-%s-kuberoapp' "$1" "$suffix"; }
-if [ "${KONG_REST_READ_REPLICAS:-on}" = "off" ]; then rest_ro=$(sb_svc rest); else rest_ro=$(sb_svc rest-ro); fi
+if [ "${KONG_REST_READ_REPLICAS:-off}" = "on" ]; then rest_ro=$(sb_svc rest-ro); else rest_ro=$(sb_svc rest); fi
 sed -i \
   -e "s|http://auth:9999|http://$(sb_svc auth)|g" \
   -e "s|http://rest-ro:3000|http://$rest_ro|g" \

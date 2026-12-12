@@ -169,9 +169,9 @@ services:
           allow:
             - admin
 
-  ## PostgREST reads (StackBlaze): GET/HEAD on /rest/v1/* go to the instance on the
-  ## Postgres replicas. Writes and RPC POSTs stay on rest-v1 (primary).
-  ## KONG_REST_READ_REPLICAS=off points this at the primary instance instead.
+  ## PostgREST reads (StackBlaze): with KONG_REST_READ_REPLICAS=on, GET/HEAD on
+  ## /rest/v1/* go to the instance on the Postgres replicas. Writes and RPC POSTs
+  ## stay on rest-v1 (primary). 'off' (the default) points this at the primary.
   - name: rest-v1-ro
     _comment: 'PostgREST reads: GET/HEAD /rest/v1/* -> http://rest-ro:3000/*'
     url: http://rest-ro:3000/
