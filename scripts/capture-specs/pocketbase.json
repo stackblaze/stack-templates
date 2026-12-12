@@ -1,0 +1,20 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/_/#/login",
+    "steps": [
+      { "waitForSelector": "#login_identity", "timeout": 60000 },
+      { "fill": { "#login_identity": "${PB_ADMIN_EMAIL}" } },
+      { "fill": { "#login_pass": "${PB_ADMIN_PASSWORD}" } },
+      { "press": { "selector": "#login_pass", "key": "Enter" } },
+      { "sleep": 2500 }
+    ],
+    "waitAfterMs": 1500
+  },
+  "pages": [
+    { "name": "records", "path": "/_/#/collections", "steps": [{ "click": "text=tasks" }, { "waitForSelector": "text=Write the launch email" }], "waitMs": 1500 },
+    { "name": "collection", "path": "/_/#/collections", "steps": [{ "click": "text=tasks" }, { "waitForSelector": "text=Write the launch email" }, { "click": ".page-header button.btn.circle" }, { "sleep": 1500 }], "waitMs": 500 },
+    { "name": "api", "path": "/_/#/collections", "steps": [{ "click": "text=tasks" }, { "waitForSelector": "text=Write the launch email" }, { "click": "button.api-preview-btn" }, { "sleep": 1500 }], "waitMs": 500 }
+  ]
+}
