@@ -23,7 +23,17 @@ metadata:
       (all roles), the Web UI and the login proxy run in one container on the Postgres
       add-on (default store and visibility, SQL visibility, no Elasticsearch). For
       SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL,
-      ...); the basic-auth login stays in front.'
+      ...); the basic-auth login stays in front. SENDING EMAIL FROM WORKERS: the
+      project includes the Email add-on, an SMTP relay. Temporal itself sends no
+      mail; the add-on is for your worker apps, for example to send notification
+      emails from activities. To give a worker the credentials, open the Email add-on
+      in this project, go to Connected apps and switch your worker app on (on the
+      project canvas, then Deploy changes): the worker restarts with SMTP_HOST,
+      SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM in its environment (the
+      Temporal app has them too, under Variables). Read those variables in your
+      code instead of copying the values, which change if the Email add-on is
+      reconfigured. Connect on SMTP_PORT (587) with STARTTLS and send from the
+      SMTP_FROM address; the relay rejects other senders.'
     kubero.dev/template.links: '["https://docs.temporal.io/", "https://docs.temporal.io/self-hosted-guide",
       "https://docs.temporal.io/develop"]'
     kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflows.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow-failed.png"]'
@@ -97,6 +107,18 @@ spec:
         stringData:
           username: temporal
           password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Email for the user's worker apps, not for Temporal: the server and the
+  # Web UI send no mail (code search `smtp repo:temporalio/temporal` and
+  # temporalio/ui: no mail settings). The add-on gives the project an SMTP
+  # relay; worker apps connected to it get SMTP_HOST, SMTP_PORT, SMTP_USER,
+  # SMTP_PASSWORD and SMTP_FROM to send notification emails from activities.
+  # env: [] because those injected names are the ones workers read.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env: []
+    resourceDefinitions: {}
   # The image's start script maps the injected PGHOST/PGPORT/PGUSER/
   # PGPASSWORD/PGDATABASE onto Temporal's own settings.
   envVars:

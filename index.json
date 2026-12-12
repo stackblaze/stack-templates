@@ -11986,7 +11986,7 @@
    "source": "https://github.com/temporalio/temporal",
    "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/icon.png",
    "website": "https://temporal.io",
-   "installation": "Open the app URL and sign in to the Temporal Web UI with the user in UI_BASIC_AUTH_USER (admin) and the password generated in UI_BASIC_AUTH_PASSWORD (both under Variables). The first start creates the database schema and the `default` namespace (72h retention) and takes 1-2 minutes. CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233, which is private to your project: deploy your workers as apps in the same project and set their Temporal address to `<this app name>-kuberoapp:7233` (namespace `default`). The gRPC port is not published on the internet, so workers running outside StackBlaze (your laptop, another cloud) cannot connect: the public URL serves only the Web UI, over HTTPS. The server has no authentication of its own, so anything that can reach 7233 can run and change workflows; only apps in this project can. Single node: the server (all roles), the Web UI and the login proxy run in one container on the Postgres add-on (default store and visibility, SQL visibility, no Elasticsearch). For SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL, ...); the basic-auth login stays in front.",
+   "installation": "Open the app URL and sign in to the Temporal Web UI with the user in UI_BASIC_AUTH_USER (admin) and the password generated in UI_BASIC_AUTH_PASSWORD (both under Variables). The first start creates the database schema and the `default` namespace (72h retention) and takes 1-2 minutes. CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233, which is private to your project: deploy your workers as apps in the same project and set their Temporal address to `<this app name>-kuberoapp:7233` (namespace `default`). The gRPC port is not published on the internet, so workers running outside StackBlaze (your laptop, another cloud) cannot connect: the public URL serves only the Web UI, over HTTPS. The server has no authentication of its own, so anything that can reach 7233 can run and change workflows; only apps in this project can. Single node: the server (all roles), the Web UI and the login proxy run in one container on the Postgres add-on (default store and visibility, SQL visibility, no Elasticsearch). For SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL, ...); the basic-auth login stays in front. SENDING EMAIL FROM WORKERS: the project includes the Email add-on, an SMTP relay. Temporal itself sends no mail; the add-on is for your worker apps, for example to send notification emails from activities. To give a worker the credentials, open the Email add-on in this project, go to Connected apps and switch your worker app on (on the project canvas, then Deploy changes): the worker restarts with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM in its environment (the Temporal app has them too, under Variables). Read those variables in your code instead of copying the values, which change if the Email add-on is reconfigured. Connect on SMTP_PORT (587) with STARTTLS and send from the SMTP_FROM address; the relay rejects other senders.",
    "architecture": [],
    "categories": [
     "development",
@@ -12003,7 +12003,8 @@
     "https://docs.temporal.io/develop"
    ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Smtp"
    ],
    "stars": 25020,
    "forks": 2211,
