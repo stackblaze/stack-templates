@@ -40,7 +40,8 @@ spec:
   #   installed on our clusters (ADDON_NOT_INSTALLED on dev, 2026-12-12).
   # - Volume: none. Uploads go to S3.
   # - S3: S3 bucket add-on (attachments, covers, avatars), served through the
-  #   proxy at /<bucket>/ (USE_MINIO=1; the proxy dials S3_HOST:S3_PORT).
+  #   proxy at /<bucket>/ (USE_MINIO=1; the proxy dials plane-minio:9000,
+  #   an alias of the bucket add-on's S3 Service).
   # - SMTP: invites, sign-in codes, notifications (Email add-on env below,
   #   seeded into the instance configuration on the first api start).
   addons:
@@ -453,19 +454,6 @@ spec:
       tag: v1.5.1
       pullPolicy: IfNotPresent
       containerPort: '80'
-      # Upstream's Caddyfile.ce as shipped, with its one bucket host
-      # (plane-minio:9000, MinIO in upstream's compose) pointed at the S3
-      # add-on's injected S3_HOST:S3_PORT. A `plane-minio` ExternalName alias
-      # would do the same without this, but the platform's one-call template
-      # deploy points that alias at a Service that does not exist (it renames
-      # it after the app's resource name), so uploads 502. Same command as
-      # the image's own otherwise (caddy:2-alpine CMD).
-      command:
-      - /bin/sh
-      - -c
-      - |
-        sed 's/plane-minio:9000/{$S3_HOST}:{$S3_PORT}/' /etc/caddy/Caddyfile > /tmp/Caddyfile
-        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
     envVars:
     - name: BUCKET_NAME
       value: '$(S3_BUCKET)'
@@ -497,3 +485,7 @@ spec:
   - name: live
     port: 3000
     targetRole: live
+  # MinIO in upstream's compose; here the bucket add-on's S3 Service.
+  - name: plane-minio
+    port: 9000
+    externalNameRole: rustfs-io
