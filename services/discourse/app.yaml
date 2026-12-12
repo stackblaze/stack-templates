@@ -6,7 +6,7 @@ metadata:
     kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
     kubero.dev/template.description: "Open-source community forum: categories, threaded topics, likes, search, trust levels and moderation tools, with email notifications and replies."
     kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@e63cc2a96db49c9abb60cb62e0a6b20b6ad3346f/services/discourse/icon.png
-    kubero.dev/template.installation: 'The first start creates the forum administrator before the site is reachable, so nobody else can claim it. Sign in with the username in ADMIN_USERNAME (forumadmin) and the generated password in ADMIN_PASSWORD (Variables); a short setup wizard (forum name, sign-up rules) follows. ADMIN_EMAIL starts as admin@example.com: set it to your own address in Variables and redeploy, and the start script moves the admin account to it (Discourse otherwise asks staff to confirm an email change from the old address). Mail (sign-up confirmation, password resets, notifications, digests) goes through the platform Email add-on; the sender is the add-on address. The first start runs the database migrations and compiles assets (3 to 6 minutes); later starts take about 2 minutes. Uploads, backups and logs persist on the shared volume at /shared. Background jobs (Sidekiq) run inside the same container. DISCOURSE_SECRET_KEY_BASE is generated once; changing it signs everyone out. Custom domain: set DISCOURSE_HOSTNAME to the bare host name and redeploy. Plugins need a custom image (Discourse builds plugins into the image).'
+    kubero.dev/template.installation: 'The first start creates the forum administrator before the site is reachable, so nobody else can claim it. Sign in with the username in ADMIN_USERNAME (forumadmin) and the generated password in ADMIN_PASSWORD (Variables); a short setup wizard (forum name, sign-up rules) follows. ADMIN_EMAIL starts as admin@example.com: set it to your own address in Variables and redeploy, and the start script moves the admin account to it (Discourse otherwise asks staff to confirm an email change from the old address). Mail (sign-up confirmation, password resets, notifications, digests) goes through the platform Email add-on; the sender is the add-on address. The first start runs the database migrations and compiles assets (3 to 6 minutes); later starts take about 2 minutes. Uploads and logs persist on the shared volume at /shared. Automatic backups (the database plus uploads) run daily and go to the S3 bucket add-on, off the app volume; the newest 7 are kept (DISCOURSE_BACKUP_FREQUENCY and DISCOURSE_MAXIMUM_BACKUPS in Variables). The bucket is private: its access key reaches only this bucket, and nothing in it can be read without that key. Admin > Backups lists them, makes one on demand and emails you a download link; to restore one, first turn on allow restore in Admin > Settings. Set DISCOURSE_BACKUP_LOCATION=local in Variables to keep backups on the volume instead. Background jobs (Sidekiq) run inside the same container. DISCOURSE_SECRET_KEY_BASE is generated once; changing it signs everyone out. Custom domain: set DISCOURSE_HOSTNAME to the bare host name and redeploy. Plugins need a custom image (Discourse builds plugins into the image).'
     kubero.dev/template.links: '["https://meta.discourse.org/", "https://github.com/discourse/discourse_docker"]'
     kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-latest.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-topic.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-categories.png"]'
     kubero.dev/template.source: https://github.com/discourse/discourse
@@ -114,6 +114,50 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
+  # Backups (Discourse's own automatic backups, backup_location s3): one
+  # private bucket with its own access key, scoped to that bucket alone. On
+  # clusters with the shared bucket gateway (JuiceFS S3) the platform turns
+  # this into a bucket + IAM user of its own; elsewhere it is a RustFS
+  # tenant of its own. Uploads stay on the /shared volume: serving them from
+  # a bucket needs public-read objects, and backups must stay private.
+  - displayName: S3 bucket
+    env: []
+    icon: /img/addons/rustfs.svg
+    id: kubero-operator
+    kind: Tenant
+    resourceDefinitions:
+      Tenant:
+        apiVersion: rustfs.com/v1alpha1
+        kind: Tenant
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-rustfs'
+          annotations:
+            operator.rustfs.com/runtime-default-image-ack: docker.io/rustfs/rustfs:1.0.0-beta.10
+        spec:
+          image: docker.io/rustfs/rustfs:1.0.0-beta.10
+          credsSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
+          pools:
+          - name: pool-0
+            servers: 1
+            persistence:
+              volumesPerServer: 4
+              volumeClaimTemplate:
+                accessModes:
+                - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 2Gi
+                storageClassName: slow
+      credsSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
+        type: Opaque
+        stringData:
+          accesskey: discourse
+          secretkey: '{{STACKBLAZE_GEN_HEX:32}}'
   # Platform email (README "Email contract"). Discourse reads its mail server
   # from DISCOURSE_SMTP_* (config/global_settings.yml). Used for sign-up
   # confirmation, password resets, invites, notifications, digests and
@@ -168,6 +212,14 @@ spec:
     value: admin@example.com
   - name: ADMIN_PASSWORD
     value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Automatic backups: daily, keeping the newest 7 (Discourse's
+  # backup_frequency / maximum_backups site settings). The start script
+  # points them at the S3 bucket add-on (see "Backups" there); each backup
+  # holds the database and the uploads.
+  - name: DISCOURSE_BACKUP_FREQUENCY
+    value: '1'
+  - name: DISCOURSE_MAXIMUM_BACKUPS
+    value: '7'
   # Unicorn web workers; one Sidekiq runs beside them (UNICORN_SIDEKIQS=1,
   # the image default).
   - name: UNICORN_WORKERS
@@ -231,11 +283,37 @@ spec:
           DISCOURSE_[0-9]*|DISCOURSE_*_SERVICE_HOST|DISCOURSE_*_SERVICE_PORT*|DISCOURSE_*_PORT_[0-9]*_TCP*|DISCOURSE_*_PORT_[0-9]*_UDP*|DISCOURSE_*KUBEROAPP*) unset "$v" ;;
         esac
       done
+      # Backups: Discourse's own DISCOURSE_* overrides of the backup_location
+      # and s3_* site settings, from the bucket add-on's injected variables.
+      # No DISCOURSE_S3_BUCKET, so uploads stay on the volume. The endpoint is
+      # the bucket's public HTTPS address when the platform has one (backup
+      # downloads from the admin page are presigned links to it), else the
+      # in-cluster one. Set DISCOURSE_BACKUP_LOCATION=local in Variables to
+      # keep backups on the volume instead.
+      if [ -n "${S3_BUCKET:-}" ]; then
+        export DISCOURSE_BACKUP_LOCATION="${DISCOURSE_BACKUP_LOCATION:-s3}"
+        export DISCOURSE_S3_BACKUP_BUCKET="$S3_BUCKET"
+        export DISCOURSE_S3_ACCESS_KEY_ID="${S3_ACCESS_KEY:-}"
+        export DISCOURSE_S3_SECRET_ACCESS_KEY="${S3_SECRET_KEY:-}"
+        export DISCOURSE_S3_REGION="${AWS_REGION:-us-east-1}"
+        export DISCOURSE_S3_ENDPOINT="${S3_PUBLIC_ENDPOINT:-${S3_ENDPOINT:-}}"
+      fi
       EOF
       . /usr/local/lib/stackblaze-clean-env.sh
       for f in /usr/local/bin/rails /usr/local/bin/rake /usr/local/bin/discourse; do
         grep -q stackblaze-clean-env "$f" || sed -i '1a . /usr/local/lib/stackblaze-clean-env.sh' "$f"
       done
+
+      # The bucket gateway serves path-style requests only (no per-bucket
+      # host names), and Discourse leaves the AWS SDK on virtual-host style
+      # for a custom endpoint. Switch the SDK's S3 client to path style.
+      cat > config/initializers/999-stackblaze-s3-path-style.rb <<'RUBY'
+      # frozen_string_literal: true
+      if ENV["DISCOURSE_S3_ENDPOINT"].present?
+        require "aws-sdk-s3"
+        Aws.config[:s3] = (Aws.config[:s3] || {}).merge(force_path_style: true)
+      end
+      RUBY
 
       # Sender: the bare address of SMTP_FROM, which may carry a display name.
       if [ -n "${DISCOURSE_NOTIFICATION_EMAIL:-}" ]; then
