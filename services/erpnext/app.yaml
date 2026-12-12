@@ -20,7 +20,29 @@ metadata:
       no setup, always from the add-on''s sender address; to send from your own domain
       or receive mail, add an Email Account in ERPNext. Image updates run
       the database migration on the next start of the web pod. Keep the web pod at
-      one replica.'
+      one replica. BACKUPS: every day at BACKUP_HOUR_UTC (default 02:00 UTC) the worker takes
+      Frappe''s own backup (bench backup --with-files: database, public and private
+      files, site config) and uploads it to this deploy''s own S3 bucket under
+      erpnext-backups/<time>/, keeping the newest BACKUP_KEEP (default 7) and deleting
+      older ones; BACKUP_KEEP=0 turns it off. The bucket and its keys belong to this
+      deploy only, but a backup holds the whole database and the site config,
+      including the site encryption key and the database password: guard the bucket
+      keys like the admin password. From the app console, in /home/frappe/frappe-
+      bench: ./stackblaze-backup now takes a backup, ./stackblaze-backup list lists
+      them. RESTORE: ./stackblaze-backup restore <time> (or latest) downloads that
+      backup from the bucket, puts the site in maintenance mode, replaces the database
+      with the backup (the same import bench restore runs, done as the app database
+      user because bench restore wants a MariaDB root login), unpacks the public and
+      private files over the current ones as bench restore --with-public-files
+      --with-private-files does, sets the site encryption key to the backup''s,
+      migrates and reopens the site; then redeploy. All data, users and the
+      Administrator password return to the backup''s state. To restore on another
+      Frappe server, download the folder from the bucket, run bench --site <site>
+      restore <...-database.sql.gz> --with-public-files <...-files.tgz>
+      --with-private-files <...-private-files.tgz>, and copy encryption_key from the
+      ...-site_config_backup.json file into the site''s site_config.json. Backups
+      encrypted with System Settings, Encrypt Backup, need bench restore
+      --encryption-key instead.'
     kubero.dev/template.links: '["https://docs.frappe.io/erpnext", "https://github.com/frappe/frappe_docker"]'
     kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/screenshot-invoices.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/screenshot-invoice.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04cfc9cbe7db703783084aa27cfc0ddd8165758d/services/erpnext/screenshot-profit-and-loss.png"]'
     kubero.dev/template.source: https://github.com/frappe/erpnext
@@ -134,6 +156,52 @@ spec:
     id: kubero-smtp
     kind: Smtp
     resourceDefinitions: {}
+  # Backups off the app volume (README "S3 bucket add-on"): each deploy gets
+  # its own bucket and its own scoped keys on the cluster's bucket store
+  # (S3_BUCKET, S3_ENDPOINT, S3_ACCESS_KEY, S3_SECRET_KEY are injected). The
+  # worker uploads Frappe's own `bench backup --with-files` there every day
+  # (stackblaze-backup below). Frappe v16 has no S3 Backup Settings: it moved
+  # to the separate frappe/offsite_backups app, which this image doesn't ship.
+  - displayName: S3 bucket
+    env: []
+    icon: /img/addons/rustfs.svg
+    id: kubero-operator
+    kind: Tenant
+    resourceDefinitions:
+      Tenant:
+        apiVersion: rustfs.com/v1alpha1
+        kind: Tenant
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-rustfs'
+          annotations:
+            operator.rustfs.com/runtime-default-image-ack: docker.io/rustfs/rustfs:1.0.0-beta.10
+        spec:
+          image: docker.io/rustfs/rustfs:1.0.0-beta.10
+          credsSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
+          pools:
+          - name: pool-0
+            servers: 1
+            persistence:
+              volumesPerServer: 4
+              volumeClaimTemplate:
+                accessModes:
+                - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 2Gi
+                storageClassName: slow
+      credsSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
+        type: Opaque
+        stringData:
+          accesskey: erpnext
+          secretkey: '{{STACKBLAZE_GEN_HEX:32}}'
+  # Sign-in codes (the only sign-in without an OAuth app) and invitations.
+  # 587 STARTTLS, so SMTP_SECURE stays false.
   envVars:
   # Frappe v16 reads the database and Redis settings from the environment
   # (frappe/config.py), so no credentials are written to the sites volume.
@@ -165,6 +233,12 @@ spec:
     value: '4'
   - name: GUNICORN_TIMEOUT
     value: '120'
+  # Daily backup to the S3 bucket at this hour (UTC); keep the newest
+  # BACKUP_KEEP backups in the bucket (0 turns the daily backup off).
+  - name: BACKUP_HOUR_UTC
+    value: '2'
+  - name: BACKUP_KEEP
+    value: '7'
   # Sites directory: site config, encryption key and uploaded files
   # (public/ and private/files). Shared by the web and worker pods.
   extraVolumes:
@@ -215,6 +289,243 @@ spec:
       # main-entrypoint.sh links them the same way).
       rm -rf sites/assets
       ln -s /home/frappe/frappe-bench/assets sites/assets
+
+      # Backups to the S3 bucket add-on: `./stackblaze-backup now | list |
+      # restore <stamp>|latest` from /home/frappe/frappe-bench in either pod;
+      # the worker runs `loop` (daily at BACKUP_HOUR_UTC). Uses Frappe's own
+      # `bench backup --with-files` and the boto3 that ships in the image.
+      cat > stackblaze-backup <<'PY'
+      #!/home/frappe/frappe-bench/env/bin/python
+      import datetime as dt
+      import fcntl
+      import json
+      import os
+      import shutil
+      import subprocess
+      import sys
+      import time
+
+      BENCH = "/home/frappe/frappe-bench"
+      SITES = f"{BENCH}/sites"
+      SITE = os.environ["FRAPPE_SITE"]
+      PREFIX = "erpnext-backups/"
+      WORK = f"{SITES}/.stackblaze-backups"
+      STATE = f"{WORK}/state.json"
+      STAMP = "%Y%m%dT%H%M%SZ"
+
+
+      def log(msg):
+          print(f"[s3-backup] {msg}", flush=True)
+
+
+      def s3():
+          import boto3
+          from botocore.config import Config
+
+          return boto3.client(
+              "s3",
+              endpoint_url=os.environ["S3_ENDPOINT"],
+              aws_access_key_id=os.environ["S3_ACCESS_KEY"],
+              aws_secret_access_key=os.environ["S3_SECRET_KEY"],
+              region_name=os.environ.get("AWS_REGION") or "us-east-1",
+              config=Config(
+                  s3={"addressing_style": "path"},
+                  request_checksum_calculation="when_required",
+                  response_checksum_validation="when_required",
+              ),
+          )
+
+
+      BUCKET = os.environ.get("S3_BUCKET", "")
+
+
+      def locked(fn):
+          def run(*args):
+              os.makedirs(WORK, exist_ok=True)
+              with open(f"{WORK}/lock", "w") as lock:
+                  fcntl.flock(lock, fcntl.LOCK_EX)
+                  return fn(*args)
+
+          return run
+
+
+      def bench(*args):
+          subprocess.run(["bench", *args], cwd=BENCH, check=True)
+
+
+      def keep():
+          return int(os.environ.get("BACKUP_KEEP") or 7)
+
+
+      def backups(client):
+          """{stamp: {name: size}} for every backup folder in the bucket."""
+          found = {}
+          for page in client.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix=PREFIX):
+              for obj in page.get("Contents", []):
+                  stamp, _, name = obj["Key"][len(PREFIX):].partition("/")
+                  found.setdefault(stamp, {})[name] = obj["Size"]
+          return found
+
+
+      def complete(found):
+          return sorted((s for s, f in found.items() if "manifest.json" in f), reverse=True)
+
+
+      @locked
+      def backup():
+          if not BUCKET:
+              sys.exit("no S3 bucket add-on (S3_BUCKET is empty)")
+          stamp = dt.datetime.now(dt.UTC).strftime(STAMP)
+          tmp = f"{WORK}/tmp/{stamp}"
+          shutil.rmtree(f"{WORK}/tmp", ignore_errors=True)
+          os.makedirs(tmp)
+          try:
+              log(f"taking backup {stamp} (database, files, site config)")
+              bench("--site", SITE, "backup", "--with-files", "--compress", "--backup-path", tmp)
+              names = sorted(os.listdir(tmp))
+              kinds = ("-database", "-files", "-private-files", "-site_config_backup")
+              missing = [k for k in kinds if not any(k + "." in n or k + "-enc." in n for n in names)]
+              if missing:
+                  raise RuntimeError(f"backup is missing {missing}: {names}")
+              client = s3()
+              for name in names:
+                  client.upload_file(f"{tmp}/{name}", BUCKET, f"{PREFIX}{stamp}/{name}")
+              manifest = {
+                  "site": SITE,
+                  "taken_at": stamp,
+                  "files": {n: os.path.getsize(f"{tmp}/{n}") for n in names},
+                  "apps": json.load(open(f"{BENCH}/app-revisions.json")) if os.path.exists(f"{BENCH}/app-revisions.json") else {},
+              }
+              # Written last: a folder without manifest.json is an unfinished upload.
+              client.put_object(Bucket=BUCKET, Key=f"{PREFIX}{stamp}/manifest.json", Body=json.dumps(manifest, indent=1).encode())
+              total = sum(manifest["files"].values())
+              log(f"uploaded {len(names)} files ({total} bytes) to s3://{BUCKET}/{PREFIX}{stamp}/")
+              prune(client)
+          finally:
+              shutil.rmtree(tmp, ignore_errors=True)
+          json.dump({"last_success": stamp}, open(STATE, "w"))
+          return stamp
+
+
+      def prune(client):
+          found = backups(client)
+          done = complete(found)
+          old = set(done[max(keep(), 1):])
+          cutoff = (dt.datetime.now(dt.UTC) - dt.timedelta(days=1)).strftime(STAMP)
+          old |= {s for s in found if s not in done and s < cutoff}
+          for stamp in sorted(old):
+              client.delete_objects(
+                  Bucket=BUCKET,
+                  Delete={"Objects": [{"Key": f"{PREFIX}{stamp}/{n}"} for n in found[stamp]]},
+              )
+              log(f"pruned {PREFIX}{stamp}/")
+
+
+      def show():
+          found = backups(s3())
+          for stamp in complete(found):
+              print(stamp, sum(found[stamp].values()), "bytes", " ".join(sorted(found[stamp])))
+
+
+      def db(sql):
+          env = dict(os.environ, MYSQL_PWD=os.environ["FRAPPE_DB_PASSWORD"])
+          return subprocess.run(
+              ["mariadb", "-h", os.environ["FRAPPE_DB_HOST"], "-P", os.environ["FRAPPE_DB_PORT"],
+               "-u", os.environ["FRAPPE_DB_USER"], "-N", "-B", os.environ["FRAPPE_DB_NAME"], "-e", sql],
+              env=env, check=True, capture_output=True, text=True,
+          ).stdout
+
+
+      @locked
+      def restore(stamp):
+          client = s3()
+          found = backups(client)
+          if stamp == "latest":
+              stamp = (complete(found) or [None])[0]
+          if stamp not in complete(found):
+              sys.exit(f"no complete backup {stamp!r}; see: stackblaze-backup list")
+          names = sorted(n for n in found[stamp] if n != "manifest.json")
+          if any("-enc." in n for n in names):
+              sys.exit("this backup is encrypted (System Settings > Encrypt Backups): restore it by hand with "
+                       "`bench --site <site> restore ... --encryption-key` (see the template notes)")
+          tmp = f"{WORK}/restore/{stamp}"
+          shutil.rmtree(f"{WORK}/restore", ignore_errors=True)
+          os.makedirs(tmp)
+          for name in names:
+              client.download_file(BUCKET, f"{PREFIX}{stamp}/{name}", f"{tmp}/{name}")
+          pick = lambda kind: next(f"{tmp}/{n}" for n in names if n.endswith(kind))
+          sql, public, private, conf = (pick("-database.sql.gz"), pick("-files.tgz"),
+                                        pick("-private-files.tgz"), pick("-site_config_backup.json"))
+          log(f"restoring {stamp} into site {SITE}")
+          bench("--site", SITE, "set-maintenance-mode", "on")
+          bench("--site", SITE, "disable-scheduler")
+          # Encrypted fields in the database (passwords, API secrets) need the key
+          # they were written with: take the backup's encryption_key.
+          key = json.load(open(conf)).get("encryption_key")
+          site_conf = f"{SITES}/{SITE}/site_config.json"
+          current = json.load(open(site_conf))
+          if key and current.get("encryption_key") != key:
+              current["encryption_key"] = key
+              with open(site_conf + ".tmp", "w") as f:
+                  json.dump(current, f, indent=1, sort_keys=True)
+              os.replace(site_conf + ".tmp", site_conf)
+              log("site encryption_key set from the backup")
+          # `bench restore` needs a MariaDB root login to recreate the database and
+          # its user; the app's own user may only use its database. So empty the
+          # database as that user and load the dump with upstream's
+          # `new-site --no-setup-db --source-sql` (the same import `bench restore`
+          # runs), then unpack the file archives the way `bench restore
+          # --with-public-files/--with-private-files` does (frappe.installer.extract_files).
+          tables = [t for t in db("SHOW TABLES").split("\n") if t]
+          if tables:
+              db("SET FOREIGN_KEY_CHECKS=0; " + "; ".join(f"DROP TABLE `{t}`" for t in tables))
+          bench("new-site", SITE, "--no-setup-db", "--force", "--source-sql", sql,
+                "--db-name", os.environ["FRAPPE_DB_NAME"], "--db-user", os.environ["FRAPPE_DB_USER"],
+                "--db-password", os.environ["FRAPPE_DB_PASSWORD"], "--db-host", os.environ["FRAPPE_DB_HOST"],
+                "--db-port", os.environ["FRAPPE_DB_PORT"], "--admin-password", os.environ["ADMIN_PASSWORD"])
+          for archive in (public, private):
+              subprocess.run(["tar", "xf", archive, "--strip", "2"], cwd=f"{SITES}/{SITE}", check=True)
+          bench("--site", SITE, "migrate")
+          bench("--site", SITE, "enable-scheduler")
+          bench("--site", SITE, "clear-cache")
+          bench("--site", SITE, "set-maintenance-mode", "off")
+          shutil.rmtree(f"{WORK}/restore", ignore_errors=True)
+          log(f"restored {stamp}; restart the worker (redeploy) so its jobs reconnect")
+
+
+      def loop():
+          """Daily backup at BACKUP_HOUR_UTC; a missed slot runs at the next check."""
+          failed_at = 0.0
+          while True:
+              try:
+                  hour = int(os.environ.get("BACKUP_HOUR_UTC") or 2)
+                  now = dt.datetime.now(dt.UTC)
+                  slot = now.replace(hour=hour, minute=0, second=0, microsecond=0)
+                  if now < slot:
+                      slot -= dt.timedelta(days=1)
+                  last = json.load(open(STATE)).get("last_success", "") if os.path.exists(STATE) else ""
+                  if BUCKET and keep() > 0 and last < slot.strftime(STAMP) and time.time() - failed_at > 3600:
+                      backup()
+              except Exception as e:
+                  failed_at = time.time()
+                  log(f"backup failed, retrying in an hour: {e!r}")
+              time.sleep(600)
+
+
+      if __name__ == "__main__":
+          cmd = sys.argv[1:] or ["help"]
+          if cmd[0] == "now":
+              backup()
+          elif cmd[0] == "list":
+              show()
+          elif cmd[0] == "restore" and len(cmd) == 2:
+              restore(cmd[1])
+          elif cmd[0] == "loop":
+              loop()
+          else:
+              sys.exit("usage: stackblaze-backup now | list | restore <stamp>|latest")
+      PY
+      chmod +x stackblaze-backup
 
       children() { jobs -p; }
       trap 'kill -TERM $(children) 2>/dev/null; wait; exit 0' TERM INT
@@ -267,6 +578,7 @@ spec:
         )
         echo "setup wizard complete: starting the scheduler"
         bench schedule &
+        ./stackblaze-backup loop &
         wait -n || true
         echo "a worker process exited" >&2
         exit 1
