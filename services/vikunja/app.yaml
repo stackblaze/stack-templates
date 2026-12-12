@@ -4,13 +4,25 @@ metadata:
   name: vikunja
   annotations:
     kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: "The open-source to-do app \u2014 organize tasks,\
+    kubero.dev/template.description: "The open-source to-do app — organize tasks,\
       \ projects, and teams on all platforms."
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/vikunja/icon.png
-    kubero.dev/template.installation: Set VIKUNJA_SERVICE_PUBLICURL and rotate VIKUNJA_SERVICE_JWTSECRET
-      before production use.
-    kubero.dev/template.links: '["https://vikunja.io/docs/"]'
-    kubero.dev/template.screenshots: '["https://vikunja.io/images/screenshot.png"]'
+    kubero.dev/template.installation: 'Sign-up is closed, so nobody can claim your
+      instance. Create your account once: in the app''s Scheduled tasks, run the
+      create-admin task (or stackblaze cron run create-admin). It creates the user
+      in VIKUNJA_ADMIN_USERNAME ("admin") with the generated password in
+      VIKUNJA_ADMIN_PASSWORD (under Variables); running it again changes nothing.
+      Then sign in at your app URL and set your real email address under Settings,
+      so password resets reach you. Add teammates by setting
+      VIKUNJA_SERVICE_ENABLEREGISTRATION to true while they sign up, then back to
+      false. Tasks, projects and users are stored in PostgreSQL; attachments,
+      avatars and project backgrounds on the volume at /app/vikunja/files. Email
+      (password resets, reminders, overdue task digests, sharing notices) goes
+      through the Email add-on; if you give the Email add-on a display name, set
+      VIKUNJA_MAILER_FROMEMAIL to the bare address, because Vikunja adds its own
+      "Vikunja" sender name.'
+    kubero.dev/template.links: '["https://vikunja.io/docs/", "https://vikunja.io/docs/config-options/", "https://vikunja.io/docs/cli/"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/vikunja/screenshot-kanban.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/vikunja/screenshot-upcoming.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/vikunja/screenshot-task.png"]'
     kubero.dev/template.source: https://github.com/go-vikunja/vikunja
     kubero.dev/template.categories: '["productivity", "work", "utilities"]'
     kubero.dev/template.title: Vikunja
@@ -21,6 +33,8 @@ spec:
   name: vikunja
   deploymentstrategy: docker
   addons:
+  # Users, projects, tasks, labels, comments, sessions. SQLite on the shared
+  # (JuiceFS, RWX) volume is avoided: rolling redeploys overlap two writers.
   - displayName: PostgreSQL (CloudNativePG)
     env: []
     icon: /img/addons/pgsql.svg
@@ -38,20 +52,24 @@ spec:
           primaryUpdateStrategy: unsupervised
           storage:
             storageClass: smart
-            size: 5Gi
+            size: 2Gi
           resources:
             requests:
-              cpu: 100m
-              memory: 256Mi
+              cpu: 50m
+              memory: 128Mi
             limits:
               cpu: '1'
-              memory: 1Gi
+              memory: 512Mi
           bootstrap:
             initdb:
               database: vikunja
               owner: vikunja
               secret:
                 name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO vikunja
+              - GRANT CREATE ON SCHEMA public TO vikunja
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO vikunja
           enableSuperuserAccess: true
           superuserSecret:
             name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
@@ -63,7 +81,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: vikunja
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -72,42 +90,146 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: vikunja
-          password: vikunja
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Password resets, email confirmation, task reminders, overdue digests,
+  # sharing notices. Vikunja sends From "Vikunja <mailer.fromemail>"
+  # (pkg/mail/send_mail.go), so the platform's bare noreply@ address fits.
+  # Port 587 with STARTTLS (opportunistic TLS, forcessl off).
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: VIKUNJA_MAILER_ENABLED
+      value: 'true'
+    - name: VIKUNJA_MAILER_HOST
+      value: '$(SMTP_HOST)'
+    - name: VIKUNJA_MAILER_PORT
+      value: '$(SMTP_PORT)'
+    - name: VIKUNJA_MAILER_USERNAME
+      value: '$(SMTP_USER)'
+    - name: VIKUNJA_MAILER_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: VIKUNJA_MAILER_FROMEMAIL
+      value: '$(SMTP_FROM)'
+    - name: VIKUNJA_MAILER_AUTHTYPE
+      value: plain
+    - name: VIKUNJA_MAILER_FORCESSL
+      value: 'false'
+    # Vikunja keeps the SMTP connection open this many seconds after the last
+    # mail (default 30). The relay drops idle clients after about 10 s, which
+    # logged a 451 error on every close; 5 s closes it cleanly first.
+    - name: VIKUNJA_MAILER_QUEUETIMEOUT
+      value: '5'
+    resourceDefinitions: {}
   envVars:
+  # Links in emails, CalDAV and the web app's API base.
   - name: VIKUNJA_SERVICE_PUBLICURL
     value: '{{STACKBLAZE_APP_URL}}'
-  - name: VIKUNJA_SERVICE_JWTSECRET
-    value: replace-with-openssl-rand-hex-32
+  # Signs sessions and JWTs (service.secret; service.JWTSecret is deprecated).
+  - name: VIKUNJA_SERVICE_SECRET
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # Private by default: no public sign-up. The first account comes from the
+  # create-admin task below.
   - name: VIKUNJA_SERVICE_ENABLEREGISTRATION
-    value: 'true'
+    value: 'false'
+  - name: VIKUNJA_ADMIN_USERNAME
+    value: admin
+  - name: VIKUNJA_ADMIN_EMAIL
+    value: admin@example.com
+  - name: VIKUNJA_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: VIKUNJA_DATABASE_TYPE
     value: postgres
   - name: VIKUNJA_DATABASE_HOST
-    value: '$(PGHOST)'
+    value: '$(PGHOST):$(PGPORT)'
   - name: VIKUNJA_DATABASE_USER
     value: '$(PGUSER)'
   - name: VIKUNJA_DATABASE_PASSWORD
     value: '$(PGPASSWORD)'
   - name: VIKUNJA_DATABASE_DATABASE
     value: '$(PGDATABASE)'
+  # Upstream defaults to 100 open connections, all of PostgreSQL's
+  # max_connections; keep room for an overlapping pod during a redeploy.
+  - name: VIKUNJA_DATABASE_MAXOPENCONNECTIONS
+    value: '20'
+  - name: VIKUNJA_DATABASE_MAXIDLECONNECTIONS
+    value: '5'
+  - name: VIKUNJA_FILES_BASEPATH
+    value: /app/vikunja/files
+  - name: VIKUNJA_FILES_MAXSIZE
+    value: 20MB
+  - name: VIKUNJA_SERVICE_TIMEZONE
+    value: UTC
+  - name: VIKUNJA_LOG_LEVEL
+    value: INFO
+  # Attachments, avatars and project backgrounds (files.basepath).
   extraVolumes:
   - accessModes:
     - ReadWriteMany
     emptyDir: false
     mountPath: /app/vikunja/files
     name: '{{STACKBLAZE_APP_NAME}}-files'
-    size: 2Gi
+    size: 5Gi
     storageClass: shared
-  cronjobs: []
+  # The image is FROM scratch (no shell), so the first account cannot be made
+  # in a start script. This parked task runs upstream's own CLI
+  # (`vikunja user create`) once, when the owner presses Run. The mailer is off
+  # for this run only: with mail on, a CLI-created user must first confirm the
+  # placeholder email and could not sign in. A second run fails harmlessly
+  # ("username already exists") and changes nothing.
+  # Later entries win over the app's variables of the same name.
+  cronjobs:
+  - name: create-admin
+    schedule: '0 0 1 1 *'
+    suspend: true
+    concurrencyPolicy: Forbid
+    restartPolicy: Never
+    backoffLimit: 0
+    activeDeadlineSeconds: 300
+    ttlSecondsAfterFinished: 86400
+    command:
+    - /app/vikunja/vikunja
+    - user
+    - create
+    - --username
+    - '$(VIKUNJA_ADMIN_USERNAME)'
+    - --email
+    - '$(VIKUNJA_ADMIN_EMAIL)'
+    - --password
+    - '$(VIKUNJA_ADMIN_PASSWORD)'
+    env:
+    - name: VIKUNJA_MAILER_ENABLED
+      value: 'false'
+    # Task pods do not mount the files volume; the CLI only needs a writable
+    # directory to start (it stores no file for a new user).
+    - name: VIKUNJA_FILES_BASEPATH
+      value: /tmp/vikunja-files
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
   image:
     containerPort: '3456'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
+    # Official combined image (API + web app), FROM scratch, USER 1000.
     repository: docker.io/vikunja/vikunja
-    tag: latest
+    tag: 2.8.0
     run:
       securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
         readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi
+  healthcheck:
+    enabled: true
+    path: /health
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10

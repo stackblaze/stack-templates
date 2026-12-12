@@ -1,0 +1,30 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/login",
+    "steps": [
+      { "waitForSelector": "#username", "timeout": 60000 },
+      { "fill": { "#username": "${VIKUNJA_ADMIN_USERNAME}" } },
+      { "fill": { "#password": "${VIKUNJA_ADMIN_PASSWORD}" } },
+      { "press": { "selector": "#password", "key": "Enter" } },
+      { "waitForURL": "**/", "timeout": 30000 },
+      { "sleep": 2500 }
+    ],
+    "waitAfterMs": 2000
+  },
+  "pages": [
+    {
+      "name": "kanban", "path": "/projects", "waitFor": "text=Website Relaunch", "waitMs": 1500,
+      "steps": [
+        { "click": "text=Website Relaunch" }, { "sleep": 2000 },
+        { "click": "role=link[name=/Kanban/]" }, { "waitForSelector": "text=Finalize homepage wireframes" }, { "sleep": 2500 }
+      ]
+    },
+    { "name": "upcoming", "path": "/tasks/by/upcoming", "waitFor": "text=Fix checkout layout on small screens", "waitMs": 3000 },
+    {
+      "name": "task", "path": "/tasks/by/upcoming", "waitFor": "text=Finalize homepage wireframes", "waitMs": 1500,
+      "steps": [ { "click": "text=Finalize homepage wireframes" }, { "waitForSelector": "text=homepage-wireframe.png" }, { "sleep": 3000 } ]
+    }
+  ]
+}
