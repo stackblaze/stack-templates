@@ -1,0 +1,26 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/if/flow/default-authentication-flow/",
+    "steps": [
+      { "waitForSelector": "input[name=uidField]" },
+      { "fill": { "input[name=uidField]": "akadmin" } },
+      { "click": "button[type=submit]" },
+      { "waitForSelector": "text=Not you?" },
+      { "sleep": 500 },
+      { "fill": { "input[name=password]:visible": "${AUTHENTIK_BOOTSTRAP_PASSWORD}" } },
+      { "click": "button[type=submit]" },
+      { "waitForURL": "**/if/user/**" }
+    ],
+    "waitAfterMs": 2500
+  },
+  "pages": [
+    { "name": "library", "path": "/if/user/#/library", "waitMs": 3000,
+      "steps": [ { "waitForSelector": "text=Team Wiki" } ] },
+    { "name": "applications", "path": "/if/admin/#/core/applications", "waitMs": 3000 },
+    { "name": "provider", "path": "/if/admin/#/core/providers", "waitMs": 3000,
+      "steps": [ { "waitForSelector": "text=Team Wiki OIDC" }, { "click": "text=Team Wiki OIDC" },
+                 { "waitForSelector": "text=OpenID Configuration URL" }, { "sleep": 2500 } ] }
+  ]
+}

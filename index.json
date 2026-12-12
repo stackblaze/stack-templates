@@ -12984,11 +12984,11 @@
   },
   {
    "name": "authentik",
-   "description": "Open-source identity provider \u2014 SSO, OAuth2, SAML, LDAP, MFA, and social login. Self-hosted alternative to Okta and Auth0.",
+   "description": "Open-source identity provider \u2014 SSO with OAuth2/OpenID Connect, SAML, LDAP and SCIM, MFA, and social login for your apps.",
    "source": "https://github.com/goauthentik/authentik",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authentik/icon.png",
    "website": "https://goauthentik.io",
-   "installation": "",
+   "installation": "Sign in at your app URL as akadmin with the generated password in AUTHENTIK_BOOTSTRAP_PASSWORD (under Variables). The admin account is created on first start, so the initial-setup page is closed and nobody else can claim your instance. Open the Admin interface to add users, providers (OAuth2/OpenID Connect, SAML, LDAP, SCIM) and applications. Change the admin email (admin@example.com) to your own under Directory > Users, so recovery mail reaches you. AUTHENTIK_BOOTSTRAP_TOKEN is an API token for akadmin. This is the open-source edition of authentik from the official image: Enterprise features (marked Enterprise in the Admin interface) need a licence from Authentik Security and are not included. The server and a background worker run from the same image; users, flows and settings are stored in PostgreSQL, uploaded icons and media on the volume at /data, and custom email templates on the volume at /templates. Email (recovery, invitations, notifications) goes through the Email add-on.",
    "architecture": [],
    "categories": [
     "security",
@@ -12996,23 +12996,27 @@
     "utilities"
    ],
    "screenshots": [
-    "https://docs.goauthentik.io/img/screen_apps_light.jpg"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authentik/screenshot-library.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authentik/screenshot-applications.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authentik/screenshot-provider.png"
    ],
    "links": [
-    "https://docs.goauthentik.io/"
+    "https://docs.goauthentik.io/",
+    "https://docs.goauthentik.io/install-config/configuration/",
+    "https://docs.goauthentik.io/add-secure-apps/applications/"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Smtp"
    ],
-   "stars": 16000,
-   "forks": 0,
-   "watchers": 16000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
+   "stars": 26654,
+   "forks": 2174,
+   "watchers": 83,
+   "issues": 977,
+   "last_updated": "2026-12-12T12:22:33Z",
+   "last_pushed": "2026-12-12T12:07:34Z",
+   "created_at": "2019-12-30T09:19:48Z",
+   "size": 814423,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authentik/app.yaml",
