@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seed realistic demo content into the kept Plane deploy (workspace `plane`).
+"""Seed realistic demo content into a Plane Community Edition deploy.
 
 usage: seed-plane-demo.py <api vars.json> <proxy url>
 (vars.json = `stackblaze variables list -p <project> -a <plane-api app> --reveal -o json`, chmod 600)
@@ -7,7 +7,8 @@ usage: seed-plane-demo.py <api vars.json> <proxy url>
 Adds a "Website Relaunch" project (WEB) with labels, ~16 work items across states and
 priorities, a current cycle, a finished cycle, modules, a project page and a few comments; and a smaller
 "Mobile App" project. No personal data: the only member is the template's admin.
-Also marks the admin's product tour done. Idempotent per project identifier (skips a project that already exists). Never prints secrets.
+Creates the workspace (`Riverside Studio`, slug `riverside`) the way Plane's onboarding
+would, and marks the admin's onboarding and product tour done. Idempotent per project identifier (skips a project that already exists). Never prints secrets.
 """
 import datetime as dt, json, os, sys
 import http.cookiejar, urllib.parse, urllib.request, urllib.error
@@ -67,7 +68,8 @@ v = {i['name']: i['value'] for i in json.load(open(vars_path))['vars']}
 ss = Session(base)
 s, loc = ss.login(v['ADMIN_EMAIL'], v['ADMIN_PASSWORD'])
 assert s in (301, 302) and 'error' not in loc, ('login', s)
-W = '/api/workspaces/plane'
+SLUG = 'riverside'
+W = f'/api/workspaces/{SLUG}'
 
 
 def call(method, path, body=None, want=(200, 201, 204)):
@@ -81,6 +83,13 @@ me = call('GET', '/api/users/me/')
 if not me.get('first_name') or me.get('first_name') == me.get('email', '').split('@')[0]:
     call('PATCH', '/api/users/me/', {'first_name': 'Alex', 'last_name': 'Morgan', 'display_name': 'alex'})
 uid = me['id']
+if SLUG not in [w.get('slug') for w in call('GET', '/api/users/me/workspaces/')]:
+    call('POST', '/api/workspaces/', {'name': 'Riverside Studio', 'slug': SLUG, 'organization_size': '2-10'})
+    print('workspace', SLUG)
+ws = next(w for w in call('GET', '/api/users/me/workspaces/') if w.get('slug') == SLUG)
+call('PATCH', '/api/users/me/profile/', {'last_workspace_id': ws['id'], 'onboarding_step': {
+    'profile_complete': True, 'workspace_create': True, 'workspace_invite': True, 'workspace_join': True}})
+call('PATCH', '/api/users/me/onboard/', {'is_onboarded': True})
 today = dt.date.today()
 D = lambda n: (today + dt.timedelta(days=n)).isoformat()
 
