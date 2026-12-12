@@ -1,0 +1,24 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/accounts/login/",
+    "steps": [
+      { "waitForSelector": "#inputUsername", "timeout": 60000 },
+      { "fill": { "#inputUsername": "admin" } },
+      { "fill": { "#inputPassword": "${PAPERLESS_ADMIN_PASSWORD}" } },
+      { "press": { "selector": "#inputPassword", "key": "Enter" } },
+      { "waitForURL": "**/dashboard", "timeout": 60000 },
+      { "sleep": 2500 }
+    ],
+    "waitAfterMs": 2000
+  },
+  "pages": [
+    { "name": "dashboard", "path": "/dashboard", "waitFor": "text=Home insurance policy 2027", "waitMs": 3000 },
+    { "name": "documents", "path": "/documents?sort=created&reverse=1", "waitFor": "text=Boiler service invoice", "waitMs": 3500 },
+    {
+      "name": "document", "path": "/documents?sort=created&reverse=1", "waitFor": "text=Boiler service invoice", "waitMs": 1500,
+      "steps": [ { "click": "pngx-document-card-small:has-text(\"Boiler service invoice\") a[title=\"Open\"]" }, { "waitForSelector": "text=Correspondent" }, { "sleep": 4000 } ]
+    }
+  ]
+}
