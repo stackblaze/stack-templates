@@ -15,9 +15,21 @@ metadata:
       open install page. Change the email and password in the dashboard
       afterwards; the template never resets them. Public sign-up on the users
       collection is closed on the first start (Create rule: superusers only);
-      clear the rule in the dashboard if your app lets people register. Your data (SQLite database,
-      logs, uploaded files and backups) lives on the volume at /pb/pb_data. Mail
-      (verification, password reset, OTP and login alerts) goes through the
+      clear the rule in the dashboard if your app lets people register. Your
+      data (SQLite database, logs and uploaded files) lives on the volume at
+      /pb/pb_data. Backups go to the S3 bucket add-on, off the volume: the first
+      start points Settings > Backups at the bucket and turns on a daily backup
+      (03:00-03:59 UTC) that keeps the last 7. Each backup holds the database
+      and the uploaded files; create, download or restore one under Settings >
+      Backups (a restore restarts the server for a few seconds). The bucket and
+      its keys belong to this app alone. These backup settings are set only
+      while they are still PocketBase''s defaults, so a schedule, retention or
+      storage you choose later is kept; while they point at the add-on''s
+      bucket, its connection details are refreshed on every start. A backup
+      contains every password hash, and its stored settings open only with this
+      app''s PB_ENCRYPTION_KEY. Removing the S3 bucket add-on (or the app)
+      deletes the bucket and its backups: download one first if you need a copy.
+      Mail (verification, password reset, OTP and login alerts) goes through the
       Email add-on: its relay settings are applied on every start, so leave
       Settings > Mail settings to the add-on. Stored settings are encrypted with
       PB_ENCRYPTION_KEY: never change or remove that key. If you add a custom
