@@ -353,7 +353,8 @@ spec:
       const host = u.hostname.replace(/^\[|\]$/g, '');
       const user = decodeURIComponent(u.username || '');
       const pass = decodeURIComponent(u.password || '');
-      const cmd = (...a) => `*${a.length}\r\n` + a.map((s) => `$${Buffer.byteLength(s)}\r\n${s}\r\n`).join('');
+      // RESP built by concatenation: Kubernetes collapses a doubled dollar sign in a command to one.
+      const cmd = (...a) => '*' + a.length + '\r\n' + a.map((s) => '$' + Buffer.byteLength(s) + '\r\n' + s + '\r\n').join('');
       let out = pass ? (user ? cmd('AUTH', user, pass) : cmd('AUTH', pass)) : '';
       out += cmd('PING');
       const s = u.protocol === 'rediss:' ? tls.connect({ host, port, servername: host, rejectUnauthorized: false })
