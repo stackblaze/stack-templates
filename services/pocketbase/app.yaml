@@ -13,7 +13,9 @@ metadata:
       PB_ADMIN_PASSWORD (both under Variables). The template creates this
       superuser on the first start, before the server answers, so there is no
       open install page. Change the email and password in the dashboard
-      afterwards; the template never resets them. Your data (SQLite database,
+      afterwards; the template never resets them. Public sign-up on the users
+      collection is closed on the first start (Create rule: superusers only);
+      clear the rule in the dashboard if your app lets people register. Your data (SQLite database,
       logs, uploaded files and backups) lives on the volume at /pb/pb_data. Mail
       (verification, password reset, OTP and login alerts) goes through the
       Email add-on: its relay settings are applied on every start, so leave
