@@ -42,6 +42,10 @@ spec:
         kind: Cluster
         metadata:
           name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+          # OpenBooks' bootstrap creates its own roles (CREATE ROLE) and migrates as
+          # `postgres` (OPENBOOKS_MIGRATION_DB_URL): apps keep the superuser (#2721).
+          annotations:
+            stackblaze.cloud/db-role: superuser
         spec:
           instances: 1
           imageName: ghcr.io/cloudnative-pg/postgresql:16
