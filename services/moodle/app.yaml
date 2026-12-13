@@ -3,33 +3,31 @@ kind: KuberoApp
 metadata:
   name: moodle
   annotations:
-    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
     kubero.dev/template.description: Moodle is the world's most popular open-source
       learning management system (LMS) for building online courses, classrooms and
       e-learning.
-    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/moodle/icon.png
-    kubero.dev/template.installation: 'Moodle requires MySQL/MariaDB (the maintained
-      container images target MariaDB, not PostgreSQL), so this template ships the
-      mariadb add-on. The image is elestio/moodle, an actively-rebuilt Verified Publisher
-      image tracking current Moodle releases (Bitnami''s moodle image moved behind
-      a paywall in 2025 and is no longer freely pullable). On first boot the container
-      runs the Moodle installer against the database using the MOODLE_DATABASE_* env
-      vars and provisions the admin account from MOODLE_USERNAME/MOODLE_PASSWORD/MOODLE_EMAIL;
-      MOODLE_HOST and MOODLE_REVERSEPROXY are set so generated links resolve to the
-      public HTTPS URL behind the ingress. After deploy, log in with the seeded admin
-      and ROTATE: the MOODLE_PASSWORD env value, the MariaDB add-on password, and
-      configure real SMTP under Site administration > Server > Email. Two persistent
-      volumes are mounted: /bitnami/moodle holds the Moodle code plus config.php,
-      and /bitnami/moodledata holds uploaded course files, caches and sessions. For
-      production raise the app pod size (Moodle/PHP needs >=1Gi) and PHP memory_limit,
-      and schedule the Moodle cron (admin/cli/cron.php) every minute. Optional companions:
-      deploy the memcached add-on and point Moodle''s MUC application cache at it
-      for performance, and add an external Solr/Elasticsearch only if you enable global
-      search (neither is required for a base install).'
-    kubero.dev/template.links: '["https://docs.moodle.org/en/Installation", "https://hub.docker.com/r/elestio/moodle"]'
-    kubero.dev/template.screenshots: '["https://moodle.org/theme/moodleorg/pix/moodle_logo_tm.png"]'
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@18c7f06a128d71c38b15dbd365d181e24bde13e0/services/moodle/icon.png
+    kubero.dev/template.installation: 'Sign in as admin with the password generated
+      in MOODLE_ADMIN_PASSWORD (under Variables). The first start downloads Moodle
+      5.3.2 from download.moodle.org, checks its SHA-256 and installs the database
+      with Moodle''s own command line installer before the site opens, so there is
+      no web installer for anyone to claim; it takes about four minutes. After signing
+      in, change the admin email in your profile to an address you read. Self registration
+      is off; add learners under Site administration > Users, or turn on email-based
+      self-registration there. The Email add-on sends password resets, enrolment and
+      forum notifications. Moodle''s cron runs every minute as the moodle-cron scheduled
+      task, which calls admin/cron.php inside the app with the generated MOODLE_CRON_PASSWORD.
+      Course files, uploads and caches are kept on the /var/www/moodledata volume;
+      courses and users are stored in PostgreSQL. The Moodle code is unpacked fresh
+      from the checked release on every start, so plugins cannot be installed from
+      the web interface. To upgrade, set MOODLE_VERSION and MOODLE_SHA256 to a newer
+      release; the next start runs Moodle''s upgrade. The PHP runtime is Moodle HQ''s
+      moodlehq/moodle-php-apache image. Moodle is GPL-3.0 licensed.'
+    kubero.dev/template.links: '["https://docs.moodle.org/", "https://docs.moodle.org/en/Administration_via_command_line", "https://hub.docker.com/r/moodlehq/moodle-php-apache"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@18c7f06a128d71c38b15dbd365d181e24bde13e0/services/moodle/screenshot-course.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@18c7f06a128d71c38b15dbd365d181e24bde13e0/services/moodle/screenshot-quiz.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@18c7f06a128d71c38b15dbd365d181e24bde13e0/services/moodle/screenshot-mycourses.png"]'
     kubero.dev/template.source: https://github.com/moodle/moodle
-    kubero.dev/template.categories: '["productivity", "collaboration", "work"]'
+    kubero.dev/template.categories: '["education", "productivity", "collaboration"]'
     kubero.dev/template.title: Moodle
     kubero.dev/template.website: https://moodle.org/
   labels:
@@ -37,33 +35,46 @@ metadata:
 spec:
   name: moodle
   deploymentstrategy: docker
+  # Dependency check (Moodle 5.3.2, moodlehq/moodle-php-apache 8.4-bookworm):
+  # - Image: Moodle HQ publishes no application image. moodlehq/moodle-php-apache
+  #   is HQ's PHP 8.4 + Apache runtime "configured for using with Moodle and all
+  #   supported DB drivers", rebuilt daily for PHP/base updates. The Moodle code
+  #   is the official release tarball (download.moodle.org), verified against
+  #   MOODLE_SHA256 and unpacked at start. bitnami/moodle is paid,
+  #   bitnamilegacy/moodle is frozen (2025-08), elestio/moodle is a third-party
+  #   repackage on :latest.
+  # - Database: yes. public/admin/environment.xml (5.3) requires PostgreSQL >= 17
+  #   or MariaDB >= 11.4. PostgreSQL (CloudNativePG 17) add-on; locks use
+  #   PostgreSQL advisory locks (lock_factory "auto"), not files on the volume.
+  # - Cache: none needed. MUC file stores in moodledata; Redis/Memcached are
+  #   optional cache stores.
+  # - Volume: yes, $CFG->dataroot (course files, uploads, sessions, temp, shared
+  #   cache). Moodle supports a shared dataroot across web nodes.
+  # - S3: not used. Core Moodle stores files in dataroot (filedir); S3 needs a
+  #   third-party plugin.
+  # - SMTP: yes. Password resets, enrolment and forum notifications, messaging
+  #   ($CFG->smtphosts / smtpuser / smtppass / smtpsecure / noreplyaddress).
+  # - Cron: yes, every minute (docs "Cron"). See cronjobs below.
   addons:
-  - displayName: MariaDB
+  - displayName: PostgreSQL (CloudNativePG)
     env: []
-    icon: /img/addons/mysql.svg
+    icon: /img/addons/pgsql.svg
     id: kubero-operator
-    kind: MariaDB
+    kind: Cluster
     resourceDefinitions:
-      MariaDB:
-        apiVersion: k8s.mariadb.com/v1alpha1
-        kind: MariaDB
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql'
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
         spec:
-          metrics:
-            enabled: true
-          rootPasswordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
-            key: password
-          database: moodle
-          username: moodle
-          passwordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
-            key: password
+          instances: 1
+          # Moodle 5.3 refuses PostgreSQL older than 17.
+          imageName: ghcr.io/cloudnative-pg/postgresql:17
+          primaryUpdateStrategy: unsupervised
           storage:
+            storageClass: smart
             size: 5Gi
-            storageClassName: fast
-          replicas: 1
           resources:
             requests:
               cpu: 100m
@@ -71,74 +82,300 @@ spec:
             limits:
               cpu: '1'
               memory: 1Gi
-      rootSecret:
+          bootstrap:
+            initdb:
+              database: moodle
+              owner: moodle
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO moodle
+              - GRANT CREATE ON SCHEMA public TO moodle
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO moodle
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
-        type: Opaque
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
         stringData:
-          password: moodle
-      appSecret:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
-        type: Opaque
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
         stringData:
-          password: moodle
+          username: moodle
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). config.php reads these and
+  # forces Moodle's outgoing mail settings (smtphosts, smtpsecure, smtpuser,
+  # smtppass, noreplyaddress). A "Name" <address> SMTP_FROM is reduced to the
+  # bare address; Moodle sends as "<sender> (via <site>)" <noreplyaddress>.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MOODLE_SMTP_HOSTS
+      value: '$(SMTP_HOST):$(SMTP_PORT)'
+    - name: MOODLE_SMTP_USER
+      value: '$(SMTP_USER)'
+    - name: MOODLE_SMTP_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    # STARTTLS on the relay's port 587.
+    - name: MOODLE_SMTP_SECURE
+      value: tls
+    - name: MOODLE_NOREPLY_ADDRESS
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
   envVars:
-  - name: MOODLE_DATABASE_TYPE
-    value: mariadb
-  - name: MOODLE_DATABASE_HOST
-    value: '$(MYSQL_HOST)'
-  - name: MOODLE_DATABASE_PORT_NUMBER
-    value: '$(MYSQL_PORT)'
-  - name: MOODLE_DATABASE_NAME
-    value: '$(MYSQL_DATABASE)'
-  - name: MOODLE_DATABASE_USER
-    value: '$(MYSQL_USER)'
-  - name: MOODLE_DATABASE_PASSWORD
-    value: '$(MYSQL_PASSWORD)'
-  - name: MOODLE_USERNAME
-    value: admin
-  - name: MOODLE_PASSWORD
-    value: replace-with-openssl-rand-base64-32
-  - name: MOODLE_EMAIL
-    value: admin@example.com
-  - name: MOODLE_HOST
+  # $CFG->wwwroot. Change it when you add your own domain.
+  - name: MOODLE_WWWROOT
     value: '{{STACKBLAZE_APP_URL}}'
-  - name: MOODLE_REVERSEPROXY
-    value: 'yes'
-  - name: MOODLE_SSLPROXY
-    value: 'yes'
+  # Official release tarball and its published SHA-256
+  # (download.moodle.org/download.php/direct/stable503/moodle-5.3.2.tgz.sha256).
+  - name: MOODLE_VERSION
+    value: 5.3.2
+  - name: MOODLE_SHA256
+    value: 69ba3599264548129277efa3cc1a728c866d05e6ed67d810b4c04f2986b6d9ce
+  - name: MOODLE_DB_HOST
+    value: '$(PGHOST)'
+  - name: MOODLE_DB_PORT
+    value: '$(PGPORT)'
+  - name: MOODLE_DB_NAME
+    value: '$(PGDATABASE)'
+  - name: MOODLE_DB_USER
+    value: '$(PGUSER)'
+  - name: MOODLE_DB_PASSWORD
+    value: '$(PGPASSWORD)'
+  # First admin, created by admin/cli/install_database.php on the first start.
+  - name: MOODLE_ADMIN_USER
+    value: admin
+  - name: MOODLE_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: MOODLE_ADMIN_EMAIL
+    value: admin@example.com
+  - name: MOODLE_SITE_FULLNAME
+    value: Moodle
+  - name: MOODLE_SITE_SHORTNAME
+    value: moodle
+  # $CFG->cronremotepassword: the moodle-cron task calls admin/cron.php with it.
+  - name: MOODLE_CRON_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  # $CFG->upgradekey: the web upgrade/install pages ask for it, so nobody can
+  # drive them from the browser.
+  - name: MOODLE_UPGRADE_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
   - name: PHP_MEMORY_LIMIT
     value: 512M
   extraVolumes:
-  - accessModes:
-    - ReadWriteMany
+  # $CFG->dataroot: course files, uploads, sessions, temp and shared caches.
+  - name: '{{STACKBLAZE_APP_NAME}}-moodledata'
     emptyDir: false
-    mountPath: /bitnami/moodle
-    name: moodle-app
-    size: 5Gi
+    mountPath: /var/www/moodledata
+    size: 10Gi
     storageClass: shared
-  - accessModes:
+    accessModes:
     - ReadWriteMany
-    emptyDir: false
-    mountPath: /bitnami/moodledata
-    name: '{{STACKBLAZE_APP_NAME}}-data'
-    size: 5Gi
-    storageClass: shared
-  cronjobs: []
+  # Moodle's cron, every minute. Task pods do not mount the app's volumes, and
+  # admin/cli/cron.php needs the code and moodledata, so the task calls
+  # upstream's web cron entry point (admin/cron.php, the same
+  # \core\cron::run_main_process) on the app's own Service; the run happens in
+  # the web pod, which has both. cronclionly is off and the run needs the
+  # generated MOODLE_CRON_PASSWORD (config.php), sent as a POST field so it
+  # stays out of the access log. The task fails when the run
+  # does not report "Cron run completed correctly".
+  cronjobs:
+  - name: moodle-cron
+    schedule: '* * * * *'
+    concurrencyPolicy: Forbid
+    restartPolicy: Never
+    backoffLimit: 0
+    activeDeadlineSeconds: 1800
+    ttlSecondsAfterFinished: 3600
+    image: docker.io/curlimages/curl:8.24.0
+    command:
+    - /bin/sh
+    - -c
+    - |
+      out="$(curl -sS --connect-timeout 10 --max-time 1750 --data-urlencode "password=${MOODLE_CRON_PASSWORD}" \
+        "http://{{STACKBLAZE_APP_NAME}}-kuberoapp/admin/cron.php")"
+      rc=$?
+      if [ "$rc" = 7 ] || { [ "$rc" = 28 ] && [ -z "$out" ]; }; then
+        echo "Moodle is not answering yet (first install or restart); skipped this minute"
+        exit 0
+      fi
+      printf '%s\n' "$out" | tail -n 25
+      [ "$rc" = 0 ] && printf '%s' "$out" | grep -q 'Cron run completed correctly'
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
   image:
     containerPort: '80'
-    pullPolicy: Always
-    repository: docker.io/elestio/moodle
-    tag: latest
+    pullPolicy: IfNotPresent
+    # Moodle HQ's PHP 8.4 + Apache runtime for Moodle (Debian bookworm).
+    repository: docker.io/moodlehq/moodle-php-apache
+    tag: 8.4-bookworm
+    # Before the image's own entrypoint (moodle-docker-php-entrypoint):
+    # 1. fetch the release tarball once onto the volume and check MOODLE_SHA256;
+    # 2. unpack it into /var/www/html (root-owned, read-only to Apache), whose
+    #    public/ folder the image serves, and write config.php from the
+    #    environment;
+    # 3. production PHP and Apache settings;
+    # 4. wait for a real database login;
+    # 5. empty database: admin/cli/install_database.php with the generated admin
+    #    password, then check the admin exists; installed: admin/cli/upgrade.php
+    #    (a no-op unless MOODLE_VERSION changed). Apache only starts after this,
+    #    so the web installer is never served.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -euo pipefail
+      log() { echo "[stackblaze] $*"; }
+      : "${MOODLE_VERSION:?}" "${MOODLE_SHA256:?}" "${MOODLE_WWWROOT:?}"
+      DATA=/var/www/moodledata
+      CODE=/var/www/html
+      mkdir -p "$DATA/.stackblaze"
+      chown www-data:www-data "$DATA"
+      chmod 0770 "$DATA"
+      tgz="$DATA/.stackblaze/moodle-$MOODLE_VERSION.tgz"
+      if ! echo "$MOODLE_SHA256  $tgz" | sha256sum -c --status 2>/dev/null; then
+        IFS=. read -r maj min _ <<< "$MOODLE_VERSION"
+        url="https://download.moodle.org/download.php/direct/stable$(printf '%d%02d' "$maj" "$min")/moodle-$MOODLE_VERSION.tgz"
+        log "downloading $url"
+        curl -fsSL --retry 5 --retry-delay 5 -o "$tgz.part" "$url"
+        echo "$MOODLE_SHA256  $tgz.part" | sha256sum -c --status || { log "SHA-256 mismatch for moodle-$MOODLE_VERSION.tgz"; rm -f "$tgz.part"; exit 1; }
+        mv "$tgz.part" "$tgz"
+        find "$DATA/.stackblaze" -name 'moodle-*.tgz' ! -name "moodle-$MOODLE_VERSION.tgz" -delete
+      fi
+      log "unpacking Moodle $MOODLE_VERSION"
+      find "$CODE" -mindepth 1 -delete
+      tar -xzf "$tgz" -C "$CODE" --strip-components=1 --no-same-owner
+      cat > "$CODE/config.php" <<'PHP'
+      <?php
+      unset($CFG);
+      global $CFG;
+      $CFG = new stdClass();
+      $CFG->dbtype    = 'pgsql';
+      $CFG->dblibrary = 'native';
+      $CFG->dbhost    = getenv('MOODLE_DB_HOST');
+      $CFG->dbname    = getenv('MOODLE_DB_NAME');
+      $CFG->dbuser    = getenv('MOODLE_DB_USER');
+      $CFG->dbpass    = getenv('MOODLE_DB_PASSWORD');
+      $CFG->prefix    = 'mdl_';
+      $CFG->dboptions = ['dbpersist' => false, 'dbsocket' => false, 'dbport' => (string) getenv('MOODLE_DB_PORT')];
+      $CFG->wwwroot   = rtrim((string) getenv('MOODLE_WWWROOT'), '/');
+      $CFG->dataroot  = '/var/www/moodledata';
+      $CFG->localcachedir = '/var/cache/moodle';
+      $CFG->admin     = 'admin';
+      $CFG->directorypermissions = 02770;
+      $CFG->routerconfigured = true;
+      $CFG->sslproxy  = true;
+      $CFG->upgradekey = (string) getenv('MOODLE_UPGRADE_KEY');
+      $CFG->cronclionly = false;
+      $CFG->cronremotepassword = (string) getenv('MOODLE_CRON_PASSWORD');
+      $CFG->disableupdateautodeploy = true;
+      if (getenv('MOODLE_SMTP_HOSTS')) {
+          $CFG->smtphosts    = getenv('MOODLE_SMTP_HOSTS');
+          $CFG->smtpuser     = (string) getenv('MOODLE_SMTP_USER');
+          $CFG->smtppass     = (string) getenv('MOODLE_SMTP_PASSWORD');
+          $CFG->smtpsecure   = (string) getenv('MOODLE_SMTP_SECURE');
+          $CFG->smtpauthtype = 'LOGIN';
+      }
+      if (getenv('MOODLE_NOREPLY_ADDRESS')) {
+          $from = trim((string) getenv('MOODLE_NOREPLY_ADDRESS'));
+          if (preg_match('/<([^>]+)>/', $from, $m)) {
+              $from = $m[1];
+          }
+          $CFG->noreplyaddress = $from;
+      }
+      require_once(__DIR__ . '/lib/setup.php');
+      PHP
+      chown -R root:root "$CODE"
+      chmod -R go-w "$CODE"
+      mkdir -p /var/cache/moodle && chown www-data:www-data /var/cache/moodle
+      cat > /usr/local/etc/php/conf.d/90-stackblaze.ini <<INI
+      memory_limit = ${PHP_MEMORY_LIMIT:-512M}
+      display_errors = Off
+      log_errors = On
+      error_log = /dev/stderr
+      expose_php = Off
+      max_execution_time = 300
+      opcache.memory_consumption = 192
+      opcache.max_accelerated_files = 20000
+      opcache.revalidate_freq = 60
+      INI
+      cat > /etc/apache2/conf-enabled/zz-stackblaze.conf <<'CONF'
+      ServerName localhost
+      ServerTokens Prod
+      ServerSignature Off
+      <IfModule mpm_prefork_module>
+        MaxRequestWorkers 24
+      </IfModule>
+      CONF
+      dbq() {
+        php -r '
+          $c = @pg_connect(sprintf("host=%s port=%s dbname=%s user=%s password=%s connect_timeout=5",
+            getenv("MOODLE_DB_HOST"), getenv("MOODLE_DB_PORT"), getenv("MOODLE_DB_NAME"),
+            getenv("MOODLE_DB_USER"), getenv("MOODLE_DB_PASSWORD")));
+          if (!$c) { exit(2); }
+          $r = @pg_query($c, $argv[1]);
+          if (!$r) { exit(3); }
+          $row = pg_fetch_row($r);
+          echo $row ? (string) $row[0] : "";' "$1"
+      }
+      log "waiting for a database login"
+      for i in $(seq 1 150); do
+        if dbq 'SELECT 1' >/dev/null 2>&1; then break; fi
+        [ "$i" = 150 ] && { log "database not reachable"; exit 1; }
+        sleep 2
+      done
+      cd "$CODE"
+      has_config="$(dbq "SELECT to_regclass('public.mdl_config') IS NOT NULL")"
+      if [ "$has_config" != "t" ]; then
+        log "empty database: installing Moodle $MOODLE_VERSION"
+        runuser -u www-data -- php admin/cli/install_database.php --agree-license --lang=en \
+          --adminuser="$MOODLE_ADMIN_USER" --adminpass="$MOODLE_ADMIN_PASSWORD" \
+          --adminemail="$MOODLE_ADMIN_EMAIL" --fullname="$MOODLE_SITE_FULLNAME" \
+          --shortname="$MOODLE_SITE_SHORTNAME" > /tmp/moodle-install.log 2>&1 \
+          || { tail -n 40 /tmp/moodle-install.log; log "install_database.php failed"; exit 1; }
+        tail -n 3 /tmp/moodle-install.log
+        admins="$(dbq "SELECT count(*) FROM mdl_user WHERE username = '$MOODLE_ADMIN_USER' AND deleted = 0")"
+        [ "$admins" = "1" ] || { log "install finished but the admin account is missing"; exit 1; }
+        log "installed; admin user is $MOODLE_ADMIN_USER"
+      else
+        version="$(dbq "SELECT value FROM mdl_config WHERE name = 'version'")"
+        [ -n "$version" ] || { log "mdl_config exists but has no version: a failed install; refusing to start"; exit 1; }
+        log "installed (version $version); running admin/cli/upgrade.php"
+        runuser -u www-data -- php admin/cli/upgrade.php --non-interactive > /tmp/moodle-upgrade.log 2>&1 \
+          || { tail -n 40 /tmp/moodle-upgrade.log; log "upgrade.php failed"; exit 1; }
+        tail -n 3 /tmp/moodle-upgrade.log
+      fi
+      exec moodle-docker-php-entrypoint apache2-foreground
     run:
+      # Apache starts as root and serves as www-data, which owns moodledata.
       securityContext:
         readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    # Loads config.php, connects to PostgreSQL and opens moodledata; probes
+    # reach the pod IP, so Moodle answers with its wwwroot redirect (303).
+    path: /login/index.php
+    startupSeconds: 600
+    timeoutSeconds: 10
+    periodSeconds: 15
