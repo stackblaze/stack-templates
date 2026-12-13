@@ -3,18 +3,27 @@ kind: KuberoApp
 metadata:
   name: firefly-iii
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: "Self-hosted personal finance manager \u2014\
-      \ transactions, budgets, bills, piggy banks, reports, and recurring transactions.\
-      \ Full-featured money management."
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: Firefly III is a self-hosted personal finance
+      manager for tracking accounts, transactions, budgets, bills, piggy banks and
+      recurring transactions, with reports on where your money goes.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/firefly-iii/icon.png
-    kubero.dev/template.installation: "APP_KEY must be exactly 32 characters \u2014\
-      \ generate with: openssl rand -base64 24 | tr -d '/+=' | head -c 32. On first\
-      \ visit, register the first user (becomes admin). Configure your currencies,\
-      \ accounts, and categories. For automatic bank import, deploy the separate Firefly\
-      \ III Data Importer container. File uploads go to the firefly-iii-uploads volume."
-    kubero.dev/template.links: '["https://docs.firefly-iii.org/", "https://hub.docker.com/r/fireflyiii/core"]'
-    kubero.dev/template.screenshots: '["https://www.firefly-iii.org/assets/logo/wall.png"]'
+    kubero.dev/template.installation: 'Sign in with the email address in FIREFLY_ADMIN_EMAIL
+      and the password generated in FIREFLY_ADMIN_PASSWORD (under Variables). The
+      first start creates this owner account before the web server opens, so there
+      is no open registration page: Firefly III runs in single user mode, and you
+      invite other people from Administration > Users. Set FIREFLY_ADMIN_EMAIL to
+      your own address before the first deploy, or change it later in your profile
+      (Options > Profile), so password resets reach you. The Email add-on sends password
+      resets, invitations, bill reminders and security notifications. Recurring transactions,
+      auto budgets, bill reminders and webhooks run from the firefly-cron scheduled
+      task every hour, which calls Firefly III''s cron endpoint with the generated
+      STATIC_CRON_TOKEN. Attachments are kept on the /var/www/html/storage/upload
+      volume; everything else is stored in PostgreSQL. The bank import tool (Firefly
+      III Data Importer) is a separate app and is not included. Firefly III is AGPL-3.0
+      licensed.'
+    kubero.dev/template.links: '["https://docs.firefly-iii.org/", "https://docs.firefly-iii.org/how-to/firefly-iii/advanced/cron/", "https://hub.docker.com/r/fireflyiii/core"]'
+    kubero.dev/template.screenshots: '[]'
     kubero.dev/template.source: https://github.com/firefly-iii/firefly-iii
     kubero.dev/template.categories: '["finance", "productivity", "utilities"]'
     kubero.dev/template.title: Firefly III
@@ -24,33 +33,40 @@ metadata:
 spec:
   name: firefly-iii
   deploymentstrategy: docker
+  # Dependency check (Firefly III v6.7.17, fireflyiii/core:version-6.7.17):
+  # - Image: the official fireflyiii/core image (serversideup PHP 8.6, nginx +
+  #   PHP-FPM under s6, user www-data uid 33, port 8080). Its entrypoint runs
+  #   firefly-iii:create-database and firefly-iii:upgrade-database on start.
+  # - Database: yes. DB_CONNECTION pgsql (.env.example, config/database.php);
+  #   PostgreSQL (CloudNativePG) add-on.
+  # - Cache / sessions: none needed. CACHE_STORE and SESSION_DRIVER default to
+  #   file (.env.example); Redis is optional, so no Valkey add-on.
+  # - Volume: yes, /var/www/html/storage/upload (the image's VOLUME; attachments).
+  # - S3: not supported by Firefly III.
+  # - SMTP: yes. Password resets, invitations, bill reminders, new login and
+  #   security notifications (MAIL_* in .env.example, config/mail.php).
+  # - Cron: yes. /api/v1/cron/<STATIC_CRON_TOKEN> runs recurring transactions,
+  #   auto budgets, exchange rates, bill reminders and webhooks (upstream
+  #   docker-compose.yml "cron" service). See cronjobs below.
   addons:
-  - displayName: MariaDB
+  - displayName: PostgreSQL (CloudNativePG)
     env: []
-    icon: /img/addons/mysql.svg
+    icon: /img/addons/pgsql.svg
     id: kubero-operator
-    kind: MariaDB
+    kind: Cluster
     resourceDefinitions:
-      MariaDB:
-        apiVersion: k8s.mariadb.com/v1alpha1
-        kind: MariaDB
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-db'
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
         spec:
-          metrics:
-            enabled: true
-          rootPasswordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-db-root'
-            key: password
-          database: firefly-iii
-          username: firefly-iii
-          passwordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-db-app'
-            key: password
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:17
+          primaryUpdateStrategy: unsupervised
           storage:
+            storageClass: smart
             size: 5Gi
-            storageClassName: fast
-          replicas: 1
           resources:
             requests:
               cpu: 100m
@@ -58,93 +74,248 @@ spec:
             limits:
               cpu: '1'
               memory: 1Gi
-      rootSecret:
+          bootstrap:
+            initdb:
+              database: firefly
+              owner: firefly
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO firefly
+              - GRANT CREATE ON SCHEMA public TO firefly
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO firefly
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-db-root'
-        type: Opaque
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
         stringData:
-          password: firefly-iii
-      appSecret:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-db-app'
-        type: Opaque
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
         stringData:
-          password: firefly-iii
-  - displayName: Valkey
-    env: []
-    icon: /img/addons/redis.svg
-    id: kubero-operator
-    kind: Valkey
-    resourceDefinitions:
-      Valkey:
-        apiVersion: rds.valkey.buf.red/v1alpha1
-        kind: Valkey
-        metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-cache'
-        spec:
-          version: '8.0'
-          arch: replica
-          replicas:
-            shards: 1
-            replicasOfShard: 1
-          access:
-            serviceType: ClusterIP
-          storage:
-            capacity: 1Gi
-            storageClassName: fast
-          resources:
-            requests:
-              cpu: 50m
-              memory: 256Mi
-            limits:
-              cpu: 500m
-              memory: 256Mi
+          username: firefly
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"): Laravel's SMTP mailer, STARTTLS
+  # on the relay's port 587. A "Name" <address> SMTP_FROM is reduced to the bare
+  # address by the start command (Firefly III sends as "Firefly III Mailer").
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAIL_MAILER
+      value: smtp
+    - name: MAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: MAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: MAIL_USERNAME
+      value: '$(SMTP_USER)'
+    - name: MAIL_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: MAIL_ENCRYPTION
+      value: tls
+    - name: MAIL_FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
   envVars:
+  # Owner account, created on the first start (see the start command).
+  - name: FIREFLY_ADMIN_EMAIL
+    value: admin@example.com
+  - name: FIREFLY_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Receives admin notifications (new users, errors).
+  - name: SITE_OWNER
+    value: '$(FIREFLY_ADMIN_EMAIL)'
+  # Laravel AES-256-CBC key: exactly 32 characters. Changing it later logs
+  # everyone out and makes encrypted data unreadable.
   - name: APP_KEY
-    value: SomeRandomStringOf32CharsExactly
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  # Must be exactly 32 characters; the firefly-cron task sends it.
+  - name: STATIC_CRON_TOKEN
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
   - name: APP_URL
     value: '{{STACKBLAZE_APP_URL}}'
   - name: APP_ENV
     value: production
+  - name: APP_DEBUG
+    value: 'false'
+  - name: APP_LOG_LEVEL
+    value: notice
+  - name: LOG_CHANNEL
+    value: stdout
+  # Upstream's .env.example value: the audit log (logins, visited pages with
+  # email and IP) stays off. Set it to info to turn it on.
+  - name: AUDIT_LOG_LEVEL
+    value: emergency
+  - name: TZ
+    value: UTC
+  - name: DEFAULT_LANGUAGE
+    value: en_US
   - name: DB_CONNECTION
-    value: mysql
+    value: pgsql
   - name: DB_HOST
-    value: '$(MYSQL_HOST)'
+    value: '$(PGHOST)'
   - name: DB_PORT
-    value: '$(MYSQL_PORT)'
+    value: '$(PGPORT)'
   - name: DB_DATABASE
-    value: '$(MYSQL_DATABASE)'
+    value: '$(PGDATABASE)'
   - name: DB_USERNAME
-    value: '$(MYSQL_USER)'
+    value: '$(PGUSER)'
   - name: DB_PASSWORD
-    value: '$(MYSQL_PASSWORD)'
-  - name: REDIS_HOST
-    value: '$(REDISHOST)'
-  - name: REDIS_PORT
-    value: '$(REDISPORT)'
-  - name: CACHE_DRIVER
-    value: redis
-  - name: SESSION_DRIVER
-    value: redis
+    value: '$(PGPASSWORD)'
+  # The platform's edge terminates TLS in front of the app.
   - name: TRUSTED_PROXIES
     value: '**'
+  - name: COOKIE_SECURE
+    value: 'true'
   extraVolumes:
-  - accessModes:
-    - ReadWriteMany
+  # Attachments (the image's VOLUME).
+  - name: '{{STACKBLAZE_APP_NAME}}-uploads'
     emptyDir: false
     mountPath: /var/www/html/storage/upload
-    name: '{{STACKBLAZE_APP_NAME}}-uploads'
     size: 5Gi
     storageClass: shared
-  cronjobs: []
+    accessModes:
+    - ReadWriteMany
+  # Firefly III's cron, as upstream's docker-compose "cron" service does it:
+  # an HTTP call to /api/v1/cron/<STATIC_CRON_TOKEN> on the app's own Service.
+  # Each job keeps its own last-run time and fires at most once a day, so an
+  # hourly call catches up after a restart. The task fails unless Firefly III
+  # answers with its JSON report.
+  cronjobs:
+  - name: firefly-cron
+    schedule: '17 * * * *'
+    concurrencyPolicy: Forbid
+    restartPolicy: Never
+    backoffLimit: 0
+    activeDeadlineSeconds: 900
+    ttlSecondsAfterFinished: 3600
+    image: docker.io/curlimages/curl:8.24.0
+    command:
+    - /bin/sh
+    - -c
+    - |
+      out="$(curl -sS --connect-timeout 10 --max-time 850 -H 'Accept: application/json' \
+        "http://{{STACKBLAZE_APP_NAME}}-kuberoapp/api/v1/cron/${STATIC_CRON_TOKEN}")"
+      rc=$?
+      if [ "$rc" = 7 ] || { [ "$rc" = 28 ] && [ -z "$out" ]; }; then
+        echo "Firefly III is not answering yet (first start or restart); skipped this hour"
+        exit 0
+      fi
+      printf '%s\n' "$out" | head -c 4000; echo
+      [ "$rc" = 0 ] && printf '%s' "$out" | grep -q '"recurring_transactions"'
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  image:
+    containerPort: '8080'
+    pullPolicy: IfNotPresent
+    repository: docker.io/fireflyiii/core
+    tag: version-6.7.17
+    # Before the image's own entrypoint (docker-php-serversideup-entrypoint
+    # /init, which runs Firefly III's migrations and starts nginx + PHP-FPM):
+    # 1. reduce a "Name" <address> MAIL_FROM to the bare address;
+    # 2. wait for a real PostgreSQL login;
+    # 3. no user yet: run Firefly III's own create-database and
+    #    upgrade-database, create the owner account from FIREFLY_ADMIN_EMAIL /
+    #    FIREFLY_ADMIN_PASSWORD through the same registration event the web
+    #    form fires (owner role, user group, exchange rates), and check it.
+    #    The web server only starts after this, so registration is never open:
+    #    single user mode refuses sign-ups once a user exists;
+    # 4. restore the OAuth (Passport) key pair Firefly III keeps encrypted in
+    #    the database, so personal access tokens survive a new pod.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -euo pipefail
+      log() { echo "[stackblaze] $*"; }
+      cd /var/www/html
+      if [ -n "${MAIL_FROM:-}" ]; then
+        case "$MAIL_FROM" in *'<'*'>'*) MAIL_FROM="${MAIL_FROM##*<}"; MAIL_FROM="${MAIL_FROM%%>*}" ;; esac
+        export MAIL_FROM
+      fi
+      cat > /tmp/stackblaze-init.php <<'PHP'
+      <?php
+      declare(strict_types=1);
+      $mode = $argv[1] ?? '';
+      if ('wait' === $mode || 'users' === $mode) {
+          $dsn = sprintf('pgsql:host=%s;port=%s;dbname=%s;connect_timeout=5', getenv('DB_HOST'), getenv('DB_PORT'), getenv('DB_DATABASE'));
+          try {
+              $pdo = new PDO($dsn, (string) getenv('DB_USERNAME'), (string) getenv('DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+              if ('users' === $mode) {
+                  $has = $pdo->query("SELECT to_regclass('public.users') IS NOT NULL")->fetchColumn();
+                  echo $has ? (string) $pdo->query('SELECT count(*) FROM users')->fetchColumn() : '0';
+              }
+              exit(0);
+          } catch (Throwable $e) {
+              exit(2);
+          }
+      }
+      require '/var/www/html/vendor/autoload.php';
+      $app = require '/var/www/html/bootstrap/app.php';
+      $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+      if ('first-user' === $mode) {
+          if (FireflyIII\User::count() > 0) {
+              echo "a user exists already\n";
+              exit(0);
+          }
+          // The welcome mails of the registration event go to the log, not out.
+          config(['mail.default' => 'log']);
+          $user = FireflyIII\User::create(['email' => (string) getenv('FIREFLY_ADMIN_EMAIL'), 'password' => bcrypt((string) getenv('FIREFLY_ADMIN_PASSWORD'))]);
+          event(new FireflyIII\Events\Security\System\NewUserRegistered(new FireflyIII\Notifications\Notifiables\OwnerNotifiable(), $user));
+          $user = $user->fresh();
+          $repo = app(FireflyIII\Repositories\User\UserRepositoryInterface::class);
+          if (1 !== FireflyIII\User::count() || !$repo->hasRole($user, 'owner') || null === $user->user_group_id) {
+              fwrite(STDERR, "owner account incomplete\n");
+              exit(1);
+          }
+          echo "created the owner account\n";
+          exit(0);
+      }
+      if ('restore-keys' === $mode) {
+          if (FireflyIII\Support\System\OAuthKeys::keysInDatabase() && !FireflyIII\Support\System\OAuthKeys::hasKeyFiles()) {
+              echo FireflyIII\Support\System\OAuthKeys::restoreKeysFromDB() ? "restored\n" : "not restored\n";
+          }
+          exit(0);
+      }
+      exit(3);
+      PHP
+      log "waiting for a database login"
+      for i in $(seq 1 150); do
+        if php /tmp/stackblaze-init.php wait; then break; fi
+        [ "$i" = 150 ] && { log "database not reachable"; exit 1; }
+        sleep 2
+      done
+      users="$(php /tmp/stackblaze-init.php users)"
+      if [ "$users" = "0" ]; then
+        log "no user yet: installing the database and creating the owner account"
+        php artisan firefly-iii:create-database
+        php artisan firefly-iii:upgrade-database > /tmp/firefly-upgrade.log 2>&1 \
+          || { tail -n 40 /tmp/firefly-upgrade.log; log "upgrade-database failed"; exit 1; }
+        php /tmp/stackblaze-init.php first-user
+      else
+        log "installed ($users users)"
+        php /tmp/stackblaze-init.php restore-keys
+      fi
+      exec docker-php-serversideup-entrypoint /init
+    run:
+      securityContext:
+        runAsUser: 33
+        runAsGroup: 33
+        readOnlyRootFilesystem: false
   resources:
     requests:
       cpu: 250m
@@ -154,15 +325,8 @@ spec:
       memory: 1Gi
   healthcheck:
     enabled: true
+    # Firefly III's own health route: counts users, so it fails without the database.
     path: /health
-    startupSeconds: 300
+    startupSeconds: 600
     timeoutSeconds: 5
     periodSeconds: 10
-  image:
-    containerPort: '8080'
-    pullPolicy: Always
-    repository: docker.io/fireflyiii/core
-    tag: latest
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
