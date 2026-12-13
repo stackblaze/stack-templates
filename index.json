@@ -13694,36 +13694,42 @@
   },
   {
    "name": "firefly-iii",
-   "description": "Self-hosted personal finance manager \u2014 transactions, budgets, bills, piggy banks, reports, and recurring transactions. Full-featured money management.",
+   "description": "Firefly III is a self-hosted personal finance manager for tracking accounts, transactions, budgets, bills, piggy banks and recurring transactions, with reports on where your money goes.",
    "source": "https://github.com/firefly-iii/firefly-iii",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/firefly-iii/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1f16814b35888bae38649102623a8c37fabccbb1/services/firefly-iii/icon.png",
    "website": "https://www.firefly-iii.org",
-   "installation": "",
-   "architecture": [],
+   "installation": "Sign in with the email address in FIREFLY_ADMIN_EMAIL and the password generated in FIREFLY_ADMIN_PASSWORD (under Variables). The first start creates this owner account before the web server opens, so there is no open registration page: Firefly III runs in single user mode, and you invite other people from the user administration page (/settings/users). Set FIREFLY_ADMIN_EMAIL to your own address before the first deploy, or change it later on your profile page (/profile), so password resets reach you. The Email add-on sends password resets, invitations, bill reminders and security notifications. Recurring transactions, auto budgets, bill reminders and webhooks run from the firefly-cron scheduled task every hour, which calls Firefly III's cron endpoint with the generated STATIC_CRON_TOKEN. Attachments are kept on the /var/www/html/storage/upload volume; everything else is stored in PostgreSQL. The bank import tool (Firefly III Data Importer) is a separate app and is not included. Firefly III is AGPL-3.0 licensed.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "finance",
     "productivity",
     "utilities"
    ],
    "screenshots": [
-    "https://www.firefly-iii.org/assets/logo/wall.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1f16814b35888bae38649102623a8c37fabccbb1/services/firefly-iii/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1f16814b35888bae38649102623a8c37fabccbb1/services/firefly-iii/screenshot-budgets.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1f16814b35888bae38649102623a8c37fabccbb1/services/firefly-iii/screenshot-report.png"
    ],
    "links": [
     "https://docs.firefly-iii.org/",
+    "https://docs.firefly-iii.org/how-to/firefly-iii/advanced/cron/",
     "https://hub.docker.com/r/fireflyiii/core"
    ],
    "addons": [
-    "MariaDB",
-    "Valkey"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 16000,
-   "forks": 0,
-   "watchers": 16000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 1000,
+   "stars": 25482,
+   "forks": 2431,
+   "watchers": 172,
+   "issues": 154,
+   "last_updated": "2026-12-13T22:11:46Z",
+   "last_pushed": "2026-12-13T19:56:11Z",
+   "created_at": "2014-06-28T07:37:32Z",
+   "size": 324428,
    "language": "PHP",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/firefly-iii/app.yaml",
