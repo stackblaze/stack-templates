@@ -1302,11 +1302,11 @@
   },
   {
    "name": "stirling-pdf",
-   "description": "Stirling PDF is a hosted web application that allows you to perform various operations on PDF files, such as splitting and adding images.",
-   "source": "https://github.com/Frooodle/Stirling-PDF",
-   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0522dea0f303d9707196108356d351e1ebde3b59/services/stirling-pdf/icon.png",
-   "website": "https://docs.stirlingpdf.com/",
-   "installation": "First boot may take several minutes while Java starts and optional assets download.",
+   "description": "Edit, convert, sign and secure PDFs in your browser. Merge, split, compress, OCR, redact and 50+ more tools, with every file processed on your own server.",
+   "source": "https://github.com/Stirling-Tools/Stirling-PDF",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/icon.png",
+   "website": "https://www.stirlingpdf.com",
+   "installation": "Sign in as admin (SECURITY_INITIALLOGIN_USERNAME) with the password generated in SECURITY_INITIALLOGIN_PASSWORD (both under Variables). Login is on from the first start, so the tools and the API are not open to the public; the default admin/stirling account is never created. Change the password under Settings > Account (the variable is only used while no account exists). Five wrong passwords lock that account for two hours; a redeploy clears the lock. Add people under Settings > People; with the Email add-on connected, Stirling PDF can email them an invite link. The free self-hosted tier allows up to 5 user accounts; more users, SSO and an external database need a Stirling PDF licence (premium key). Settings, the user database (H2), signing keys and files saved in the app persist on the shared volume at /configs; saved signatures and custom branding at /customFiles. The AI assistant is off; it needs your own model API key. First start takes 1 to 3 minutes while Java and the Office converter warm up.",
    "architecture": [
     "linux/amd64",
     "linux/arm64"
@@ -1317,21 +1317,24 @@
     "work"
    ],
    "screenshots": [
-    "https://media.stackblaze.cloud/templates/stirling-pdf/demo.mp4",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0522dea0f303d9707196108356d351e1ebde3b59/services/stirling-pdf/dashboard.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0522dea0f303d9707196108356d351e1ebde3b59/services/stirling-pdf/screenshot-login.png",
-    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0522dea0f303d9707196108356d351e1ebde3b59/services/stirling-pdf/screenshot-watermark.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-files.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-merge.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-watermark.png"
    ],
-   "links": [],
-   "addons": [],
-   "stars": 78556,
-   "forks": 6876,
-   "watchers": 78556,
-   "issues": 394,
-   "last_updated": "2026-05-11T12:36:12Z",
-   "last_pushed": "2026-05-11T11:10:23Z",
+   "links": [
+    "https://docs.stirlingpdf.com/"
+   ],
+   "addons": [
+    "Smtp"
+   ],
+   "stars": 98767,
+   "forks": 9263,
+   "watchers": 98767,
+   "issues": 483,
+   "last_updated": "2026-12-13T21:51:45Z",
+   "last_pushed": "2026-12-13T15:32:34Z",
    "created_at": "2023-01-27T18:22:42Z",
-   "size": 276295,
+   "size": 740738,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/stirling-pdf/app.yaml",
@@ -3121,11 +3124,11 @@
   },
   {
    "name": "kimai",
-   "description": "Kimai is a web-based multi-user time-tracking application. Works great for everyone: freelancers, companies, organizations",
+   "description": "Kimai is an open source time tracker for freelancers and teams, with customers, projects and activities, a running timer, timesheets, reports, exports and invoices.",
    "source": "https://github.com/kimai/kimai",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/kimai/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3b2001e587a8c9b3b39f18f3da05341b4091bc12/services/kimai/icon.png",
    "website": "https://www.kimai.org",
-   "installation": "",
+   "installation": "Sign in with the username admin (or the email in ADMINMAIL) and the password generated in ADMINPASS (both under Variables). The first start creates the database tables and takes about a minute. After signing in, change the admin email in your profile to a real address you read, so password resets reach you; ADMINMAIL and ADMINPASS are only used while the admin account does not exist yet. If you add a custom domain, also add it to TRUSTED_HOSTS, or Kimai answers it with an error. Self registration is off: add colleagues under System, Users. The Email add-on sends password resets and other Kimai mail. Invoice and export templates you upload, generated invoices and plugins are kept on the /opt/kimai/var/data volume. APP_SECRET is generated per deploy; changing it logs everyone out.",
    "architecture": [
     "linux/amd64",
     "linux/arm64"
@@ -3135,20 +3138,26 @@
     "productivity"
    ],
    "screenshots": [
-    "https://www.kimai.org/images/screenshots/screenshot-dashboard.webp"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3b2001e587a8c9b3b39f18f3da05341b4091bc12/services/kimai/screenshot-timesheet.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3b2001e587a8c9b3b39f18f3da05341b4091bc12/services/kimai/screenshot-report.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3b2001e587a8c9b3b39f18f3da05341b4091bc12/services/kimai/screenshot-calendar.png"
    ],
-   "links": [],
+   "links": [
+    "https://www.kimai.org/documentation/",
+    "https://www.kimai.org/documentation/docker.html"
+   ],
    "addons": [
-    "MariaDB"
+    "MariaDB",
+    "Smtp"
    ],
-   "stars": 4641,
-   "forks": 775,
-   "watchers": 4641,
-   "issues": 325,
-   "last_updated": "2026-05-11T12:26:37Z",
-   "last_pushed": "2026-05-08T12:13:36Z",
+   "stars": 5215,
+   "forks": 901,
+   "watchers": 5215,
+   "issues": 112,
+   "last_updated": "2026-12-13T21:20:08Z",
+   "last_pushed": "2026-12-13T22:22:00Z",
    "created_at": "2016-10-20T17:06:34Z",
-   "size": 53026,
+   "size": 68005,
    "language": "PHP",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/kimai/app.yaml",
@@ -3695,34 +3704,42 @@
   },
   {
    "name": "wikijs",
-   "description": "Wiki.js is a modern, lightweight and powerful wiki app built on Node.js, Git and Markdown.",
-   "source": "https://github.com/Requarks/wiki",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wikijs/icon.png",
+   "description": "Wiki.js is a modern, lightweight and powerful wiki built on Node.js, with a Markdown, visual and code editor, page history, tags and built-in search.",
+   "source": "https://github.com/requarks/wiki",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf5f594c19fc45496301e250c50a4a9e8d18809d/services/wikijs/icon.png",
    "website": "https://js.wiki/",
-   "installation": "",
-   "architecture": [],
+   "installation": "Sign in at the app URL with the email in WIKIJS_ADMIN_EMAIL and the password generated in WIKIJS_ADMIN_PASSWORD (both under Variables). The administrator is created on the first start while Wiki.js listens on loopback only, so the setup wizard is never public; the first start takes about a minute. After signing in, change the admin email in your profile to a real address you read, so password resets reach you; the variables are only used for that first install. The wiki is private: self-registration is off and anonymous visitors are sent to the login page. To publish pages to anyone, give the Guests group read access in Administration, Groups. Add people in Administration, Users. Password resets are sent through the Email add-on; its settings are written to Administration, Mail on every start, so change mail there only with the add-on disconnected. Leave Send welcome email off when adding a user: Wiki.js 2.5 ships without that email template, so share the first password yourself or let the person use Forgot password. Pages, history and uploaded images and files are stored in PostgreSQL. Telemetry is off.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "documentation",
-    "work",
-    "collaboration",
-    "utilities"
+    "knowledgebase",
+    "collaboration"
    ],
    "screenshots": [
-    "https://js.wiki/legacy/logo_browserstack.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf5f594c19fc45496301e250c50a4a9e8d18809d/services/wikijs/screenshot-page.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf5f594c19fc45496301e250c50a4a9e8d18809d/services/wikijs/screenshot-editor.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf5f594c19fc45496301e250c50a4a9e8d18809d/services/wikijs/screenshot-search.png"
    ],
-   "links": [],
+   "links": [
+    "https://docs.requarks.io/",
+    "https://docs.requarks.io/install/docker"
+   ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 28306,
-   "forks": 3213,
-   "watchers": 28306,
-   "issues": 181,
-   "last_updated": "2026-05-11T12:35:23Z",
-   "last_pushed": "2026-05-01T10:34:55Z",
+   "stars": 29492,
+   "forks": 3382,
+   "watchers": 29492,
+   "issues": 2,
+   "last_updated": "2026-12-13T20:14:23Z",
+   "last_pushed": "2026-12-13T04:39:24Z",
    "created_at": "2016-08-16T19:35:26Z",
-   "size": 41457,
-   "language": "Vue",
+   "size": 56160,
+   "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wikijs/app.yaml",
    "status": "active",
