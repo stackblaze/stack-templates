@@ -1081,14 +1081,6 @@ To record a QA pass, edit `qa-status.json` and re-run
       <td align="center">—</td>
     </tr>
     <tr>
-      <td><img src="https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/invoiceninja/icon.png" width="32" height="32" alt="invoiceninja" title="invoiceninja" style="vertical-align:middle;border-radius:4px;" /></td>
-      <td><strong>invoiceninja</strong></td>
-      <td align="center"><code>5</code></td>
-      <td>MariaDB, Valkey</td>
-      <td align="center">No</td>
-      <td align="center">—</td>
-    </tr>
-    <tr>
       <td><img src="https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/iomad/icon.png" width="32" height="32" alt="iomad" title="iomad" style="vertical-align:middle;border-radius:4px;" /></td>
       <td><strong>iomad</strong></td>
       <td align="center"><code>latest</code></td>
