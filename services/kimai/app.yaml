@@ -4,12 +4,24 @@ metadata:
   name: kimai
   annotations:
     kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
-    kubero.dev/template.description: 'Kimai is a web-based multi-user time-tracking
-      application. Works great for everyone: freelancers, companies, organizations'
-    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/kimai/icon.png
-    kubero.dev/template.installation: ''
-    kubero.dev/template.links: '[]'
-    kubero.dev/template.screenshots: '["https://www.kimai.org/images/screenshots/screenshot-dashboard.webp"]'
+    kubero.dev/template.description: Kimai is an open source time tracker for
+      freelancers and teams, with customers, projects and activities, a running
+      timer, timesheets, reports, exports and invoices.
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3b2001e587a8c9b3b39f18f3da05341b4091bc12/services/kimai/icon.png
+    kubero.dev/template.installation: 'Sign in with the username admin (or the
+      email in ADMINMAIL) and the password generated in ADMINPASS (both under
+      Variables). The first start creates the database tables and takes about a
+      minute. After signing in, change the admin email in your profile to a real
+      address you read, so password resets reach you; ADMINMAIL and ADMINPASS are
+      only used while the admin account does not exist yet. If you add a custom
+      domain, also add it to TRUSTED_HOSTS, or Kimai answers it with an error.
+      Self registration is
+      off: add colleagues under System, Users. The Email add-on sends password
+      resets and other Kimai mail. Invoice and export templates you upload,
+      generated invoices and plugins are kept on the /opt/kimai/var/data volume.
+      APP_SECRET is generated per deploy; changing it logs everyone out.'
+    kubero.dev/template.links: '["https://www.kimai.org/documentation/", "https://www.kimai.org/documentation/docker.html"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3b2001e587a8c9b3b39f18f3da05341b4091bc12/services/kimai/screenshot-timesheet.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3b2001e587a8c9b3b39f18f3da05341b4091bc12/services/kimai/screenshot-report.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3b2001e587a8c9b3b39f18f3da05341b4091bc12/services/kimai/screenshot-calendar.png"]'
     kubero.dev/template.source: https://github.com/kimai/kimai
     kubero.dev/template.categories: '["work", "productivity"]'
     kubero.dev/template.title: Kimai
@@ -19,39 +31,24 @@ metadata:
 spec:
   name: kimai
   deploymentstrategy: docker
-  envVars:
-  - name: APP_SECRET
-    value: 0LZiQBLw4WvqPlz4cz8RsHJlxNiSqM9B48y4ChyJ5v1oA0L/TPIqRjQNdPZN3iEG
-  - name: ADMINMAIL
-    value: admin@kimai.local
-  - name: ADMINPASS
-    value: changemeplease
-  - name: TRUSTED_HOSTS
-    value: '{{STACKBLAZE_APP_HOST}}|localhost|127.0.0.1|10\..+'
-  - name: TRUSTED_PROXIES
-    value: 10.0.0.0/8,REMOTE_ADDR
-  - name: DATABASE_URL
-    value: 'mysql://$(MYSQL_USER):$(MYSQL_PASSWORD)@$(MYSQL_HOST):$(MYSQL_PORT)/$(MYSQL_DATABASE)?charset=utf8mb4'
-  extraVolumes:
-  - accessModes:
-    - ReadWriteMany
-    emptyDir: false
-    mountPath: /opt/kimai/var/data
-    name: '{{STACKBLAZE_APP_NAME}}-data-volume'
-    size: 1Gi
-    storageClass: shared
-  - accessModes:
-    - ReadWriteMany
-    emptyDir: false
-    mountPath: /opt/kimai/var/plugins
-    name: kimai-plugins-volume
-    size: 1Gi
-    storageClass: shared
-  cronjobs: []
+  # Dependency check (Kimai 2.74.0, docker.io/kimai/kimai2:2.74.0 = the apache
+  # variant; the bare version tags are apache since 2.58.0, `latest` is fpm):
+  # - Database: yes. MySQL or MariaDB only (DATABASE_URL mysql://, .env.dist;
+  #   Dockerfile pdo_mysql). MariaDB add-on.
+  # - Cache: none. Symfony cache is local files (var/cache), sessions are in
+  #   the database (App\Security\SessionHandler, framework.yaml).
+  # - Volume: yes. var/data (data_dir; .appsecret, uploads), var/invoices and
+  #   var/export (uploaded invoice/export templates, Configuration.php
+  #   invoice/export "defaults") and var/plugins (Kernel plugin dir). The
+  #   start command links all three into the one var/data volume.
+  # - S3: no setting exists.
+  # - SMTP: yes. Password reset (user.password_reset defaults to true),
+  #   invitations and notifications through Symfony Mailer
+  #   (framework.yaml mailer dsn = MAILER_URL, sender MAILER_FROM).
   addons:
   - displayName: MariaDB
     env: []
-    icon: /img/addons/mysql.svg
+    icon: /img/addons/mariadb.svg
     id: kubero-operator
     kind: MariaDB
     resourceDefinitions:
@@ -59,17 +56,17 @@ spec:
         apiVersion: k8s.mariadb.com/v1alpha1
         kind: MariaDB
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-kimai-mysql'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb'
         spec:
           metrics:
             enabled: true
           rootPasswordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-kimai-mysql-root'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
             key: password
           database: kimai
           username: kimai
           passwordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-kimai-mysql-app'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
             key: password
           storage:
             size: 5Gi
@@ -86,33 +83,130 @@ spec:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-kimai-mysql-root'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
         type: Opaque
         stringData:
-          password: kimai
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-kimai-mysql-app'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
         type: Opaque
         stringData:
-          password: kimai
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Kimai takes one Symfony Mailer
+  # DSN (MAILER_URL); the start command builds smtp://user:pass@host:port
+  # from these with the user and password URL-encoded (STARTTLS on 587).
+  # MAILER_FROM must be a bare address (KimaiMailer wraps it in an Address
+  # named "Kimai"), so the start command strips a display name.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAILER_HOST
+      value: '$(SMTP_HOST)'
+    - name: MAILER_PORT
+      value: '$(SMTP_PORT)'
+    - name: MAILER_USER
+      value: '$(SMTP_USER)'
+    - name: MAILER_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: MAILER_FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  envVars:
+  - name: DATABASE_URL
+    value: 'mysql://$(MYSQL_USER):$(MYSQL_PASSWORD)@$(MYSQL_HOST):$(MYSQL_PORT)/$(MYSQL_DATABASE)?charset=utf8mb4'
+  # Symfony secret (CSRF, remember-me, signed URLs). Upstream's own format:
+  # bin2hex(random_bytes(32)). Set here, so the image never falls back to
+  # generating one into var/data.
+  - name: APP_SECRET
+    value: '{{STACKBLAZE_GEN_HEX:64}}'
+  # First admin: upstream's entrypoint runs
+  # `kimai:user:create --ignore-existing admin $ADMINMAIL ROLE_SUPER_ADMIN $ADMINPASS`
+  # on every start, which only creates it once.
+  - name: ADMINMAIL
+    value: admin@example.com
+  - name: ADMINPASS
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Absolute URLs for mails sent outside a web request (console commands).
+  - name: DEFAULT_URI
+    value: '{{STACKBLAZE_APP_URL}}'
+  # The platform's ingress is the only way in: trust its X-Forwarded-*
+  # headers so links in mails are https and the login throttle sees the
+  # visitor's address.
+  - name: TRUSTED_PROXIES
+    value: 127.0.0.1,REMOTE_ADDR
+  # Kimai turns password reset off (503) unless TRUSTED_HOSTS is set, because
+  # the reset link is built from the Host header. Allowed: the app's own
+  # host, and bare IPv4 addresses for the platform's health probes, which
+  # call the pod IP directly (the ingress never routes an IP host here).
+  # Add a custom domain inside the parentheses, e.g. |time\.example\.com
+  - name: TRUSTED_HOSTS
+    value: '^(?:{{STACKBLAZE_APP_HOST}}|localhost|[0-9.]+)$'
+  extraVolumes:
+  # var/data plus the invoices, export and plugins dirs linked into it.
+  - name: '{{STACKBLAZE_APP_NAME}}-data'
+    emptyDir: false
+    mountPath: /opt/kimai/var/data
+    size: 2Gi
+    storageClass: shared
+    accessModes:
+    - ReadWriteMany
+  cronjobs: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  image:
+    containerPort: '8001'
+    pullPolicy: IfNotPresent
+    repository: docker.io/kimai/kimai2
+    tag: 2.74.0
+    # Before the image's own /entrypoint.sh (which waits for a real database
+    # login, runs kimai:install, creates the admin and starts Apache as
+    # www-data):
+    # 1. keep uploaded invoice/export templates and plugins on the volume by
+    #    linking var/invoices, var/export and var/plugins into var/data;
+    # 2. turn the Email add-on's settings into Kimai's MAILER_URL and a bare
+    #    MAILER_FROM.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -e
+      V=/opt/kimai/var
+      for d in invoices export plugins; do
+        mkdir -p "$V/data/$d"
+        if [ ! -L "$V/$d" ]; then rm -rf "${V:?}/$d"; ln -s "$V/data/$d" "$V/$d"; fi
+      done
+      if [ -n "${MAILER_HOST:-}" ]; then
+        MAILER_URL="$(php -r 'printf("smtp://%s:%s@%s:%s", rawurlencode((string) getenv("MAILER_USER")), rawurlencode((string) getenv("MAILER_PASSWORD")), getenv("MAILER_HOST"), getenv("MAILER_PORT") ?: "587");')"
+        export MAILER_URL
+      fi
+      case "${MAILER_FROM:-}" in
+        *"<"*">"*) addr="${MAILER_FROM#*<}"; export MAILER_FROM="${addr%%>*}" ;;
+      esac
+      exec /entrypoint.sh
+    run:
+      # The entrypoint starts as root (it chowns var/ and writes .env.local),
+      # then Apache serves as www-data (uid 33).
+      securityContext:
+        readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
   healthcheck:
     enabled: true
-    path: /
+    # The login page reads the system configuration and opens a database
+    # session, so it fails while the database is unreachable.
+    path: /en/login
     startupSeconds: 300
     timeoutSeconds: 5
     periodSeconds: 10
-  image:
-    containerPort: '8001'
-    pullPolicy: Always
-    repository: docker.io/kimai/kimai2
-    tag: apache
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
