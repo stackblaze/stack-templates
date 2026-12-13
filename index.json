@@ -9027,54 +9027,6 @@
    ]
   },
   {
-   "name": "invoiceninja",
-   "description": "Open-source invoicing, billing, payments and expense-tracking platform for freelancers and businesses.",
-   "source": "https://github.com/invoiceninja/invoiceninja",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/invoiceninja/icon.png",
-   "website": "https://invoiceninja.com",
-   "installation": "Invoice Ninja v5 is a Laravel (PHP) app backed by MySQL/MariaDB (it does NOT officially support Postgres); Valkey is wired for cache and queue. BEFORE first boot ROTATE: APP_KEY (must be a 32-char value; generate with `openssl rand -base64 32` and set APP_KEY=base64:<value>) and the MariaDB password (default 'invoiceninja'). APP_URL is pre-filled with {{STACKBLAZE_APP_URL}} and must match the public URL. On first boot the entrypoint runs DB migrations and seeds the admin user from IN_USER_EMAIL / IN_PASSWORD (rotate IN_PASSWORD) - then log in at the app URL and change the password. PDF generation uses the bundled snappdf (headless Chromium) so no companion service is required; set PDF_GENERATOR=snappdf. REQUIRE_HTTPS=false is set because TLS is terminated at the ingress. Uploads, logos and generated PDF invoices persist under /var/www/html/public/storage on the mounted volume. SMTP for mail and optional S3 for storage are configured later via env vars or the Settings UI.",
-   "architecture": [],
-   "categories": [
-    "finance",
-    "work",
-    "productivity"
-   ],
-   "screenshots": [
-    "https://www.invoiceninja.com/wp-content/uploads/2021/01/dashboard.png"
-   ],
-   "links": [
-    "https://invoiceninja.github.io/",
-    "https://github.com/invoiceninja/dockerfiles"
-   ],
-   "addons": [
-    "MariaDB",
-    "Valkey"
-   ],
-   "stars": 8600,
-   "forks": 860,
-   "watchers": 8600,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
-   "language": "PHP",
-   "gitops": false,
-   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/invoiceninja/app.yaml",
-   "status": "active",
-   "license": "Elastic License 2.0",
-   "spdx_id": "NOASSERTION",
-   "dirname": "invoiceninja",
-   "deploymentTypes": [
-    {
-     "id": "standard",
-     "label": "Standard",
-     "default": true,
-     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/invoiceninja/app.yaml"
-    }
-   ]
-  },
-  {
    "name": "iomad",
    "description": "IOMAD is a multi-tenant Moodle distribution that turns Moodle into a SaaS e-learning platform for managing multiple companies, departments and clients.",
    "source": "https://github.com/iomad/iomad",
