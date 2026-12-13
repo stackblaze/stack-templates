@@ -1,0 +1,23 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/en/login",
+    "steps": [
+      { "waitForSelector": "input[name=_username]" },
+      { "fill": { "input[name=_username]": "admin" } },
+      { "fill": { "input[name=_password]": "${ADMINPASS}" } },
+      { "click": "button[type=submit]" },
+      { "waitForSelector": "a.ticktac-start" }
+    ],
+    "waitAfterMs": 1500
+  },
+  "pages": [
+    { "name": "timesheet", "path": "/en/timesheet/", "waitMs": 2000,
+      "steps": [ { "waitForSelector": "table.dataTable tbody tr" } ] },
+    { "name": "report", "path": "/en/reporting/project_view", "waitMs": 2000,
+      "steps": [ { "waitForSelector": "table tbody tr" } ] },
+    { "name": "calendar", "path": "/en/calendar/", "waitMs": 2500,
+      "steps": [ { "waitForSelector": ".fc-daygrid-event, .fc-event" } ] }
+  ]
+}
