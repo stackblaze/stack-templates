@@ -1,20 +1,54 @@
 apiVersion: application.kubero.dev/v1alpha1
 kind: KuberoApp
 metadata:
+  name: wikijs
   annotations:
-    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
     kubero.dev/template.description: Wiki.js is a modern, lightweight and powerful
-      wiki app built on Node.js, Git and Markdown.
+      wiki built on Node.js, with a Markdown, visual and code editor, page history,
+      tags and built-in search.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wikijs/icon.png
-    kubero.dev/template.installation: ''
-    kubero.dev/template.links: '[]'
-    kubero.dev/template.screenshots: '["https://js.wiki/legacy/logo_browserstack.png"]'
-    kubero.dev/template.source: https://github.com/Requarks/wiki
-    kubero.dev/template.categories: '["documentation", "work", "collaboration", "utilities"]'
+    kubero.dev/template.installation: 'Sign in at the app URL with the email in WIKIJS_ADMIN_EMAIL
+      and the password generated in WIKIJS_ADMIN_PASSWORD (both under Variables). The
+      administrator is created on the first start while Wiki.js listens on loopback
+      only, so the setup wizard is never public; the first start takes about a minute.
+      After signing in, change the admin email in your profile to a real address you
+      read, so password resets reach you; the variables are only used for that first
+      install. The wiki is private: self-registration is off and anonymous visitors
+      are sent to the login page. To publish pages to anyone, give the Guests group
+      read access in Administration, Groups. Add people in Administration, Users.
+      Password resets are sent through the Email add-on; its settings are written to
+      Administration, Mail on every start, so change mail there only with the add-on
+      disconnected. Leave Send welcome email off when adding a user: Wiki.js 2.5 ships
+      without that email template, so share the first password yourself or let the
+      person use Forgot password. Pages, history and uploaded images and files are
+      stored in PostgreSQL. Telemetry is off.'
+    kubero.dev/template.links: '["https://docs.requarks.io/", "https://docs.requarks.io/install/docker"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wikijs/screenshot-page.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wikijs/screenshot-editor.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wikijs/screenshot-search.png"]'
+    kubero.dev/template.source: https://github.com/requarks/wiki
+    kubero.dev/template.categories: '["documentation", "knowledgebase", "collaboration"]'
     kubero.dev/template.title: Wiki.js
     kubero.dev/template.website: https://js.wiki/
-  name: wikijs
+  labels:
+    manager: kubero
 spec:
+  name: wikijs
+  deploymentstrategy: docker
+  # Dependency check (Wiki.js 2.5.315, ghcr.io/requarks/wiki:2.5.315):
+  # - Database: yes. PostgreSQL is upstream's recommended engine (docs
+  #   install/docker; dev/build/config.yml reads DB_TYPE/DB_HOST/DB_PORT/
+  #   DB_USER/DB_PASS/DB_NAME/DB_SSL). CloudNativePG add-on.
+  # - Cache / queue: none. Wiki.js 2 has no Redis setting; its scheduler and
+  #   render cache run in-process.
+  # - Volume: none needed. Pages, history, uploaded assets (assetData table),
+  #   settings and users are all stored in the database. data/cache is a
+  #   rebuildable render cache and data/content (the image VOLUME) is only used
+  #   by the optional Git / local disk storage modules, which start off.
+  # - S3: not used (optional storage module, off).
+  # - SMTP: yes. server/core/mail.js (nodemailer) sends password resets,
+  #   account verification and welcome emails. Mail settings live in the
+  #   database (settings key "mail"), not in env, so the start command writes
+  #   the injected SMTP_* there on every start (inert without the add-on).
   addons:
   - displayName: PostgreSQL (CloudNativePG)
     env: []
@@ -47,7 +81,9 @@ spec:
               owner: wikijs
               secret:
                 name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              # pg_trgm: the PostgreSQL search engine (enabled on install) needs it.
               postInitApplicationSQL:
+              - CREATE EXTENSION IF NOT EXISTS pg_trgm
               - GRANT ALL ON SCHEMA public TO wikijs
               - GRANT CREATE ON SCHEMA public TO wikijs
               - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO wikijs
@@ -62,7 +98,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: wikijs
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -71,10 +107,24 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: wikijs
-          password: wikijs
-  cronjobs: []
-  deploymentstrategy: docker
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Wiki.js has no mail env
+  # settings of its own, so the add-on needs no env mapping: the start command
+  # reads the injected SMTP_* and writes them to Wiki.js's mail settings
+  # (port 587, STARTTLS, secure off). Without the add-on nothing is written.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env: []
+    resourceDefinitions: {}
   envVars:
+  - name: WIKIJS_ADMIN_EMAIL
+    value: admin@example.com
+  - name: WIKIJS_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: WIKIJS_SITE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
   - name: DB_TYPE
     value: postgres
   - name: DB_HOST
@@ -90,15 +140,150 @@ spec:
   - name: DB_SSL
     value: 'false'
   extraVolumes: []
-  image:
-    containerPort: '3000'
-    repository: ghcr.io/requarks/wiki
-    tag: latest
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
-  name: wikijs
+  cronjobs: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  healthcheck:
+    enabled: true
+    path: /healthz
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '3000'
+    pullPolicy: IfNotPresent
+    # Official image (upstream dev/build/Dockerfile): node 24 alpine, USER node
+    # (uid 1000), WORKDIR /wiki, config.yml from env, port 3000. Wiki.js 2.x is
+    # the long-term stable line.
+    repository: ghcr.io/requarks/wiki
+    tag: 2.5.315
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -eu
+      cat > /tmp/sb-init.js <<'JS'
+      // Stackblaze start-up for Wiki.js 2 (runs before the server, every start).
+      // 1. Waits for a real PostgreSQL login.
+      // 2. First start only: runs upstream's setup wizard on 127.0.0.1:3001 (never
+      //    reachable from outside the pod), posts /finalize with the generated
+      //    admin, checks that the admin can sign in, and makes the wiki private
+      //    (the Guests group gets no permissions; self-registration is already off).
+      //    Search uses upstream's PostgreSQL engine (full text) instead of the
+      //    basic engine, which only matches titles and descriptions.
+      // 3. Writes the Email add-on's SMTP_* into Wiki.js's mail settings.
+      const { Client } = require('/wiki/node_modules/pg');
+      const { spawn } = require('child_process');
+      const fs = require('fs');
+      const env = process.env;
+      const log = (m) => console.log('[stackblaze] ' + m);
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      async function connect() {
+        for (let i = 0; i < 150; i++) {
+          const c = new Client({ host: env.DB_HOST, port: +env.DB_PORT, user: env.DB_USER, password: env.DB_PASS, database: env.DB_NAME });
+          try { await c.connect(); await c.query('select 1'); return c; } catch (e) {
+            try { await c.end(); } catch {}
+            if (i % 10 === 0) log('waiting for PostgreSQL: ' + e.message);
+            await sleep(2000);
+          }
+        }
+        throw new Error('PostgreSQL login failed for 300 s');
+      }
+      async function installed(c) {
+        const t = await c.query("select to_regclass('public.settings') as t");
+        if (!t.rows[0].t) return false;
+        return (await c.query('select count(*)::int as n from settings')).rows[0].n > 0;
+      }
+      async function waitFor(url, ok) {
+        for (let i = 0; i < 300; i++) {
+          try { const r = await fetch(url); if (await ok(r)) return; } catch {}
+          await sleep(1000);
+        }
+        throw new Error('timed out waiting for ' + url);
+      }
+      async function install() {
+        log('first start: installing Wiki.js on loopback with the generated admin');
+        const cfg = fs.readFileSync('/wiki/config.yml', 'utf8')
+          .replace(/^port:.*$/m, 'port: 3001').replace(/^bindIP:.*$/m, 'bindIP: 127.0.0.1');
+        fs.writeFileSync('/tmp/sb-setup.yml', cfg);
+        const child = spawn('node', ['--no-deprecation', 'server'], { cwd: '/wiki', stdio: 'inherit', env: { ...env, CONFIG_FILE: '/tmp/sb-setup.yml' } });
+        let exited = null;
+        const done = new Promise((r) => child.on('exit', (code) => { exited = code; r(); }));
+        try {
+          const base = 'http://127.0.0.1:3001';
+          await waitFor(base + '/', async (r) => r.ok && /setup/i.test(await r.text()));
+          const r = await fetch(base + '/finalize', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ adminEmail: env.WIKIJS_ADMIN_EMAIL, adminPassword: env.WIKIJS_ADMIN_PASSWORD, siteUrl: env.WIKIJS_SITE_URL, telemetry: false }),
+          });
+          const j = await r.json();
+          if (!j.ok) throw new Error('setup failed: ' + j.error);
+          await waitFor(base + '/healthz', async (r) => r.ok);
+          const q = 'mutation($u:String!,$p:String!){authentication{login(username:$u,password:$p,strategy:"local"){responseResult{succeeded message} jwt}}}';
+          let lr = null;
+          for (let i = 0; i < 30 && !(lr && lr.jwt); i++) {
+            if (i) await sleep(2000);
+            const g = await (await fetch(base + '/graphql', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: q, variables: { u: env.WIKIJS_ADMIN_EMAIL, p: env.WIKIJS_ADMIN_PASSWORD } }) })).json();
+            lr = g.data && g.data.authentication && g.data.authentication.login;
+          }
+          if (!lr || !lr.jwt) throw new Error('admin login check failed: ' + JSON.stringify(lr && lr.responseResult));
+          log('admin created and signed in');
+        } finally {
+          if (exited === null) { child.kill('SIGTERM'); await Promise.race([done, sleep(5000)]); }
+          if (exited === null) { child.kill('SIGKILL'); await done; }
+        }
+        const c = await connect();
+        try {
+          const g = await c.query(`update groups set permissions = '[]', "pageRules" = '[]' where id = 2 and name = 'Guests'`);
+          if (g.rowCount !== 1) throw new Error('Guests group not found');
+          const a = await c.query("select count(*)::int as n from authentication where key = 'local' and \"selfRegistration\" = false");
+          if (a.rows[0].n !== 1) throw new Error('local sign-in is not closed to self-registration');
+          log('private wiki: guest access off, self-registration off');
+          const s = await c.query(`update "searchEngines" set "isEnabled" = (key = 'postgres'),
+            config = case when key = 'postgres' then '{"dictLanguage":"english"}'::json else config end
+            where key in ('db', 'postgres')`);
+          if (s.rowCount !== 2) throw new Error('search engines not found');
+          log('search: PostgreSQL full-text engine on');
+        } finally { await c.end(); }
+      }
+      async function mail(c) {
+        if (!env.SMTP_HOST) { log('Email add-on not connected: mail settings left as they are'); return; }
+        const from = (env.SMTP_FROM || '').trim();
+        const m = /^"?([^"<]*?)"?\s*<([^>]+)>$/.exec(from);
+        const port = parseInt(env.SMTP_PORT || '587', 10);
+        const cur = ((await c.query("select value from settings where key = 'mail'")).rows[0] || {}).value || {};
+        const value = { ...cur,
+          senderName: (m && m[1].trim()) || 'Wiki.js', senderEmail: m ? m[2].trim() : from,
+          host: env.SMTP_HOST, port, name: '', secure: port === 465, verifySSL: true,
+          user: env.SMTP_USER || '', pass: env.SMTP_PASSWORD || '', useDKIM: false };
+        await c.query(`insert into settings (key, value, "updatedAt") values ('mail', $1, $2)
+          on conflict (key) do update set value = excluded.value, "updatedAt" = excluded."updatedAt"`,
+          [JSON.stringify(value), new Date().toISOString()]);
+        log('mail settings written from the Email add-on');
+      }
+      (async () => {
+        let c = await connect();
+        const done = await installed(c);
+        await c.end();
+        if (!done) await install();
+        c = await connect();
+        try { await mail(c); } finally { await c.end(); }
+      })().catch((e) => { console.error('[stackblaze] ' + e.message); process.exit(1); });
+      JS
+      node /tmp/sb-init.js
+      rm -f /tmp/sb-init.js /tmp/sb-setup.yml
+      exec node --no-deprecation server
+    run:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false
