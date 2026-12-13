@@ -13849,7 +13849,7 @@
    "source": "https://github.com/firefly-iii/firefly-iii",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/firefly-iii/icon.png",
    "website": "https://www.firefly-iii.org",
-   "installation": "Sign in with the email address in FIREFLY_ADMIN_EMAIL and the password generated in FIREFLY_ADMIN_PASSWORD (under Variables). The first start creates this owner account before the web server opens, so there is no open registration page: Firefly III runs in single user mode, and you invite other people from Administration > Users. Set FIREFLY_ADMIN_EMAIL to your own address before the first deploy, or change it later in your profile (Options > Profile), so password resets reach you. The Email add-on sends password resets, invitations, bill reminders and security notifications. Recurring transactions, auto budgets, bill reminders and webhooks run from the firefly-cron scheduled task every hour, which calls Firefly III's cron endpoint with the generated STATIC_CRON_TOKEN. Attachments are kept on the /var/www/html/storage/upload volume; everything else is stored in PostgreSQL. The bank import tool (Firefly III Data Importer) is a separate app and is not included. Firefly III is AGPL-3.0 licensed.",
+   "installation": "Sign in with the email address in FIREFLY_ADMIN_EMAIL and the password generated in FIREFLY_ADMIN_PASSWORD (under Variables). The first start creates this owner account before the web server opens, so there is no open registration page: Firefly III runs in single user mode, and you invite other people from the user administration page (/settings/users). Set FIREFLY_ADMIN_EMAIL to your own address before the first deploy, or change it later on your profile page (/profile), so password resets reach you. The Email add-on sends password resets, invitations, bill reminders and security notifications. Recurring transactions, auto budgets, bill reminders and webhooks run from the firefly-cron scheduled task every hour, which calls Firefly III's cron endpoint with the generated STATIC_CRON_TOKEN. Attachments are kept on the /var/www/html/storage/upload volume; everything else is stored in PostgreSQL. The bank import tool (Firefly III Data Importer) is a separate app and is not included. Firefly III is AGPL-3.0 licensed.",
    "architecture": [
     "linux/amd64",
     "linux/arm64"
@@ -13859,7 +13859,11 @@
     "productivity",
     "utilities"
    ],
-   "screenshots": [],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/firefly-iii/screenshot-dashboard.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/firefly-iii/screenshot-budgets.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/firefly-iii/screenshot-report.png"
+   ],
    "links": [
     "https://docs.firefly-iii.org/",
     "https://docs.firefly-iii.org/how-to/firefly-iii/advanced/cron/",
