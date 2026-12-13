@@ -1125,13 +1125,15 @@ spec:
       # sign-in page, Edge Function deploy/delete from the UI, and the screens
       # backed by the hosting platform (backups, branching, GitHub, merge
       # requests, members, Auth settings, function secrets, service versions).
-      # sha-3691e3b: build of stackblaze/supabase#36 (branch
-      # dean/studio-functional-fixes) on top of #34: no testimonials on the
+      # sha-eecee21: fork master after stackblaze/supabase#35 (point-in-time
+      # recovery under Database > Backups: turn PITR on, set retention,
+      # restore to a time as a new database that the project cuts over to;
+      # needs kubero-server #3232), on top of #36: no testimonials on the
       # sign-in page, the exact Auth user count, Observability without Logflare
       # answers "unavailable" instead of a 500, sign-in backoff (5 per account,
       # 20 per IP, then 429).
       repository: ghcr.io/stackblaze/supabase-studio
-      tag: sha-3691e3b
+      tag: sha-eecee21
       containerPort: '3000'
       command:
       - /bin/sh
