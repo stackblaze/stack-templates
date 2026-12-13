@@ -1358,7 +1358,7 @@
    "source": "https://github.com/Stirling-Tools/Stirling-PDF",
    "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7db1514b2a0ade65ece2463a4d20d45d884bd0b7/services/stirling-pdf/icon.png",
    "website": "https://www.stirlingpdf.com",
-   "installation": "Sign in as admin with the password in SECURITY_INITIALLOGIN_PASSWORD (Variables). Login is on from the first start. The free self-hosted tier allows up to 5 users; more users, SSO and an external database need a Stirling PDF licence.",
+   "installation": "Sign in as admin (SECURITY_INITIALLOGIN_USERNAME) with the password generated in SECURITY_INITIALLOGIN_PASSWORD (both under Variables). Login is on from the first start, so the tools and the API are not open to the public; the default admin/stirling account is never created. Change the password under Settings > Account (the variable is only used while no account exists). Five wrong passwords lock that account for two hours; a redeploy clears the lock. Add people under Settings > People; with the Email add-on connected, Stirling PDF can email them an invite link. The free self-hosted tier allows up to 5 user accounts; more users, SSO and an external database need a Stirling PDF licence (premium key). Settings, the user database (H2), signing keys and files saved in the app persist on the shared volume at /configs; saved signatures and custom branding at /customFiles. The AI assistant is off; it needs your own model API key. First start takes 1 to 3 minutes while Java and the Office converter warm up.",
    "architecture": [
     "linux/amd64",
     "linux/arm64"
@@ -1379,14 +1379,14 @@
    "addons": [
     "Smtp"
    ],
-   "stars": 96533,
-   "forks": 9347,
-   "watchers": 96533,
-   "issues": 538,
-   "last_updated": "2026-11-14T04:14:12Z",
-   "last_pushed": "2026-11-13T17:06:02Z",
+   "stars": 98767,
+   "forks": 9263,
+   "watchers": 98767,
+   "issues": 483,
+   "last_updated": "2026-12-13T21:51:45Z",
+   "last_pushed": "2026-12-13T15:32:34Z",
    "created_at": "2023-01-27T18:22:42Z",
-   "size": 695361,
+   "size": 740738,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/stirling-pdf/app.yaml",

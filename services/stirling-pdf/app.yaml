@@ -20,7 +20,7 @@ metadata:
       user database (H2), signing keys and files saved in the app persist on the
       shared volume at /configs; saved signatures and custom branding at
       /customFiles. The AI assistant is off; it needs your own model API key.
-      First start takes 1 to 3 minutes while Java and LibreOffice warm up.'
+      First start takes 1 to 3 minutes while Java and the Office converter warm up.'
     kubero.dev/template.links: '["https://docs.stirlingpdf.com/", "https://docs.stirlingpdf.com/Configuration/System%20and%20Security/"]'
     kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7db1514b2a0ade65ece2463a4d20d45d884bd0b7/services/stirling-pdf/screenshot-files.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7db1514b2a0ade65ece2463a4d20d45d884bd0b7/services/stirling-pdf/screenshot-merge.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7db1514b2a0ade65ece2463a4d20d45d884bd0b7/services/stirling-pdf/screenshot-watermark.png"]'
     kubero.dev/template.source: https://github.com/Stirling-Tools/Stirling-PDF
@@ -97,7 +97,7 @@ spec:
   # files (/configs/storage); the external database is a licensed feature
   # (DatabaseLicenseGuard), so H2 on the volume is the free-tier store.
   # The image starts as root, chowns these to uid 1000 and drops privileges
-  # itself (LibreOffice runs as a second, sandboxed user), so no runAsUser.
+  # itself, so no runAsUser.
   extraVolumes:
   - accessModes:
     - ReadWriteMany
@@ -124,8 +124,8 @@ spec:
     replicaCount: 1
   worker:
     replicaCount: 0
-  # Upstream sizes the standard image at 4 GB (docker/README.md): Java plus a
-  # LibreOffice (unoserver) process for Office conversions.
+  # Upstream sizes the standard image at 4 GB (docker/README.md): Java plus
+  # Office Convert (replaced LibreOffice in 3.5) for Office/HTML conversions.
   resources:
     requests:
       cpu: 250m
@@ -143,7 +143,7 @@ spec:
     containerPort: '8080'
     pullPolicy: IfNotPresent
     repository: docker.io/stirlingtools/stirling-pdf
-    tag: 3.3.0
+    tag: 3.6.0
     run:
       securityContext:
         readOnlyRootFilesystem: false
