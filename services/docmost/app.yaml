@@ -3,16 +3,14 @@ kind: KuberoApp
 metadata:
   name: docmost
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Docmost is an open-source collaborative wiki
-      and documentation software. It is an open-source alternative to Confluence and
-      Notion.
-    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/docmost/icon.png
-    kubero.dev/template.installation: 'Uploads go to the platform object-storage add-on (a communal S3 bucket on shared zones). Invites and password resets use Platform Email while that add-on is connected. Open the app URL to create the first workspace.'
-    kubero.dev/template.links: '[]'
-    kubero.dev/template.screenshots: '["https://camo.githubusercontent.com/242ed60fe9d9d3c7e1d8d7d3f64d28d23c0a81e5963265880095e0e9c7604205/68747470733a2f2f646f636d6f73742e636f6d2f73637265656e73686f74732f686f6d652e706e67"]'
-    kubero.dev/template.source: https://github.com/stackblaze/docmost
-    kubero.dev/template.categories: '["documentation", "work"]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Collaborative wiki and documentation: spaces, nested pages, a real-time editor, comments and search.\nA self-hosted alternative to Confluence and Notion."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3dcf5a4a/services/docmost/icon.png
+    kubero.dev/template.installation: 'Sign in at the app URL with admin@example.com and the password in DOCMOST_ADMIN_PASSWORD (generated at deploy). The workspace and its owner account are created on the first start, so the setup page is never open to the first visitor. Change the email and password under Settings → My profile. There is no public sign-up: add people from Settings → Members with an invite, sent through the Email add-on (password resets too). Uploads and attachments are stored on the shared volume at /app/data/storage. This is the AGPL Community Edition; enterprise features (SSO, MFA, AI, API keys, page permissions, PDF/DOCX import and export) need a Docmost licence key and stay off.'
+    kubero.dev/template.links: '["https://docmost.com/docs/self-hosting/environment-variables", "https://docmost.com/docs/installation"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3dcf5a4a/services/docmost/screenshot-page.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3dcf5a4a/services/docmost/screenshot-comments.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3dcf5a4a/services/docmost/screenshot-search.png"]'
+    kubero.dev/template.source: https://github.com/docmost/docmost
+    kubero.dev/template.categories: '["documentation", "work", "collaboration"]'
     kubero.dev/template.title: Docmost
     kubero.dev/template.website: https://docmost.com/
   labels:
@@ -20,27 +18,6 @@ metadata:
 spec:
   name: docmost
   deploymentstrategy: docker
-  envVars:
-  - name: APP_URL
-    value: '{{STACKBLAZE_APP_URL}}'
-  - name: APP_SECRET
-    value: '{{STACKBLAZE_GEN_HEX:64}}'
-  - name: DATABASE_URL
-    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=disable'
-  # Docmost reads AWS_S3_*; the Tenant injects S3_ENDPOINT, AWS_REGION,
-  # AWS_S3_BUCKET, AWS_S3_FORCE_PATH_STYLE, and AWS_ACCESS_KEY_ID.
-  - name: STORAGE_DRIVER
-    value: s3
-  - name: AWS_S3_ENDPOINT
-    value: '$(S3_ENDPOINT)'
-  - name: AWS_S3_REGION
-    value: '$(AWS_REGION)'
-  - name: AWS_S3_ACCESS_KEY_ID
-    value: '$(AWS_ACCESS_KEY_ID)'
-  - name: AWS_S3_SECRET_ACCESS_KEY
-    value: '$(AWS_SECRET_ACCESS_KEY)'
-  extraVolumes: []
-  cronjobs: []
   addons:
   - displayName: PostgreSQL (CloudNativePG)
     env: []
@@ -84,7 +61,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: docmost
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -93,7 +70,10 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: docmost
-          password: docmost
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # BullMQ queues (mail, search indexing, history), the collaboration
+  # (Hocuspocus) and socket.io Redis adapters. Docmost reads the injected
+  # REDIS_URL as is. BullMQ needs noeviction, as upstream's compose sets.
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -111,6 +91,8 @@ spec:
           replicas:
             shards: 1
             replicasOfShard: 1
+          customConfigs:
+            maxmemory-policy: noeviction
           access:
             serviceType: ClusterIP
           storage:
@@ -123,9 +105,13 @@ spec:
             limits:
               cpu: 500m
               memory: 256Mi
-  # Platform email. Docmost already reads SMTP_HOST, SMTP_PORT, and
-  # SMTP_PASSWORD. Map the names that differ, and turn the driver on only
-  # while Email is live (STARTTLS on 587; SMTP_SECURE stays unset).
+  # Platform email (README "Email contract"). Docmost reads SMTP_HOST,
+  # SMTP_PORT and SMTP_PASSWORD under the injected names; nodemailer upgrades
+  # 587 with STARTTLS (SMTP_SECURE stays false). Without this add-on
+  # MAIL_DRIVER is unset and Docmost only logs mail. Used for workspace
+  # invites, password resets and mention/comment notifications. The start
+  # command splits a "Name" <address> SMTP_FROM, because Docmost builds the
+  # sender itself as "MAIL_FROM_NAME <MAIL_FROM_ADDRESS>".
   - displayName: Email
     icon: /img/addons/email.svg
     id: kubero-smtp
@@ -137,60 +123,161 @@ spec:
       value: '$(SMTP_USER)'
     - name: MAIL_FROM_ADDRESS
       value: '$(SMTP_FROM)'
-    - name: MAIL_FROM_NAME
-      value: Docmost
     resourceDefinitions: {}
-  # Platform object storage (RustFS Tenant → communal-s3 logical bucket
-  # on shared). Docmost proxies files through /api/files, so the in-cluster
-  # endpoint is never sent to the browser.
-  - displayName: RustFS
-    env: []
-    icon: /img/addons/rustfs.svg
-    id: kubero-operator
-    kind: Tenant
-    resourceDefinitions:
-      Tenant:
-        apiVersion: rustfs.com/v1alpha1
-        kind: Tenant
-        metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-rustfs'
-          annotations:
-            operator.rustfs.com/runtime-default-image-ack: docker.io/rustfs/rustfs:1.0.0-beta.10
-        spec:
-          image: docker.io/rustfs/rustfs:1.0.0-beta.10
-          credsSecret:
-            name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
-          pools:
-          - name: pool-0
-            servers: 1
-            persistence:
-              volumesPerServer: 4
-              volumeClaimTemplate:
-                accessModes:
-                - ReadWriteOnce
-                resources:
-                  requests:
-                    storage: 2Gi
-                storageClassName: slow
-      credsSecret:
-        apiVersion: v1
-        kind: Secret
-        metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
-        type: Opaque
-        stringData:
-          accesskey: docmost
-          secretkey: '{{STACKBLAZE_GEN_HEX:32}}'
+  envVars:
+  - name: APP_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Signs sessions and tokens; Docmost needs at least 32 characters.
+  - name: APP_SECRET
+    value: '{{STACKBLAZE_GEN_HEX:64}}'
+  - name: DATABASE_URL
+    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  # Uploads on the volume below, as upstream's compose does (S3 is optional).
+  - name: STORAGE_DRIVER
+    value: local
+  - name: DISABLE_TELEMETRY
+    value: 'true'
+  # The workspace owner created on the first start (see the start command).
+  - name: DOCMOST_ADMIN_EMAIL
+    value: admin@example.com
+  - name: DOCMOST_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: DOCMOST_WORKSPACE_NAME
+    value: Docmost
+  extraVolumes:
+  # The image's VOLUME: uploads, attachments, avatars and workspace icons
+  # (STORAGE_DRIVER=local writes under /app/data/storage).
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /app/data/storage
+    name: '{{STACKBLAZE_APP_NAME}}-storage'
+    size: 10Gi
+    storageClass: shared
+  cronjobs: []
+  # Queues and collaboration run in the web process; one replica.
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 1536Mi
+  # /api/health checks Postgres and Redis. The first start runs the
+  # migrations and the workspace setup before the public listener opens.
+  healthcheck:
+    enabled: true
+    path: /api/health
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
   image:
     containerPort: '3000'
-    pullPolicy: Always
-    # Published from stackblaze/docmost. Anonymous read, no pull secret.
-    repository: ghcr.io/stackblaze/docmost
-    tag: latest
+    pullPolicy: IfNotPresent
+    # Official image, built from upstream's Dockerfile.hardened
+    # (.github/workflows/release.yml): Docker Hardened node 26 runtime with
+    # no shell, curl or package manager, USER 1000, WORKDIR /app/apps/server,
+    # CMD node dist/main. Migrations run on every boot. The start command is
+    # therefore plain Node.
+    repository: docker.io/docmost/docmost
+    tag: 0.98.1
+    command:
+    - node
+    - -e
+    - |
+      const fs = require('fs');
+      const net = require('net');
+      const { spawn } = require('child_process');
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const env = process.env;
+      // Docmost formats the sender as "MAIL_FROM_NAME <MAIL_FROM_ADDRESS>";
+      // the platform's SMTP_FROM can already be "Name" <address>.
+      const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>/.exec(env.MAIL_FROM_ADDRESS || '');
+      if (m) {
+        env.MAIL_FROM_ADDRESS = m[2].trim();
+        if (m[1].trim()) env.MAIL_FROM_NAME = m[1].trim();
+      }
+      const waitTcp = async (host, port, what) => {
+        for (let i = 0; i < 90; i++) {
+          const ok = await new Promise((r) => {
+            const s = net.connect(+port, host);
+            s.on('connect', () => { s.destroy(); r(true); });
+            s.on('error', () => r(false));
+          });
+          if (ok) return;
+          console.log('waiting for ' + what);
+          await sleep(2000);
+        }
+        throw new Error(what + ' not reachable');
+      };
+      // First start: create the workspace and its owner while the server
+      // listens on loopback only (the pod is not Ready and port 3000 is
+      // closed), so the public setup page is never claimable. Upstream's own
+      // POST /api/auth/setup refuses once a workspace exists.
+      const setup = async () => {
+        const child = spawn(process.execPath, ['dist/main'], {
+          env: { ...env, HOST: '127.0.0.1', PORT: '3001' },
+          stdio: 'inherit',
+        });
+        const exited = new Promise((r) => child.on('exit', r));
+        const base = 'http://127.0.0.1:3001/api';
+        const post = (path, body) => fetch(base + path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        try {
+          let up = false;
+          for (let i = 0; i < 280 && !up && child.exitCode === null; i++) {
+            try { up = (await fetch(base + '/health')).ok; } catch {}
+            if (!up) await sleep(1000);
+          }
+          if (!up) throw new Error('server did not start');
+          const email = env.DOCMOST_ADMIN_EMAIL;
+          const password = env.DOCMOST_ADMIN_PASSWORD;
+          const res = await post('/auth/setup', {
+            name: 'Admin',
+            email,
+            password,
+            workspaceName: env.DOCMOST_WORKSPACE_NAME || 'Docmost',
+          });
+          if (res.status === 403) {
+            console.log('workspace already set up');
+          } else {
+            if (!res.ok) throw new Error('setup: ' + res.status + ' ' + (await res.text()));
+            const login = await post('/auth/login', { email, password });
+            if (!login.ok) throw new Error('login check: ' + login.status);
+            console.log('workspace and owner created; login checked');
+          }
+        } finally {
+          child.kill('SIGTERM');
+          const t = setTimeout(() => child.kill('SIGKILL'), 15000);
+          await exited;
+          clearTimeout(t);
+        }
+      };
+      (async () => {
+        const redis = new URL(env.REDIS_URL);
+        await waitTcp(env.PGHOST, env.PGPORT, 'Postgres');
+        await waitTcp(redis.hostname, redis.port || 6379, 'Valkey');
+        const mark = '/app/data/storage/.stackblaze-setup';
+        if (!fs.existsSync(mark)) {
+          console.log('first start: creating the workspace');
+          await setup();
+          fs.writeFileSync(mark, new Date().toISOString() + '\n');
+        }
+        // Run the server in this process (PID 1), as the image's CMD does.
+        require('./dist/main');
+      })().catch((e) => {
+        console.error('startup failed: ' + e.message);
+        process.exit(1);
+      });
     run:
       securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
         readOnlyRootFilesystem: false
