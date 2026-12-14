@@ -3,20 +3,27 @@ kind: KuberoApp
 metadata:
   name: snipe-it
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Free, open-source IT asset and license management
-      system for tracking hardware, software licenses, accessories, and consumables.
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: Snipe-IT is an open source IT asset manager.
+      Track laptops, phones and other hardware, software licenses, accessories,
+      consumables and components, check them out to people or locations, and keep
+      a full history of who had what and when.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/snipe-it/icon.png
-    kubero.dev/template.installation: 'Snipe-IT is a Laravel app backed by MariaDB/MySQL
-      (it does NOT support Postgres). It requires a 32-char APP_KEY: rotate APP_KEY
-      to a value generated with ''php artisan key:generate --show'' (or ''openssl
-      rand -base64 32'' formatted as base64:...) before going live, and rotate the
-      MariaDB password. Valkey is wired for cache/session/queue drivers. On first
-      run the app auto-runs migrations; then open the URL and complete the web-based
-      pre-flight setup wizard to create the admin user. Mail (MAIL_*) is optional
-      but needed for notifications.'
+    kubero.dev/template.installation: 'Sign in with the username admin and the
+      password generated in ADMIN_PASSWORD (under Variables). The first start
+      creates the database tables, the admin account and the base settings, so
+      the web setup wizard is already closed and nobody can claim the app; it
+      takes about two minutes. The admin email is your StackBlaze account email
+      (ADMIN_EMAIL) and also receives Snipe-IT''s alert emails; change both under
+      your profile and Settings, Notifications. ADMIN_* are only used while no
+      user exists. The Email add-on sends password resets, checkout and
+      acceptance emails and the daily alerts (expiring licenses and warranties,
+      low inventory, audits due), which the built-in scheduler runs. Uploads,
+      the weekly backups and the API signing keys are kept on the
+      /var/lib/snipeit volume. APP_KEY is generated per deploy and encrypts
+      data in the database: keep it, and never change it on a running install.'
     kubero.dev/template.links: '["https://snipe-it.readme.io/docs", "https://snipe-it.readme.io/docs/docker"]'
-    kubero.dev/template.screenshots: '["https://snipeitapp.com/img/screenshots/dashboard.png"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/snipe-it/screenshot-dashboard.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/snipe-it/screenshot-assets.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/snipe-it/screenshot-user.png"]'
     kubero.dev/template.source: https://github.com/snipe/snipe-it
     kubero.dev/template.categories: '["work", "utilities", "productivity"]'
     kubero.dev/template.title: Snipe-IT
@@ -26,10 +33,30 @@ metadata:
 spec:
   name: snipe-it
   deploymentstrategy: docker
+  # Dependency check (Snipe-IT v8.8.6, docker.io/snipe/snipe-it:v8.8.6, the
+  # official image built from upstream's Dockerfile):
+  # - Database: yes. MySQL or MariaDB only (config/database.php mysql and
+  #   mariadb connections; upstream compose runs mariadb). MariaDB add-on.
+  # - Cache / queue: none needed. The image's .env uses CACHE_DRIVER=file and
+  #   QUEUE_CONNECTION=sync; Redis is optional. Sessions go to the database
+  #   here (SESSION_DRIVER=database, supported by startup.sh), so a redeploy
+  #   does not sign everyone out.
+  # - Volume: yes. The image's VOLUME /var/lib/snipeit holds data/uploads
+  #   (public uploads), data/private_uploads (files, signatures, EULAs),
+  #   dumps (backups) and keys (Passport API signing keys); the Dockerfile
+  #   symlinks them into the app.
+  # - S3: optional upstream (PUBLIC_/PRIVATE_AWS_*); the volume is the
+  #   default (PUBLIC_FILESYSTEM_DISK=local_public), so no S3 add-on.
+  # - SMTP: yes. Password resets, checkout / acceptance / check-in emails,
+  #   expiring license and warranty, low inventory and audit alerts
+  #   (config/mail.php MAIL_*; app/Notifications).
+  # - Scheduler: yes. Upstream runs `artisan schedule:run` every minute under
+  #   supervisord in the same container (docker/supervisord.conf
+  #   run_schedule), so nothing extra is needed.
   addons:
   - displayName: MariaDB
     env: []
-    icon: /img/addons/mysql.svg
+    icon: /img/addons/mariadb.svg
     id: kubero-operator
     kind: MariaDB
     resourceDefinitions:
@@ -37,17 +64,17 @@ spec:
         apiVersion: k8s.mariadb.com/v1alpha1
         kind: MariaDB
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb'
         spec:
           metrics:
             enabled: true
           rootPasswordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
             key: password
-          database: snipe-it
-          username: snipe-it
+          database: snipeit
+          username: snipeit
           passwordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
             key: password
           storage:
             size: 5Gi
@@ -64,60 +91,46 @@ spec:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
         type: Opaque
         stringData:
-          password: snipe-it
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
         type: Opaque
         stringData:
-          password: snipe-it
-  - displayName: Valkey
-    env: []
-    icon: /img/addons/redis.svg
-    id: kubero-operator
-    kind: Valkey
-    resourceDefinitions:
-      Valkey:
-        apiVersion: rds.valkey.buf.red/v1alpha1
-        kind: Valkey
-        metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-valkey'
-        spec:
-          version: '8.0'
-          arch: replica
-          replicas:
-            shards: 1
-            replicasOfShard: 1
-          access:
-            serviceType: ClusterIP
-          storage:
-            capacity: 1Gi
-            storageClassName: fast
-          resources:
-            requests:
-              cpu: 50m
-              memory: 256Mi
-            limits:
-              cpu: 500m
-              memory: 256Mi
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Snipe-IT's Laravel mailer reads
+  # MAIL_*; port 587 with MAIL_ENCRYPTION's default (tls) is STARTTLS.
+  # MAIL_FROM_ADDR must be a bare address (MAIL_FROM_NAME holds the name), so
+  # the start command strips a display name from SMTP_FROM and uses the
+  # address for replies too.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAIL_MAILER
+      value: smtp
+    - name: MAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: MAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: MAIL_USERNAME
+      value: '$(SMTP_USER)'
+    - name: MAIL_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: MAIL_FROM_ADDR
+      value: '$(SMTP_FROM)'
+    - name: MAIL_FROM_NAME
+      value: Snipe-IT
+    resourceDefinitions: {}
   envVars:
-  - name: APP_KEY
-    value: base64:S3ViZXJvVGVtcGxhdGVRYVNtb2tlVGVzdEtleSEhMTI=
-  - name: APP_URL
-    value: '{{STACKBLAZE_APP_URL}}'
-  - name: APP_ENV
-    value: production
-  - name: APP_DEBUG
-    value: 'false'
-  - name: APP_TRUSTED_PROXIES
-    value: '*'
   - name: DB_CONNECTION
-    value: mysql
+    value: mariadb
   - name: DB_HOST
     value: '$(MYSQL_HOST)'
   - name: DB_PORT
@@ -128,28 +141,44 @@ spec:
     value: '$(MYSQL_USER)'
   - name: DB_PASSWORD
     value: '$(MYSQL_PASSWORD)'
-  - name: REDIS_HOST
-    value: '$(REDISHOST)'
-  - name: REDIS_PORT
-    value: '$(REDISPORT)'
-  - name: REDIS_PASSWORD
-    value: ''
-  - name: CACHE_DRIVER
-    value: redis
+  # Laravel encryption key (sessions, encrypted custom fields, API tokens).
+  # AES-256-CBC takes a raw 32-character key; startup.sh refuses to start
+  # without one.
+  - name: APP_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  # https APP_URL: Snipe-IT forces https links and pins the root URL to it
+  # (AppServiceProvider), so links in emails point at the app.
+  - name: APP_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: APP_ENV
+    value: production
+  - name: APP_DEBUG
+    value: 'false'
+  # The platform's ingress is the only way in: trust its X-Forwarded-* headers
+  # so the login throttle and the activity log see the visitor's address.
+  - name: APP_TRUSTED_PROXIES
+    value: REMOTE_ADDR
+  - name: SECURE_COOKIES
+    value: 'true'
   - name: SESSION_DRIVER
-    value: redis
-  - name: QUEUE_DRIVER
-    value: redis
-  - name: MAIL_DRIVER
-    value: log
+    value: database
+  # First admin, created by the start command with upstream's
+  # `artisan snipeit:create-admin` while no user exists (never afterwards).
+  - name: ADMIN_USERNAME
+    value: admin
+  - name: ADMIN_EMAIL
+    value: '{{STACKBLAZE_USER_EMAIL:admin@example.com}}'
+  - name: ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   extraVolumes:
-  - accessModes:
-    - ReadWriteMany
+  # The image's VOLUME: uploads, private uploads, backups and API keys.
+  - name: '{{STACKBLAZE_APP_NAME}}-data'
     emptyDir: false
     mountPath: /var/lib/snipeit
-    name: '{{STACKBLAZE_APP_NAME}}-data'
-    size: 2Gi
+    size: 5Gi
     storageClass: shared
+    accessModes:
+    - ReadWriteMany
   cronjobs: []
   web:
     replicaCount: 1
@@ -157,9 +186,112 @@ spec:
     replicaCount: 0
   image:
     containerPort: '80'
-    pullPolicy: Always
-    repository: ghcr.io/stackblaze/stack-templates/snipe-it
-    tag: v8.6.2
+    pullPolicy: IfNotPresent
+    repository: docker.io/snipe/snipe-it
+    tag: v8.8.6
+    # Before the image's own /startup.sh (which creates the volume folders,
+    # runs the migrations and starts Apache and the scheduler under
+    # supervisord, Apache serving as uid 10000):
+    # 1. turn the Email add-on's sender into a bare address;
+    # 2. wait for a real database login (the operator creates the user after
+    #    the port opens);
+    # 3. migrate, then on a fresh database create the admin with upstream's
+    #    snipeit:create-admin and the settings row the setup wizard would
+    #    write, so /setup is closed before Apache ever listens;
+    # 4. create the Passport signing keys on the volume and a personal access
+    #    client, so API tokens work and survive redeploys.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -e
+      case "${MAIL_FROM_ADDR:-}" in
+        *"<"*">"*) addr="${MAIL_FROM_ADDR#*<}"; export MAIL_FROM_ADDR="${addr%%>*}" ;;
+      esac
+      [ -n "${MAIL_FROM_ADDR:-}" ] && export MAIL_REPLYTO_ADDR="${MAIL_REPLYTO_ADDR:-$MAIL_FROM_ADDR}" MAIL_REPLYTO_NAME="${MAIL_REPLYTO_NAME:-$MAIL_FROM_NAME}"
+      cd /var/www/html
+      echo "Waiting for the database login..."
+      for i in $(seq 1 90); do
+        if php -r 'try { new PDO("mysql:host=".getenv("DB_HOST").";port=".getenv("DB_PORT").";dbname=".getenv("DB_DATABASE"), getenv("DB_USERNAME"), getenv("DB_PASSWORD")); } catch (Throwable $e) { exit(1); }'; then ok=1; break; fi
+        sleep 4
+      done
+      [ -n "${ok:-}" ] || { echo "Database login failed"; exit 1; }
+      cp -ax vendor/laravel/passport/database/migrations/* database/migrations/
+      cp -ax vendor/laravel/framework/src/Illuminate/Session/Console/stubs/database.stub database/migrations/2021_05_06_0000_create_sessions_table.php
+      php artisan migrate --force
+      mkdir -p /var/lib/snipeit/keys
+      if [ ! -s /var/lib/snipeit/keys/oauth-private.key ]; then php artisan passport:keys --force; fi
+      cat > /tmp/sb-bootstrap.php <<'PHP'
+      <?php
+      require '/var/www/html/vendor/autoload.php';
+      $app = require '/var/www/html/bootstrap/app.php';
+      $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+      use App\Models\Setting;
+      use App\Models\User;
+      use Illuminate\Support\Facades\Artisan;
+      use Illuminate\Support\Facades\DB;
+      $email = getenv('ADMIN_EMAIL') ?: 'admin@example.com';
+      if (User::withTrashed()->count() === 0) {
+          $password = (string) getenv('ADMIN_PASSWORD');
+          if (strlen($password) < 12) { fwrite(STDERR, "ADMIN_PASSWORD must be at least 12 characters\n"); exit(1); }
+          Artisan::call('snipeit:create-admin', [
+              '--first_name' => 'Admin', '--last_name' => 'User',
+              '--username' => getenv('ADMIN_USERNAME') ?: 'admin',
+              '--email' => $email, '--password' => $password,
+          ]);
+          echo trim(Artisan::output()), "\n";
+          if (User::count() !== 1) { fwrite(STDERR, "Admin user was not created\n"); exit(1); }
+      }
+      if (Setting::count() === 0) {
+          // The values upstream's setup wizard saves (SetupController::postSaveFirstAdmin),
+          // with the dark-mode link color of upstream's default skin (the 2025_11_28
+          // link colors migration), which stays readable in dark mode.
+          $s = new Setting;
+          $s->site_name = 'Snipe-IT';
+          $s->alert_email = str_ends_with($email, '@example.com') ? null : $email;
+          $s->alerts_enabled = 1;
+          $s->pwd_secure_min = 10;
+          $s->brand = 1;
+          $s->link_light_color = '#296282';
+          $s->link_dark_color = '#89c9ed';
+          $s->nav_link_color = '#FFFFFF';
+          $s->locale = 'en-US';
+          $s->default_currency = 'USD';
+          $s->created_by = User::orderBy('id')->value('id');
+          $s->next_auto_tag_base = 1;
+          $s->auto_increment_assets = 0;
+          $s->zerofill_count = 0;
+          $s->full_multiple_companies_support = 0;
+          if (! $s->save()) { fwrite(STDERR, "Settings were not saved\n"); exit(1); }
+          echo "Base settings saved\n";
+      }
+      $personal = DB::table('oauth_clients')->where('revoked', false)->where('grant_types', 'like', '%personal_access%')->exists();
+      if (! $personal) {
+          Artisan::call('passport:client', ['--personal' => true, '--name' => 'Snipe-IT Personal Access Client', '--provider' => 'users', '--no-interaction' => true]);
+          echo "Personal access client created\n";
+      }
+      if (! Setting::setupCompleted()) { fwrite(STDERR, "Setup is not complete\n"); exit(1); }
+      echo "Setup complete: the setup wizard is closed\n";
+      PHP
+      php /tmp/sb-bootstrap.php
+      exec /startup.sh
     run:
+      # startup.sh runs as root (it chowns the volume folders), then Apache
+      # and the scheduler run as the image's docker user (uid 10000).
       securityContext:
         readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  healthcheck:
+    enabled: true
+    # Upstream's health route: runs a database query and checks that
+    # storage/logs is writable (500 otherwise). It answers any Host header.
+    path: /health
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
