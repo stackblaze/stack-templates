@@ -6406,35 +6406,36 @@
   },
   {
    "name": "netbox",
-   "description": "NetBox is the leading open-source DCIM and IP address management platform for network infrastructure.",
+   "description": "NetBox is the open-source source of truth for network infrastructure. Model sites, racks, devices, cabling, IP prefixes, addresses and VLANs, with a full REST and GraphQL API.",
    "source": "https://github.com/netbox-community/netbox",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/netbox/icon.png",
    "website": "https://netbox.dev/",
-   "installation": "Rotate SECRET_KEY and DB passwords before production. Deploy a netbox-worker using the same image with `rqworker` for background jobs.",
+   "installation": "Sign in at your app URL as admin with the generated password in SUPERUSER_PASSWORD (under Variables). The superuser is created on the first start and login is required for every page, so nobody else can use your instance. An API token for admin is created at the same time: send the header Authorization: Bearer nbt_<SUPERUSER_API_KEY>.<SUPERUSER_API_TOKEN> to /api/. Change the admin email (from your account email) under Admin > Users if needed. This is the open-source NetBox from the official netboxcommunity/netbox image, with no feature limits. The web app and a background worker (rq, for custom scripts, event rules, webhooks and housekeeping jobs) run from the same image; data lives in PostgreSQL, the task queue and cache in Valkey, uploaded images and attachments on the volume at /opt/netbox/netbox/media and uploaded custom scripts on the volume at /opt/netbox/netbox/scripts. Mail from NetBox (custom scripts and plugins that send email) goes through the Email add-on; in your scripts use settings.SERVER_EMAIL (set from the add-on) as the sender. Census reporting to NetBox Labs is off.",
    "architecture": [],
    "categories": [
     "utilities",
     "work",
     "development"
    ],
-   "screenshots": [
-    "https://netbox.dev/static/netbox_logo.svg"
-   ],
+   "screenshots": [],
    "links": [
-    "https://docs.netbox.dev/"
+    "https://netboxlabs.com/docs/netbox/",
+    "https://github.com/netbox-community/netbox-docker/wiki",
+    "https://netboxlabs.com/docs/netbox/integrations/rest-api/"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 18000,
-   "forks": 1800,
-   "watchers": 18000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 22090,
+   "forks": 3229,
+   "watchers": 412,
+   "issues": 256,
+   "last_updated": "2026-12-14T04:23:54Z",
+   "last_pushed": "2026-12-12T05:01:58Z",
+   "created_at": "2016-02-29T14:15:46Z",
+   "size": 241599,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/netbox/app.yaml",
