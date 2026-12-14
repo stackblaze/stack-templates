@@ -1,0 +1,230 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: grafana
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Open source dashboards and alerting: query metrics, logs and SQL databases, build time-series panels, and get alert notifications by email."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b8edec53e0709512a0a0123ce0c9923805d3299a/services/grafana/icon.png
+    kubero.dev/template.installation: 'Sign in as admin with the password generated in GF_SECURITY_ADMIN_PASSWORD (Variables). Self sign-up and anonymous access are off; invite your team from Administration > Users and access. The admin account is created on the first start only, so changing GF_SECURITY_ADMIN_PASSWORD later has no effect: change the password in your profile. Set your own email on the admin profile so password resets reach you. A TestData data source (random walks, CSV and other generated series) is provisioned so you can build a first dashboard straight away; set GRAFANA_TESTDATA=false in Variables and redeploy to remove it, and add your own data sources under Connections. Dashboards, users, alert rules and data source settings live in the PostgreSQL add-on; plugins and other files live on the volume at /var/lib/grafana. Data source passwords are encrypted with GF_SECURITY_SECRET_KEY, so never change or remove it. Email (invites, password resets and alert notifications) goes through the Email add-on; point an alert rule at the email contact point to get notified. Usage reporting to Grafana Labs is off. If you add a custom domain, set GF_SERVER_ROOT_URL to it so links in emails point there. This is the open source edition (AGPL-3.0); Enterprise features such as reporting and SAML are not included. The first start takes about a minute.'
+    kubero.dev/template.links: '["https://grafana.com/docs/grafana/latest/", "https://github.com/grafana/grafana"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b8edec53e0709512a0a0123ce0c9923805d3299a/services/grafana/screenshot-dashboard.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b8edec53e0709512a0a0123ce0c9923805d3299a/services/grafana/screenshot-panel-editor.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@b8edec53e0709512a0a0123ce0c9923805d3299a/services/grafana/screenshot-alert-rules.png"]'
+    kubero.dev/template.source: https://github.com/grafana/grafana
+    kubero.dev/template.categories: '["monitoring", "data", "dashboard"]'
+    kubero.dev/template.title: Grafana
+    kubero.dev/template.website: https://grafana.com/oss/grafana/
+  labels:
+    manager: kubero
+spec:
+  name: grafana
+  deploymentstrategy: docker
+  addons:
+  # Grafana's own database: users, dashboards, folders, data source settings,
+  # alert rules and alert state. Upstream runs SQLite by default and supports
+  # PostgreSQL for production (conf/defaults.ini [database] type = postgres).
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: grafana
+              owner: grafana
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO grafana
+              - GRANT CREATE ON SCHEMA public TO grafana
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO grafana
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: grafana
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"): user invites, password resets
+  # and alert notifications through email contact points ([smtp] in
+  # conf/defaults.ini, GF_SMTP_*). Grafana wants host:port in one setting.
+  # SMTP_FROM can be `Name <addr>`; the start command splits it into
+  # GF_SMTP_FROM_ADDRESS and GF_SMTP_FROM_NAME.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: GF_SMTP_ENABLED
+      value: 'true'
+    - name: GF_SMTP_HOST
+      value: '$(SMTP_HOST):$(SMTP_PORT)'
+    - name: GF_SMTP_USER
+      value: '$(SMTP_USER)'
+    - name: GF_SMTP_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: GF_SMTP_FROM_ADDRESS
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  envVars:
+  - name: GF_DATABASE_TYPE
+    value: postgres
+  - name: GF_DATABASE_HOST
+    value: '$(PGHOST):$(PGPORT)'
+  - name: GF_DATABASE_NAME
+    value: '$(PGDATABASE)'
+  - name: GF_DATABASE_USER
+    value: '$(PGUSER)'
+  - name: GF_DATABASE_PASSWORD
+    value: '$(PGPASSWORD)'
+  # CloudNativePG serves TLS; Grafana's default is disable.
+  - name: GF_DATABASE_SSL_MODE
+    value: require
+  # The admin is created on the first start only (pkg/setting [security]
+  # admin_user / admin_password); later changes are ignored.
+  - name: GF_SECURITY_ADMIN_USER
+    value: admin
+  - name: GF_SECURITY_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: GF_SECURITY_ADMIN_EMAIL
+    value: admin@example.com
+  # Signs cookies and encrypts data source secrets (the envelope encryption
+  # key provider secretKey.v1). The image default is a public constant.
+  # Changing it later makes saved data source passwords unreadable.
+  - name: GF_SECURITY_SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  - name: GF_SECURITY_COOKIE_SECURE
+    value: 'true'
+  # Deprecated upstream (browsers dropped the header); on, it logs a warning
+  # on every start.
+  - name: GF_SECURITY_X_XSS_PROTECTION
+    value: 'false'
+  # Private by default: no self sign-up, no anonymous viewers.
+  - name: GF_USERS_ALLOW_SIGN_UP
+    value: 'false'
+  - name: GF_AUTH_ANONYMOUS_ENABLED
+    value: 'false'
+  # Usage counters sent to stats.grafana.org every 24 hours.
+  - name: GF_ANALYTICS_REPORTING_ENABLED
+    value: 'false'
+  # Grafana 13 preinstalls this app from grafana.com: onboarding for the
+  # Grafana Cloud AI assistant. No AI features on by default.
+  - name: GF_PLUGINS_DISABLE_PLUGINS
+    value: grafana-assistantonboarding-app
+  # Links in emails (invites, password resets, alerts) and redirects.
+  - name: GF_SERVER_ROOT_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Provision Grafana's built-in TestData data source (generated series, no
+  # external service) so a first dashboard works straight away. false
+  # removes it on the next start.
+  - name: GRAFANA_TESTDATA
+    value: 'true'
+  extraVolumes:
+  # GF_PATHS_DATA: plugins (Grafana 13 downloads its preinstalled plugins
+  # here), dashboard images, CSV exports and the search index.
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /var/lib/grafana
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 2Gi
+    storageClass: shared
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  healthcheck:
+    enabled: true
+    # Returns 200 only when the database answers.
+    path: /api/health
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  # Official OSS image (not grafana-enterprise), Alpine based, uid 472.
+  image:
+    containerPort: '3000'
+    pullPolicy: IfNotPresent
+    repository: docker.io/grafana/grafana
+    tag: 13.4.0
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -e
+      # Sender: SMTP_FROM may carry a display name ("Name <addr>").
+      case "${GF_SMTP_FROM_ADDRESS:-}" in
+        *"<"*)
+          name=$(printf '%s' "$GF_SMTP_FROM_ADDRESS" | sed 's/<.*//; s/^[ "]*//; s/[ "]*$//')
+          GF_SMTP_FROM_ADDRESS=$(printf '%s' "$GF_SMTP_FROM_ADDRESS" | sed 's/.*<//; s/>.*//')
+          export GF_SMTP_FROM_ADDRESS
+          if [ -n "$name" ] && [ -z "${GF_SMTP_FROM_NAME:-}" ]; then export GF_SMTP_FROM_NAME="$name"; fi
+          ;;
+      esac
+      # TestData data source (see GRAFANA_TESTDATA).
+      f="$GF_PATHS_PROVISIONING/datasources/stackblaze-testdata.yaml"
+      mkdir -p "$GF_PATHS_PROVISIONING/datasources"
+      if [ "${GRAFANA_TESTDATA:-true}" = "true" ]; then
+        printf '%s\n' 'apiVersion: 1' 'datasources:' '  - name: TestData' \
+          '    type: grafana-testdata-datasource' '    uid: testdata' '    access: proxy' \
+          '    isDefault: true' '    editable: false' > "$f"
+      else
+        printf '%s\n' 'apiVersion: 1' 'deleteDatasources:' '  - name: TestData' '    orgId: 1' > "$f"
+      fi
+      # Wait for the database before Grafana runs its migrations.
+      i=0
+      until nc -z -w 2 "$PGHOST" "$PGPORT"; do
+        i=$((i + 1))
+        if [ "$i" -ge 150 ]; then echo "PostgreSQL not reachable" >&2; exit 1; fi
+        echo "waiting for PostgreSQL"
+        sleep 2
+      done
+      exec /run.sh
+    run:
+      # The image's USER: grafana (472) in group root (0).
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: false
+        runAsNonRoot: true
+        runAsUser: 472
+        runAsGroup: 0
