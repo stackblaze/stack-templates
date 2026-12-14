@@ -11892,19 +11892,24 @@
   },
   {
    "name": "snipe-it",
-   "description": "Free, open-source IT asset and license management system for tracking hardware, software licenses, accessories, and consumables.",
+   "description": "Snipe-IT is an open source IT asset manager. Track laptops, phones and other hardware, software licenses, accessories, consumables and components, check them out to people or locations, and keep a full history of who had what and when.",
    "source": "https://github.com/snipe/snipe-it",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/snipe-it/icon.png",
    "website": "https://snipeitapp.com",
-   "installation": "Snipe-IT is a Laravel app backed by MariaDB/MySQL (it does NOT support Postgres). It requires a 32-char APP_KEY: rotate APP_KEY to a value generated with 'php artisan key:generate --show' (or 'openssl rand -base64 32' formatted as base64:...) before going live, and rotate the MariaDB password. Valkey is wired for cache/session/queue drivers. On first run the app auto-runs migrations; then open the URL and complete the web-based pre-flight setup wizard to create the admin user. Mail (MAIL_*) is optional but needed for notifications.",
-   "architecture": [],
+   "installation": "Sign in with the username admin and the password generated in ADMIN_PASSWORD (under Variables). The first start creates the database tables, the admin account and the base settings, so the web setup wizard is already closed and nobody can claim the app; it takes about two minutes. The admin email is your StackBlaze account email (ADMIN_EMAIL) and also receives Snipe-IT's alert emails; change both under your profile and Settings, Notifications. ADMIN_* are only used while no user exists. The Email add-on sends password resets, checkout and acceptance emails and the daily alerts (expiring licenses and warranties, low inventory, audits due), which the built-in scheduler runs. Uploads, the weekly backups and the API signing keys are kept on the /var/lib/snipeit volume. APP_KEY is generated per deploy and encrypts data in the database: keep it, and never change it on a running install.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "work",
     "utilities",
     "productivity"
    ],
    "screenshots": [
-    "https://snipeitapp.com/img/screenshots/dashboard.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/snipe-it/screenshot-dashboard.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/snipe-it/screenshot-assets.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/snipe-it/screenshot-user.png"
    ],
    "links": [
     "https://snipe-it.readme.io/docs",
@@ -11912,16 +11917,16 @@
    ],
    "addons": [
     "MariaDB",
-    "Valkey"
+    "Smtp"
    ],
-   "stars": 11500,
-   "forks": 1150,
-   "watchers": 11500,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 15371,
+   "forks": 4116,
+   "watchers": 15371,
+   "issues": 909,
+   "last_updated": "2026-12-13T19:23:52Z",
+   "last_pushed": "2026-12-10T23:58:38Z",
+   "created_at": "2013-11-12T22:25:47Z",
+   "size": 370115,
    "language": "PHP",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/snipe-it/app.yaml",
