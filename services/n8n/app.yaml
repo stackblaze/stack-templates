@@ -173,6 +173,12 @@ spec:
     value: https
   - name: N8N_PROXY_HOPS
     value: '2'
+  # The editor checks the backend every few seconds at its health endpoint and
+  # wants n8n's JSON there. The StackBlaze edge answers /healthz itself on every
+  # host (plain "OK"), so the editor saw "Offline" and turned autosave off. A
+  # path the edge does not answer gives the editor n8n's own reply.
+  - name: N8N_ENDPOINT_HEALTH
+    value: n8n-healthz
   - name: N8N_PUSH_BACKEND
     value: websocket
   - name: DB_POSTGRESDB_DATABASE
@@ -275,6 +281,10 @@ spec:
     # worker's own address, and the worker has none, so n8n got WEBHOOK_URL="" and
     # every execution failed with "Invalid URL". Point them at the web app instead.
     envVars:
+    # Keeps the worker's health server (its probe below) on /healthz; the
+    # editor's endpoint move above is for the web app only.
+    - name: N8N_ENDPOINT_HEALTH
+      value: healthz
     - name: WEBHOOK_URL
       value: '${{ {{STACKBLAZE_APP_NAME}}.STACKBLAZE_PUBLIC_URL }}'
     - name: N8N_EDITOR_BASE_URL
