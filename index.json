@@ -6452,6 +6452,60 @@
    ]
   },
   {
+   "name": "GlitchTip",
+   "description": "Open-source error tracking that works with the Sentry SDKs: exceptions grouped into issues with full stack traces, alert emails, performance data and uptime monitors.",
+   "source": "https://gitlab.com/glitchtip/glitchtip-backend",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/icon.png",
+   "website": "https://glitchtip.com/",
+   "installation": "Sign in at your app URL with the email in DJANGO_SUPERUSER_EMAIL (your account email) and the generated password in DJANGO_SUPERUSER_PASSWORD (both under Variables). This admin is created on the first start before the app serves any page, and open sign-up is off (ENABLE_USER_REGISTRATION=false), so nobody else can register or claim the instance. To add people, create their account in the Django admin at /admin/ (Users, Add user; tell them to change the password), then invite them to your organization: with sign-up off GlitchTip only invites existing accounts. After signing in, create an organization and a project, then copy the project's DSN into any Sentry SDK (Python, JavaScript, PHP, Go, Ruby, .NET, Java and more): errors show up as issues with their stack traces. Invites, password resets and alert emails go through the Email add-on, with links built from GLITCHTIP_DOMAIN (the app URL; set it to your custom domain, add that host to ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS and redeploy if you add one). Uptime monitors and heartbeat checks are included. This is the open-source GlitchTip (MIT) from the official glitchtip/glitchtip image, with no feature limits; a small \"Support GlitchTip\" banner is upstream's donation request. The MCP server for AI assistants is off (GLITCHTIP_ENABLE_MCP=false). One process serves the web app and runs the background tasks; events and issues live in PostgreSQL, the task queue and cache in Valkey, and uploaded source maps and debug files on the volume at /code/uploads. Events are kept for 90 days (GLITCHTIP_RETENTION_DAYS).",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "development",
+    "monitoring"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/screenshot-issues.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/screenshot-stacktrace.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/screenshot-uptime.png"
+   ],
+   "links": [
+    "https://glitchtip.com/documentation",
+    "https://glitchtip.com/documentation/install",
+    "https://glitchtip.com/sdkdocs"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 370,
+   "forks": 315,
+   "watchers": 370,
+   "issues": 0,
+   "last_updated": "2026-12-14T10:18:31Z",
+   "last_pushed": "2026-12-14T10:18:31Z",
+   "created_at": "2019-11-20T23:44:54Z",
+   "size": 0,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/app.yaml",
+   "status": "active",
+   "license": "MIT",
+   "spdx_id": "MIT",
+   "dirname": "glitchtip",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "superset",
    "description": "Modern data exploration and visualization platform \u2014 enterprise-ready business intelligence.",
    "source": "https://github.com/apache/superset",
