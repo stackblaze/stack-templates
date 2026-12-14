@@ -1,0 +1,318 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: hoppscotch
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Open-source API development platform: build and send REST, GraphQL, WebSocket and realtime requests in the browser, save them in collections, switch environments and share workspaces with your team."
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hoppscotch/icon.png
+    kubero.dev/template.installation: 'The administrator account is created at deploy for the email address of the person who deployed (HOPPSCOTCH_ADMIN_EMAIL in Variables), before the app is reachable, so the setup page is never open and nobody else can claim the admin dashboard. Sign in with that address at the app URL or at /admin: Hoppscotch sends a magic sign-in link through the Email add-on (there are no passwords). Sign-in is set to email only; GitHub, Google or Microsoft sign-in can be added in Admin > Settings with your own OAuth app. Hoppscotch Community Edition has no sign-up switch or domain allow list: anyone who can receive mail at an address can sign in and gets an empty personal workspace, but sees nothing of yours until you invite them to a workspace, and admins can remove users in Admin > Users. SAML/OIDC single sign-on, audit logs and user groups are Enterprise Edition features (commercial licence) and are not included. Invites and sign-in links go out through the Email add-on; the mail settings in Admin > Settings follow the add-on and are written again from it on every start. To change the admin address, set HOPPSCOTCH_ADMIN_EMAIL and redeploy: an admin that never signed in is moved to the new address, otherwise the new address is added as another admin. Requests are sent from your browser (the default interceptor), so the APIs you call must allow CORS; the optional proxy interceptor uses Hoppscotch''s public proxy (PROXY_APP_URL) and the browser extension or desktop agent call APIs on your own machine. Usage data sharing with Hoppscotch is off. DATA_ENCRYPTION_KEY (generated, 32 characters) encrypts settings and tokens in the database: never change it. The web app is at /, the admin dashboard at /admin and the API at /backend. Custom domain: change the VITE_ URLs and WHITELISTED_ORIGINS in Variables and redeploy.'
+    kubero.dev/template.links: '["https://docs.hoppscotch.io/documentation/self-host/community-edition/getting-started", "https://docs.hoppscotch.io/documentation/self-host/community-edition/install-and-build"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hoppscotch/screenshot-request.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hoppscotch/screenshot-post.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hoppscotch/screenshot-environment.png"]'
+    kubero.dev/template.source: https://github.com/hoppscotch/hoppscotch
+    kubero.dev/template.categories: '["development", "utilities", "work"]'
+    kubero.dev/template.title: Hoppscotch
+    kubero.dev/template.website: https://hoppscotch.io/
+  labels:
+    manager: kubero
+spec:
+  name: hoppscotch
+  deploymentstrategy: docker
+  addons:
+  # PostgreSQL, as upstream's compose (postgres:15). The Prisma migrations
+  # (packages/hoppscotch-backend/prisma/migrations) need no extensions.
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: hoppscotch
+              owner: hoppscotch
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO hoppscotch
+              - GRANT CREATE ON SCHEMA public TO hoppscotch
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO hoppscotch
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: hoppscotch
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Hoppscotch keeps its mail
+  # settings in the database (infra_config MAILER_*, set in the admin
+  # dashboard or its onboarding page), not in the environment, so these
+  # variables only carry the add-on's values to the start script, which
+  # writes them there ("advanced" SMTP config: host, port, STARTTLS on 587,
+  # user and password; nodemailer). Mail sent: magic sign-in links
+  # (auth.service signInMagicLink, user-invitation template) and workspace
+  # invites (team-invitation). SMTP_FROM may already carry a display name.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: SB_SMTP_HOST
+      value: '$(SMTP_HOST)'
+    - name: SB_SMTP_PORT
+      value: '$(SMTP_PORT)'
+    - name: SB_SMTP_USER
+      value: '$(SMTP_USER)'
+    - name: SB_SMTP_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: SB_SMTP_FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  envVars:
+  - name: DATABASE_URL
+    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  # AES-256-CBC key for settings and OAuth tokens stored in the database
+  # (src/utils.ts encrypt: Buffer.from(key) must be exactly 32 bytes). The JWT
+  # and session secrets are generated by the backend itself on the first
+  # start (infra_config JWT_SECRET / SESSION_SECRET, random 32 bytes,
+  # encrypted with this key).
+  - name: DATA_ENCRYPTION_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  # The administrator, created by the start script before the app listens.
+  - name: HOPPSCOTCH_ADMIN_EMAIL
+    value: '{{STACKBLAZE_USER_EMAIL:admin@example.com}}'
+  # One host, one port: the AIO image's subpath mode serves the app at /,
+  # the admin dashboard at /admin and the backend at /backend (Caddy on :80).
+  - name: ENABLE_SUBPATH_BASED_ACCESS
+    value: 'true'
+  - name: VITE_BASE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: VITE_SHORTCODE_BASE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: VITE_ADMIN_URL
+    value: '{{STACKBLAZE_APP_URL}}/admin'
+  - name: VITE_BACKEND_GQL_URL
+    value: '{{STACKBLAZE_APP_URL}}/backend/graphql'
+  - name: VITE_BACKEND_WS_URL
+    value: 'wss://{{STACKBLAZE_APP_HOST}}/backend/graphql'
+  - name: VITE_BACKEND_API_URL
+    value: '{{STACKBLAZE_APP_URL}}/backend/v1'
+  - name: WHITELISTED_ORIGINS
+    value: '{{STACKBLAZE_APP_URL}},app://hoppscotch'
+  # Behind the platform's ingress: rate limits use the client address.
+  - name: TRUST_PROXY
+    value: 'true'
+  extraVolumes:
+  # The AIO image's webapp-server keeps the key that signs the web app bundle
+  # for the desktop app in /data/webapp-server (prod.Dockerfile: "so
+  # webapp-server's signing key persists across restarts"). The start script
+  # also records the admin address here. Everything else is in PostgreSQL.
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /data
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 1Gi
+    storageClass: shared
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /backend/ping
+    startupSeconds: 600
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '80'
+    pullPolicy: IfNotPresent
+    # Official all-in-one image (upstream prod.Dockerfile target "aio"):
+    # node 22 on alpine, runs as root; tini starts aio_run.mjs, which runs
+    # Caddy (:80), the NestJS backend (:8080) and webapp-server (:3200).
+    repository: docker.io/hoppscotch/hoppscotch
+    tag: 2026.11.1
+    command:
+    - tini
+    - -g
+    - --
+    - /bin/sh
+    - -c
+    - |
+      set -eu
+      # The platform sets PORT to the container port (80, Caddy's); the
+      # backend listens on PORT, which the AIO image expects to be 8080.
+      export PORT=8080
+      cd /dist/backend
+      # Migrations first, as upstream's compose does; the retries cover a
+      # database that is not accepting logins yet.
+      i=0
+      until pnpm exec prisma migrate deploy; do
+        i=$((i + 1)); [ "$i" -lt 30 ] || { echo "migrations failed" >&2; exit 1; }
+        echo "database not ready, retrying"; sleep 5
+      done
+      cat > /tmp/sb-init.mjs <<'JS'
+      // Runs before the app is reachable (Caddy is not up, the pod is not
+      // Ready). 1) The backend writes its default settings (infra_config,
+      // including generated JWT and session secrets) on a first start or an
+      // upgrade and then stops itself, which in the AIO image would end the
+      // container; let it do that here, until it starts and stays up.
+      // 2) Write the email settings from the Email add-on, finish onboarding
+      // with email sign-in only, and create the administrator, so the public
+      // onboarding page and "first user becomes admin" are never open.
+      import { createRequire } from 'module';
+      import { spawn } from 'child_process';
+      import crypto from 'crypto';
+      import fs from 'fs';
+      const require = createRequire('/dist/backend/package.json');
+      const { Client } = require('pg');
+      const env = process.env;
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const port = env.PORT || '8080';
+
+      async function settle() {
+        for (let run = 1; run <= 4; run++) {
+          const child = spawn('node', ['/dist/backend/dist/src/main.js'], { stdio: ['ignore', 'inherit', 'inherit'] });
+          let exited = false;
+          const done = new Promise((r) => child.on('exit', () => { exited = true; r(); }));
+          let upSince = 0;
+          for (let i = 0; i < 300 && !exited; i++) {
+            await sleep(1000);
+            let ok = false;
+            try { ok = (await fetch('http://127.0.0.1:' + port + '/ping')).ok; } catch {}
+            if (ok && !upSince) upSince = Date.now();
+            if (upSince && Date.now() - upSince > 8000) {
+              child.kill('SIGTERM');
+              await done;
+              return;
+            }
+          }
+          if (!exited) { child.kill('SIGKILL'); throw new Error('backend did not start'); }
+          console.log('[stackblaze] backend saved its default settings and stopped; starting it again');
+        }
+        throw new Error('backend keeps stopping');
+      }
+
+      await settle();
+
+      const key = env.DATA_ENCRYPTION_KEY || '';
+      if (Buffer.byteLength(key) !== 32) throw new Error('DATA_ENCRYPTION_KEY must be 32 characters');
+      const encrypt = (text) => {
+        const iv = crypto.randomBytes(16);
+        const c = crypto.createCipheriv('aes-256-cbc', Buffer.from(key), iv);
+        return iv.toString('hex') + ':' + Buffer.concat([c.update(text), c.final()]).toString('hex');
+      };
+      const db = new Client({ connectionString: env.DATABASE_URL });
+      await db.connect();
+      const get = async (name) => (await db.query('SELECT value FROM "InfraConfig" WHERE name = $1', [name])).rows[0]?.value ?? null;
+      const set = async (name, value, encrypted = false) => {
+        const r = await db.query(
+          'UPDATE "InfraConfig" SET value = $2, "isEncrypted" = $3, "updatedOn" = now() WHERE name = $1',
+          [name, encrypted ? encrypt(value) : value, encrypted]);
+        if (r.rowCount !== 1) throw new Error('setting ' + name + ' not found');
+      };
+
+      // Email add-on live: write its values as the "advanced" SMTP config.
+      const smtp = !!env.SB_SMTP_HOST;
+      if (smtp) {
+        let from = (env.SB_SMTP_FROM || '').trim();
+        if (from && !from.includes('<')) from = 'Hoppscotch <' + from + '>';
+        const smtpPort = env.SB_SMTP_PORT || '587';
+        await set('MAILER_SMTP_ENABLE', 'true');
+        await set('MAILER_USE_CUSTOM_CONFIGS', 'true');
+        await set('MAILER_SMTP_HOST', env.SB_SMTP_HOST);
+        await set('MAILER_SMTP_PORT', smtpPort);
+        await set('MAILER_SMTP_SECURE', smtpPort === '465' ? 'true' : 'false');
+        await set('MAILER_SMTP_IGNORE_TLS', 'false');
+        await set('MAILER_TLS_REJECT_UNAUTHORIZED', 'true');
+        await set('MAILER_SMTP_AUTH_TYPE', 'login');
+        await set('MAILER_SMTP_USER', env.SB_SMTP_USER || '');
+        await set('MAILER_SMTP_PASSWORD', env.SB_SMTP_PASSWORD || '', true);
+        await set('MAILER_ADDRESS_FROM', from);
+      }
+
+      // First setup: onboarding done, email sign-in only, no usage data.
+      // IS_FIRST_TIME_INFRA_SETUP false skips the admin dashboard's welcome
+      // page, whose usage-data and newsletter switches start on.
+      if ((await get('ONBOARDING_COMPLETED')) !== 'true') {
+        if (smtp) await set('VITE_ALLOWED_AUTH_PROVIDERS', 'EMAIL');
+        await set('ALLOW_ANALYTICS_COLLECTION', 'false');
+        await set('IS_FIRST_TIME_INFRA_SETUP', 'false');
+        await set('ONBOARDING_COMPLETED', 'true');
+        console.log('[stackblaze] onboarding completed: email sign-in' + (smtp ? '' : ' (waiting for the Email add-on)'));
+      }
+
+      // The administrator (HOPPSCOTCH_ADMIN_EMAIL).
+      const email = (env.HOPPSCOTCH_ADMIN_EMAIL || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('HOPPSCOTCH_ADMIN_EMAIL is not an email address');
+      const marker = '/data/stackblaze/admin-email';
+      const previous = fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8').trim() : '';
+      const find = async (addr) => (await db.query('SELECT uid, "isAdmin", "lastLoggedOn" FROM "User" WHERE lower(email) = lower($1)', [addr])).rows[0];
+      const existing = await find(email);
+      if (existing) {
+        if (!existing.isAdmin) {
+          await db.query('UPDATE "User" SET "isAdmin" = true WHERE uid = $1', [existing.uid]);
+          console.log('[stackblaze] made the admin address an administrator');
+        }
+      } else {
+        const old = previous && previous.toLowerCase() !== email.toLowerCase() ? await find(previous) : null;
+        if (old && old.isAdmin && !old.lastLoggedOn) {
+          await db.query('UPDATE "User" SET email = $2 WHERE uid = $1', [old.uid, email]);
+          console.log('[stackblaze] moved the administrator to the new admin address');
+        } else {
+          const uid = 'c' + crypto.randomBytes(12).toString('hex');
+          await db.query('INSERT INTO "User" (uid, email, "isAdmin") VALUES ($1, $2, true)', [uid, email]);
+          console.log('[stackblaze] created the administrator');
+        }
+      }
+      fs.mkdirSync('/data/stackblaze', { recursive: true });
+      fs.writeFileSync(marker, email + '\n');
+      await db.end();
+      JS
+      node /tmp/sb-init.mjs
+      rm -f /tmp/sb-init.mjs
+      exec node /usr/src/app/aio_run.mjs
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false

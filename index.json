@@ -5736,6 +5736,59 @@
    ]
   },
   {
+   "name": "hoppscotch",
+   "description": "Open-source API development platform: build and send REST, GraphQL, WebSocket and realtime requests in the browser, save them in collections, switch environments and share workspaces with your team.",
+   "source": "https://github.com/hoppscotch/hoppscotch",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hoppscotch/icon.png",
+   "website": "https://hoppscotch.io/",
+   "installation": "The administrator account is created at deploy for the email address of the person who deployed (HOPPSCOTCH_ADMIN_EMAIL in Variables), before the app is reachable, so the setup page is never open and nobody else can claim the admin dashboard. Sign in with that address at the app URL or at /admin: Hoppscotch sends a magic sign-in link through the Email add-on (there are no passwords). Sign-in is set to email only; GitHub, Google or Microsoft sign-in can be added in Admin > Settings with your own OAuth app. Hoppscotch Community Edition has no sign-up switch or domain allow list: anyone who can receive mail at an address can sign in and gets an empty personal workspace, but sees nothing of yours until you invite them to a workspace, and admins can remove users in Admin > Users. SAML/OIDC single sign-on, audit logs and user groups are Enterprise Edition features (commercial licence) and are not included. Invites and sign-in links go out through the Email add-on; the mail settings in Admin > Settings follow the add-on and are written again from it on every start. To change the admin address, set HOPPSCOTCH_ADMIN_EMAIL and redeploy: an admin that never signed in is moved to the new address, otherwise the new address is added as another admin. Requests are sent from your browser (the default interceptor), so the APIs you call must allow CORS; the optional proxy interceptor uses Hoppscotch's public proxy (PROXY_APP_URL) and the browser extension or desktop agent call APIs on your own machine. Usage data sharing with Hoppscotch is off. DATA_ENCRYPTION_KEY (generated, 32 characters) encrypts settings and tokens in the database: never change it. The web app is at /, the admin dashboard at /admin and the API at /backend. Custom domain: change the VITE_ URLs and WHITELISTED_ORIGINS in Variables and redeploy.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "development",
+    "utilities",
+    "work"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hoppscotch/screenshot-request.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hoppscotch/screenshot-post.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hoppscotch/screenshot-environment.png"
+   ],
+   "links": [
+    "https://docs.hoppscotch.io/documentation/self-host/community-edition/getting-started",
+    "https://docs.hoppscotch.io/documentation/self-host/community-edition/install-and-build"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 81102,
+   "forks": 6306,
+   "watchers": 503,
+   "issues": 964,
+   "last_updated": "2026-12-13T19:28:18Z",
+   "last_pushed": "2026-11-30T11:15:26Z",
+   "created_at": "2019-08-21T13:15:24Z",
+   "size": 101170,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hoppscotch/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "hoppscotch",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hoppscotch/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "it-tools",
    "description": "Collection of handy online tools for developers, with great UX.",
    "source": "https://github.com/CorentinTh/it-tools",
