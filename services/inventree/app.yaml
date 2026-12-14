@@ -262,8 +262,10 @@ spec:
       set -e
       cd /home/inventree
       # Upstream init.sh: creates static/media/backup dirs and config.yaml on
-      # the volume.
-      bash ./init.sh true
+      # the volume. On a fresh volume the web and worker pods run it at the
+      # same time and the second cp of config.yaml can fail ("File exists");
+      # a second pass finds everything in place.
+      bash ./init.sh true || { sleep 3; bash ./init.sh true; }
       cd "$INVENTREE_BACKEND_DIR/InvenTree"
       python manage.py wait_for_db
       if [ "$PROC_TYPE" = "worker" ]; then
