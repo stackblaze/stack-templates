@@ -1,20 +1,23 @@
 apiVersion: application.kubero.dev/v1alpha1
 kind: KuberoApp
 metadata:
-  annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Rallly is an open-source scheduling and collaboration
-      tool designed to make organizing events and meetings easier.
-    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/rallly/icon.png
-    kubero.dev/template.installation: ''
-    kubero.dev/template.links: '["https://github.com/lukevella/rallly-selfhosted"]'
-    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/lukevella/rallly/main/docs/images/poll-image.png"]'
-    kubero.dev/template.source: https://github.com/lukevella/rallly
-    kubero.dev/template.categories: '["collaboration","work"]'
-    kubero.dev/template.title: Rallly
-    kubero.dev/template.website: https://rallly.co
   name: rallly
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Group scheduling polls: suggest dates and times, share one link, let people vote without an account, then pick the final date and send the invite.\nAn open-source alternative to Doodle."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1a195a38/services/rallly/icon.png
+    kubero.dev/template.installation: 'Rallly has no passwords: you sign in with a 6-digit code sent by email through the Email add-on. First set INITIAL_ADMIN_EMAIL (Variables) to your own email address and redeploy; until then it is the placeholder admin@example.com and nobody can sign in (with the CLI, pass --env INITIAL_ADMIN_EMAIL=you@example.com to templates deploy). ALLOWED_EMAILS follows INITIAL_ADMIN_EMAIL, so only that address can sign in or create an account. Then open the app URL, enter your address, type the code from the email, and open /control-panel to claim the admin role (Make me an admin). Participants vote on a poll link without an account. To let colleagues create polls, set ALLOWED_EMAILS to a comma-separated list (wildcards like *@example.com work). Profile pictures and space icons are stored in the S3 bucket add-on. Licence: AGPL-3.0. Upstream asks self-hosted instances with more than one registered user to buy a Rallly licence key (Plus 5 users, Organization 50); user counts are on an honor system (a reminder banner), but inviting members to a Space needs a key. Guest voters never count. Rallly 4.17.3.'
+    kubero.dev/template.links: '["https://support.rallly.co/self-hosting/configuration", "https://support.rallly.co/self-hosting/licensing"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1a195a38/services/rallly/screenshot-poll.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1a195a38/services/rallly/screenshot-new-poll.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1a195a38/services/rallly/screenshot-booked.png"]'
+    kubero.dev/template.source: https://github.com/lukevella/rallly
+    kubero.dev/template.categories: '["collaboration", "productivity", "work"]'
+    kubero.dev/template.title: Rallly
+    kubero.dev/template.website: https://rallly.co/
+  labels:
+    manager: kubero
 spec:
+  name: rallly
+  deploymentstrategy: docker
   addons:
   - displayName: PostgreSQL (CloudNativePG)
     env: []
@@ -43,14 +46,10 @@ spec:
               memory: 1Gi
           bootstrap:
             initdb:
-              database: postgresql
+              database: rallly
               owner: rallly
               secret:
                 name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
-              postInitApplicationSQL:
-              - GRANT ALL ON SCHEMA public TO rallly
-              - GRANT CREATE ON SCHEMA public TO rallly
-              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO rallly
           enableSuperuserAccess: true
           superuserSecret:
             name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
@@ -62,7 +61,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: rallly
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -71,8 +70,14 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: rallly
-          password: rallly
-  - displayName: RustFS
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Profile pictures, space icons and (with an Enterprise key) branding logos
+  # (lib/storage, isStorageEnabled). Rallly reads them back through its own
+  # /api/storage route with a path-style client, so the bucket stays private.
+  # Without a bucket the upload buttons are disabled; upstream's self-hosted
+  # stack bundles object storage (Garage). The start command maps the
+  # injected S3_BUCKET / S3_ACCESS_KEY / S3_SECRET_KEY onto Rallly's names.
+  - displayName: S3 bucket
     env: []
     icon: /img/addons/rustfs.svg
     id: kubero-operator
@@ -84,9 +89,6 @@ spec:
         metadata:
           name: '{{STACKBLAZE_APP_NAME}}-rustfs'
           annotations:
-            # The operator refuses custom-repo images it cannot verify for
-            # RuntimeDefault seccomp ("WorkloadSecurityIncompatible") unless the
-            # exact reference is acknowledged. Keep in sync with spec.image.
             operator.rustfs.com/runtime-default-image-ack: docker.io/rustfs/rustfs:1.0.0-beta.10
         spec:
           image: docker.io/rustfs/rustfs:1.0.0-beta.10
@@ -111,56 +113,116 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
         type: Opaque
         stringData:
-          accesskey: ralllyadmin
-          secretkey: changeme
-  cronjobs: []
-  deploymentstrategy: docker
+          accesskey: rallly
+          secretkey: '{{STACKBLAZE_GEN_HEX:32}}'
+  # Sign-in codes (the only sign-in without an SSO app), poll invites,
+  # new-vote and comment notifications, and the final-date invite with its
+  # calendar file. Rallly reads SMTP_HOST, SMTP_PORT and SMTP_USER under the
+  # injected names; nodemailer upgrades 587 with STARTTLS (SMTP_SECURE=false).
+  # The sender address comes from SMTP_FROM in the start command.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: SMTP_PWD
+      value: '$(SMTP_PASSWORD)'
+    - name: SMTP_SECURE
+      value: 'false'
+    # Rallly warns at boot unless certificate checking is set explicitly.
+    - name: SMTP_REJECT_UNAUTHORIZED
+      value: 'true'
+    resourceDefinitions: {}
   envVars:
-  - name: NODE_ENV
-    value: production
+  # The one address that may sign in until you widen ALLOWED_EMAILS. Set it to
+  # your own and redeploy. The first account with it claims the admin role at
+  # /control-panel.
+  - name: INITIAL_ADMIN_EMAIL
+    value: admin@example.com
+  # Private by default: only these addresses can sign in or register
+  # (comma-separated, * wildcards). Follows INITIAL_ADMIN_EMAIL.
+  - name: ALLOWED_EMAILS
+    value: '$(INITIAL_ADMIN_EMAIL)'
+  # Contact address shown to users and in emails.
+  - name: SUPPORT_EMAIL
+    value: '$(INITIAL_ADMIN_EMAIL)'
   - name: NEXT_PUBLIC_BASE_URL
     value: '{{STACKBLAZE_APP_URL}}'
+  # Encrypts sessions; Rallly requires at least 32 characters.
+  - name: SECRET_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:48}}'
   - name: DATABASE_URL
     value: 'postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
-  - name: SECRET_PASSWORD
-    value: replace-me-now-with-a-own-secret
-  - name: SUPPORT_EMAIL
-    value: support@example.com
-  - name: NOREPLY_EMAIL
-    value: noreply@example.com
-  - name: S3_ENDPOINT
-    value: http://{{STACKBLAZE_APP_NAME}}-rustfs:9000
-  - name: S3_BUCKET_NAME
-    value: rallly
-  - name: S3_REGION
-    value: us-east-1
-  - name: S3_ACCESS_KEY_ID
-    value: ralllyadmin
-  - name: S3_SECRET_ACCESS_KEY
-    value: changeme
+  # "Sent email" lines carry the relay's response, so delivery can be checked
+  # in the logs (the image default is warn).
+  - name: LOG_LEVEL
+    value: info
+  cronjobs: []
   extraVolumes: []
-  image:
-    containerPort: '3000'
-    repository: docker.io/lukevella/rallly
-    tag: '4'
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
-  resources:
-    requests:
-      cpu: 500m
-      memory: 1Gi
-    limits:
-      cpu: '1'
-      memory: 2Gi
-  healthcheck:
-    enabled: true
-    path: /
-    startupSeconds: 300
-    timeoutSeconds: 5
-    periodSeconds: 10
-  name: rallly
+  # Rate limits are in memory and email jobs run in the server: one replica.
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  # /api/status (upstream's HEALTHCHECK) answers once the server is up.
+  # Migrations run before the server starts.
+  healthcheck:
+    enabled: true
+    path: /api/status
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '3000'
+    pullPolicy: IfNotPresent
+    # Official image (apps/web/Dockerfile): node 24 slim, USER nextjs,
+    # WORKDIR /app, CMD ./docker-start.sh (prisma migrate deploy, then
+    # node apps/web/server.js). The command below does the same after
+    # mapping the add-on variables, and retries the migration until Postgres
+    # accepts the login instead of exiting.
+    repository: docker.io/lukevella/rallly
+    tag: 4.17.3
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -e
+      # The platform's SMTP_FROM can be "Name" <address>; Rallly builds the
+      # sender itself from NOREPLY_EMAIL_NAME and NOREPLY_EMAIL.
+      f="${SMTP_FROM:-}"
+      case "$f" in
+        *'<'*'>'*)
+          a="${f##*<}"; export NOREPLY_EMAIL="${a%%>*}"
+          n="$(printf '%s' "${f%%<*}" | sed 's/^[[:space:]"]*//; s/[[:space:]"]*$//')"
+          if [ -n "$n" ]; then export NOREPLY_EMAIL_NAME="$n"; fi ;;
+        ?*) export NOREPLY_EMAIL="$f" ;;
+      esac
+      # S3 bucket add-on names onto Rallly's.
+      if [ -n "${S3_BUCKET:-}" ]; then
+        export S3_BUCKET_NAME="${S3_BUCKET_NAME:-$S3_BUCKET}"
+        export S3_ACCESS_KEY_ID="${S3_ACCESS_KEY_ID:-${S3_ACCESS_KEY:-${AWS_ACCESS_KEY_ID:-}}}"
+        export S3_SECRET_ACCESS_KEY="${S3_SECRET_ACCESS_KEY:-${S3_SECRET_KEY:-${AWS_SECRET_ACCESS_KEY:-}}}"
+        export S3_REGION="${S3_REGION:-${AWS_REGION:-us-east-1}}"
+      fi
+      # Needed by the auth library to check the request origin.
+      export AUTH_URL="$NEXT_PUBLIC_BASE_URL"
+      if [ "${MAINTENANCE_MODE:-}" != "true" ]; then
+        i=0
+        until npx prisma migrate deploy --config=./prisma.config.ts; do
+          i=$((i + 1))
+          if [ "$i" -ge 60 ]; then echo "database not reachable"; exit 1; fi
+          echo "waiting for Postgres"
+          sleep 5
+        done
+      fi
+      exec node apps/web/server.js
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
