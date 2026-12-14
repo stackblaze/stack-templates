@@ -1,24 +1,27 @@
 apiVersion: application.kubero.dev/v1alpha1
 kind: KuberoApp
 metadata:
+  name: miniflux
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Miniflux is a minimalist and opinionated RSS
-      reader written in Go.
-    kubero.dev/template.icon: https://avatars.githubusercontent.com/u/9411421?s=200&v=4
-    kubero.dev/template.installation: RUN_MIGRATIONS and CREATE_ADMIN run on first
-      boot. Change ADMIN_PASSWORD after login.
-    kubero.dev/template.links: '["https://miniflux.app/docs/"]'
-    kubero.dev/template.screenshots: '["https://miniflux.app/images/screenshot.png"]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "A minimalist, fast feed reader for RSS, Atom and JSON Feed.\nCategories, starred entries, full-text search and a Google Reader / Fever API for mobile apps."
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/miniflux/icon.png
+    kubero.dev/template.installation: 'Sign in at the app URL as admin with the password in ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so there is no public setup page). Change the password in Settings. Miniflux has no public sign-up: the admin adds users in Settings → Users. Add feeds by URL or import an OPML file; feeds are refreshed every 60 minutes by the built-in scheduler. Entries, feeds and settings live in the PostgreSQL add-on (migrations run on every start). Miniflux sends no email. For mobile and desktop apps, turn on the Google Reader or Fever API in Settings → Integrations, or create an API key for the REST API. Miniflux is open source (Apache 2.0) with no paid edition and no telemetry.'
+    kubero.dev/template.links: '["https://miniflux.app/docs/", "https://miniflux.app/docs/configuration.html"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/miniflux/screenshot-unread.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/miniflux/screenshot-entry.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/miniflux/screenshot-feeds.png"]'
     kubero.dev/template.source: https://github.com/miniflux/v2
     kubero.dev/template.categories: '["utilities", "productivity"]'
     kubero.dev/template.title: Miniflux
     kubero.dev/template.website: https://miniflux.app/
   labels:
     manager: kubero
-  name: miniflux
 spec:
+  name: miniflux
+  deploymentstrategy: docker
   addons:
+  # Miniflux supports PostgreSQL only (internal/database). Feeds, entries,
+  # icons, sessions and settings are all stored there; nothing is written to
+  # disk, so no volume.
   - displayName: PostgreSQL (CloudNativePG)
     env: []
     icon: /img/addons/pgsql.svg
@@ -65,7 +68,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: miniflux
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -74,31 +77,77 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: miniflux
-          password: miniflux
-  cronjobs: []
-  deploymentstrategy: docker
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # No Email add-on: Miniflux sends no mail (no SMTP settings in
+  # internal/config/options.go and no mail client in the code base at 2.3.6).
   envVars:
   - name: DATABASE_URL
     value: 'postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=disable'
+  # Schema migrations on every start (the start command runs them first and
+  # retries until the database accepts the login).
   - name: RUN_MIGRATIONS
     value: '1'
+  # The admin account is created on the first start (skipped once it exists,
+  # so a password changed in Settings is kept). Miniflux has no sign-up page,
+  # and OAuth2 user creation is off by default.
   - name: CREATE_ADMIN
     value: '1'
   - name: ADMIN_USERNAME
     value: admin
   - name: ADMIN_PASSWORD
-    value: miniflux-qa-admin
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: BASE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # TLS ends at the platform edge: secure session cookies and HSTS.
+  - name: HTTPS
+    value: '1'
+  # Signs media proxy URLs. Unset, Miniflux makes a random key on every start
+  # and proxied images in already opened pages break after a restart.
+  - name: MEDIA_PROXY_PRIVATE_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
   extraVolumes: []
-  image:
-    containerPort: '8080'
-    pullPolicy: Always
-    repository: docker.io/miniflux/miniflux
-    tag: latest
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
-  name: miniflux
+  cronjobs: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi
+  healthcheck:
+    enabled: true
+    # Pings the database (internal/http/server/healthcheck.go).
+    path: /healthcheck
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '8080'
+    pullPolicy: IfNotPresent
+    # Official image (packaging/docker/alpine/Dockerfile): alpine with sh,
+    # USER 65534, LISTEN_ADDR 0.0.0.0:8080, CMD /usr/bin/miniflux.
+    repository: docker.io/miniflux/miniflux
+    tag: 2.3.6
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -eu
+      # Miniflux exits when the database is not reachable yet. Run the
+      # migrations on their own until the login works (the add-on can come up
+      # after the app), then start the server.
+      i=0
+      until /usr/bin/miniflux -migrate; do
+        i=$((i + 1)); [ "$i" -lt 100 ] || { echo "database not reachable" >&2; exit 1; }
+        echo "waiting for PostgreSQL"; sleep 3
+      done
+      exec /usr/bin/miniflux
+    run:
+      securityContext:
+        runAsUser: 65534
+        runAsGroup: 65534
+        readOnlyRootFilesystem: false

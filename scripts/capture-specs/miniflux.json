@@ -1,0 +1,21 @@
+{
+  "_note": "Miniflux 2.3.6. Seed first: five fictional feeds (Quarry Labs Notes, Saltbox Kitchen, The Wandering Tram, Night Owl Skies, Grid & Grain) served by an nginx placeholder app on dev, in categories Engineering / Food / Travel / Science / Design, two entries starred and read; admin theme 'System - Sans Serif' (follows prefers-color-scheme) and newest first (PUT /v1/users/1 {theme: system_sans_serif, entry_sorting_direction: desc}). The generator and seeder are in the miniflux run log (prompts/runs/2026-12-14-miniflux.md). Sign in through the form as admin / ${ADMIN_PASSWORD}. Note: open the pages in a new tab after the login POST (the tab that submitted the form never finishes a screenshot in headless Chromium).",
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/",
+    "steps": [
+      { "waitForSelector": "input[name=username]", "timeout": 60000 },
+      { "fill": { "input[name=username]": "admin" } },
+      { "fill": { "input[name=password]": "${ADMIN_PASSWORD}" } },
+      { "press": "Enter" },
+      { "waitForSelector": "text=Mark all as read", "timeout": 60000 }
+    ],
+    "waitAfterMs": 1000
+  },
+  "pages": [
+    { "name": "unread", "path": "/unread", "waitFor": "text=Mark all as read", "waitMs": 1000 },
+    { "name": "entry", "path": "/feed/<quarry feed id>/entry/<'Consistent hashing' entry id>", "waitFor": "text=Consistent hashing", "waitMs": 1000 },
+    { "name": "feeds", "path": "/feeds", "waitFor": "text=Add feed", "waitMs": 1000 }
+  ]
+}
