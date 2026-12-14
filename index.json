@@ -12543,7 +12543,7 @@
    "source": "https://github.com/woocommerce/woocommerce",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/woocommerce/icon.png",
    "website": "https://woocommerce.com/",
-   "installation": "Runs the official wordpress image (PHP/Apache) with WooCommerce 11.1.1 pre-installed into wp-content/plugins and auto-activated after the WordPress install wizard. WordPress requires MySQL/MariaDB (not PostgreSQL), so the mariadb add-on is shipped. First run: complete the WordPress install wizard; WooCommerce activates on the next request and opens its store setup (address, currency, payment, shipping). Rotate the MariaDB password and all eight WORDPRESS_AUTH_KEY/SALT secrets before production. WP_HOME/WP_SITEURL follow the request host. Persistent data (plugins incl. WooCommerce, themes, uploads) lives on the mounted volume at /var/www/html/wp-content. Platform Email routes order receipts through SMTP_*; for payments add a gateway plugin (Stripe/PayPal).",
+   "installation": "WordPress and WooCommerce are installed on the first start, so there is no public setup wizard to race for. Sign in at /wp-admin as the user in WORDPRESS_ADMIN_USER with the password generated in WORDPRESS_ADMIN_PASSWORD (both under Variables); WooCommerce then opens its store setup (address, currency, products, payments, shipping). Set your own email under Users > Profile: new-order notices go to it. The shop, cart and checkout start in WooCommerce's Coming soon mode, so visitors see a placeholder there until you launch the store from WooCommerce > Settings > Site visibility. Changing the WORDPRESS_ADMIN_* variables after the first start has no effect: manage users in wp-admin. Payments need a gateway plugin and an account with that provider (for example Stripe or PayPal). Email (order receipts, password resets) goes through the platform Email add-on via the must-use plugin \"StackBlaze Email\". Scheduled sales, stock holds and other background jobs run every minute in the background, not on page views. WordPress, WooCommerce, plugins, themes and media live on the volume at /var/www/html, so updates from the dashboard persist. Uploads are limited to 64 MB.",
    "architecture": [],
    "categories": [
     "e-commerce",
@@ -12551,7 +12551,9 @@
     "work"
    ],
    "screenshots": [
-    "https://woocommerce.com/wp-content/uploads/2025/02/woo-take-control-of-your-success.jpg"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/woocommerce/screenshot-shop.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/woocommerce/screenshot-product.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/woocommerce/screenshot-orders.png"
    ],
    "links": [
     "https://woocommerce.com/documentation/",
@@ -12571,7 +12573,7 @@
    "size": 0,
    "language": "PHP",
    "gitops": false,
-   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/8de67484acdb5a94e288662de577cdd92958666b/services/woocommerce/app.yaml",
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/woocommerce/app.yaml",
    "status": "active",
    "license": "GNU General Public License v3.0",
    "spdx_id": "GPL-3.0",
@@ -12581,7 +12583,7 @@
      "id": "standard",
      "label": "Standard",
      "default": true,
-     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/8de67484acdb5a94e288662de577cdd92958666b/services/woocommerce/app.yaml"
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/woocommerce/app.yaml"
     }
    ]
   },
