@@ -2105,34 +2105,42 @@
   },
   {
    "name": "docmost",
-   "description": "Docmost is an open-source collaborative wiki and documentation software. It is an open-source alternative to Confluence and Notion.",
-   "source": "https://github.com/stackblaze/docmost",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/docmost/icon.png",
+   "description": "Collaborative wiki and documentation: spaces, nested pages, a real-time editor, comments and search.\nA self-hosted alternative to Confluence and Notion.",
+   "source": "https://github.com/docmost/docmost",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3dcf5a4a/services/docmost/icon.png",
    "website": "https://docmost.com/",
-   "installation": "Uploads go to the platform object-storage add-on (a communal S3 bucket on shared zones). Invites and password resets use Platform Email while that add-on is connected. Open the app URL to create the first workspace.",
-   "architecture": [],
+   "installation": "Sign in at the app URL with admin@example.com and the password in DOCMOST_ADMIN_PASSWORD (generated at deploy). The workspace and its owner account are created on the first start, so the setup page is never open to the first visitor. Change the email and password under Settings → My profile. There is no public sign-up: add people from Settings → Members with an invite, sent through the Email add-on (password resets too). Uploads and attachments are stored on the shared volume at /app/data/storage. This is the AGPL Community Edition; enterprise features (SSO, MFA, AI, API keys, page permissions, PDF/DOCX import and export) need a Docmost licence key and stay off.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "documentation",
-    "work"
+    "work",
+    "collaboration"
    ],
    "screenshots": [
-    "https://camo.githubusercontent.com/242ed60fe9d9d3c7e1d8d7d3f64d28d23c0a81e5963265880095e0e9c7604205/68747470733a2f2f646f636d6f73742e636f6d2f73637265656e73686f74732f686f6d652e706e67"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3dcf5a4a/services/docmost/screenshot-page.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3dcf5a4a/services/docmost/screenshot-comments.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3dcf5a4a/services/docmost/screenshot-search.png"
    ],
-   "links": [],
+   "links": [
+    "https://docmost.com/docs/self-hosting/environment-variables",
+    "https://docmost.com/docs/installation"
+   ],
    "addons": [
     "Cluster",
     "Valkey",
-    "Tenant",
     "Smtp"
    ],
-   "stars": 20081,
-   "forks": 1270,
-   "watchers": 20081,
-   "issues": 306,
-   "last_updated": "2026-05-11T12:35:48Z",
-   "last_pushed": "2026-05-10T18:04:56Z",
+   "stars": 22651,
+   "forks": 1748,
+   "watchers": 22651,
+   "issues": 214,
+   "last_updated": "2026-12-14T00:54:27Z",
+   "last_pushed": "2026-12-13T22:02:45Z",
    "created_at": "2023-08-03T15:35:48Z",
-   "size": 12166,
+   "size": 32179,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/docmost/app.yaml",
