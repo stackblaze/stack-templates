@@ -277,6 +277,12 @@ spec:
         exec python manage.py qcluster
       fi
       python manage.py migrate --noinput
+      # Create any missing global settings rows with their defaults (InvenTree's
+      # own bulk insert, as its settings API does). Otherwise the first sign-in
+      # reads LOGIN_ENFORCE_MFA, which creates and saves that row, and its
+      # after_save hook (enforce_mfa) ends every user session, the new one
+      # included, so the first sign-in on a fresh deploy is dropped.
+      python manage.py shell -c "from common.models import InvenTreeSetting; InvenTreeSetting.build_default_values()"
       python manage.py collectstatic --noinput --clear --verbosity 0
       # Upstream serves /media through a Caddy proxy that asks Django
       # (/auth/) whether the user is signed in. Here gunicorn serves it, with
