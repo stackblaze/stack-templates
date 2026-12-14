@@ -8831,9 +8831,9 @@
    "name": "grist",
    "description": "Relational spreadsheet: tables that link to each other, Python formulas in every column, charts, forms and per-row access rules, in the open-source Grist Community edition.",
    "source": "https://github.com/gristlabs/grist-core",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/icon.png",
    "website": "https://www.getgrist.com",
-   "installation": "Grist starts private: until you sign in, every page redirects to /boot and the API answers 503. Open the app, enter the generated boot key from GRIST_BOOT_KEY (Variables) and confirm the admin email (GRIST_ADMIN_EMAIL, your StackBlaze account email). You are then signed in as the installation admin and can create documents straight away; the session lasts 90 days and the key works again any time. To invite teammates, pick a sign-in method under Admin Panel > Authentication: Sign in with getgrist.com (free getgrist.com accounts) works in this edition, while OIDC and SAML need a Grist activation key. Set Default permissions to Locked down, then finish Quick setup to put the server in service. Do not go live with No authentication: anyone who opens the URL would be the admin. This is the open-source Grist Community edition (gristlabs/grist-oss, Apache-2.0). Automations, email notifications, the AI Assistant, the MCP server, OIDC/SAML and admin controls are full-edition features and are not included; the AI formula assistant stays off unless you add an API key. Formulas run in a gVisor sandbox. Documents are SQLite files on the volume at /persist/docs; PostgreSQL holds users, sites and sharing. Grist prints the boot key in its startup log, as upstream does. APP_HOME_URL is the app URL; change it and redeploy if you add a custom domain. Telemetry and update checks are off.",
+   "installation": "Grist starts private and is meant for one admin: until you sign in, every page redirects to /boot and the API answers 503. Open the app, enter the generated boot key from GRIST_BOOT_KEY (Variables) and confirm the admin email (GRIST_ADMIN_EMAIL, your StackBlaze account email). You are then signed in as the installation admin and can use Grist fully while the server stays out of service; the session lasts 90 days and the key works again any time. Limit: this edition has no built-in user accounts, so teammates can only sign in after you choose a sign-in method under Admin Panel > Authentication: Sign in with getgrist.com (free getgrist.com accounts) or forwarded headers from your own authenticating proxy. OIDC and SAML need a Grist activation key. Warning: never finish Quick setup or click Restore service while Authentication shows No authentication. That removes the boot-key gate and every visitor to the URL becomes the admin with full access to your data. Only go live after a sign-in method is configured, with Default permissions set to Locked down. This is the open-source Grist Community edition (gristlabs/grist-oss, Apache-2.0). Automations, email notifications, the AI Assistant, the MCP server, OIDC/SAML and admin controls are full-edition features and are not included; the AI formula assistant stays off unless you add an API key. Formulas run in a gVisor sandbox. Documents are SQLite files on the volume at /persist/docs; PostgreSQL holds users, sites and sharing. Grist prints the boot key in its startup log, as upstream does. APP_HOME_URL is the app URL; change it and redeploy if you add a custom domain. Telemetry and update checks are off.",
    "architecture": [
     "linux/amd64",
     "linux/arm64"
@@ -8844,9 +8844,9 @@
     "collaboration"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/screenshot-overview.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/screenshot-projects.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/screenshot-share.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/screenshot-overview.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/screenshot-projects.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/screenshot-share.png"
    ],
    "links": [
     "https://support.getgrist.com/self-managed/",
