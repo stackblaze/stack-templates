@@ -3,26 +3,12 @@ kind: KuberoApp
 metadata:
   name: grist
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Open-source modern relational spreadsheet that
-      combines the flexibility of a spreadsheet with the robustness of a database.
-    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/icon.png
-    kubero.dev/template.installation: Grist stores each document as a SQLite .grist
-      file on disk under /persist/docs, so the persistent volume is mandatory and
-      holds all your user data. The bundled PostgreSQL add-on is used only for the
-      Grist 'home' database (orgs, workspaces, users, sharing/ACL metadata) via the
-      TYPEORM_* variables; rotate the Postgres password. Rotate GRIST_SESSION_SECRET
-      to a fresh random value (openssl rand -hex 32) before going live, as it signs
-      session cookies. APP_HOME_URL is wired to the public URL token; keep it correct
-      or document sharing links and the API will break. By default this image runs
-      with anonymous/no-login access (GRIST_DEFAULT_EMAIL is set as the initial admin)
-      which is fine for a trusted single-tenant install; to require login configure
-      an external auth provider (GRIST_FORCE_LOGIN plus SAML/OIDC env vars) or front
-      it with an authenticating proxy. Sandboxing uses gVisor by default and falls
-      back gracefully; no extra service required. No external object store is needed
-      for a single-node deployment.
-    kubero.dev/template.links: '["https://support.getgrist.com/self-managed/", "https://github.com/gristlabs/grist-core#environment-variables"]'
-    kubero.dev/template.screenshots: '["https://www.getgrist.com/wp-content/uploads/2026/04/thumbnail.png"]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Relational spreadsheet: tables that link to each other, Python formulas in every column, charts, forms and per-row access rules, in the open-source Grist Community edition."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/icon.png
+    kubero.dev/template.installation: 'Grist starts private and is meant for one admin: until you sign in, every page redirects to /boot and the API answers 503. Open the app, enter the generated boot key from GRIST_BOOT_KEY (Variables) and confirm the admin email (GRIST_ADMIN_EMAIL, your StackBlaze account email). You are then signed in as the installation admin and can use Grist fully while the server stays out of service; the session lasts 90 days and the key works again any time. Limit: this edition has no built-in user accounts, so teammates can only sign in after you choose a sign-in method under Admin Panel > Authentication: Sign in with getgrist.com (free getgrist.com accounts) or forwarded headers from your own authenticating proxy. OIDC and SAML need a Grist activation key. Warning: never finish Quick setup or click Restore service while Authentication shows No authentication. That removes the boot-key gate and every visitor to the URL becomes the admin with full access to your data. Only go live after a sign-in method is configured, with Default permissions set to Locked down. This is the open-source Grist Community edition (gristlabs/grist-oss, Apache-2.0). Automations, email notifications, the AI Assistant, the MCP server, OIDC/SAML and admin controls are full-edition features and are not included; the AI formula assistant stays off unless you add an API key. Formulas run in a gVisor sandbox. Documents are SQLite files on the volume at /persist/docs; PostgreSQL holds users, sites and sharing. Grist prints the boot key in its startup log, as upstream does. APP_HOME_URL is the app URL; change it and redeploy if you add a custom domain. Telemetry and update checks are off.'
+    kubero.dev/template.links: '["https://support.getgrist.com/self-managed/", "https://support.getgrist.com/install/first-run-setup/", "https://github.com/gristlabs/grist-core#environment-variables"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/screenshot-overview.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/screenshot-projects.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/screenshot-share.png"]'
     kubero.dev/template.source: https://github.com/gristlabs/grist-core
     kubero.dev/template.categories: '["productivity", "data", "collaboration"]'
     kubero.dev/template.title: Grist
@@ -33,6 +19,10 @@ spec:
   name: grist
   deploymentstrategy: docker
   addons:
+  # Home database: sites, workspaces, users, sharing and the installation's
+  # settings (TYPEORM_*, support.getgrist.com/self-managed). Grist runs its
+  # own TypeORM migrations on start (stubs/app/server/server.ts updateDb).
+  # The documents themselves are SQLite files on the volume.
   - displayName: PostgreSQL (CloudNativePG)
     env: []
     icon: /img/addons/pgsql.svg
@@ -75,7 +65,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: grist
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -84,33 +74,44 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: grist
-          password: grist
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
-  - name: PORT
-    value: '8484'
-  - name: APP_HOME_URL
-    value: '{{STACKBLAZE_APP_URL}}'
-  - name: GRIST_SESSION_SECRET
-    value: replace-with-openssl-rand-hex-32
-  - name: GRIST_DATA_DIR
-    value: /persist/docs
-  - name: GRIST_DEFAULT_EMAIL
-    value: admin@example.com
-  - name: GRIST_SANDBOX_FLAVOR
-    value: gvisor
   - name: TYPEORM_TYPE
     value: postgres
   - name: TYPEORM_HOST
     value: '$(PGHOST)'
   - name: TYPEORM_PORT
-    value: '5432'
+    value: '$(PGPORT)'
   - name: TYPEORM_DATABASE
     value: '$(PGDATABASE)'
   - name: TYPEORM_USERNAME
-    value: grist
+    value: '$(PGUSER)'
   - name: TYPEORM_PASSWORD
-    value: grist
+    value: '$(PGPASSWORD)'
+  # Public URL: share links, API URLs and redirects.
+  - name: APP_HOME_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: GRIST_SESSION_SECRET
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # Private by default. A fresh install starts out of service (Quick setup
+  # gate, FlexServer.addSetupGate): every page redirects to /boot and the API
+  # answers 503 until someone signs in with the boot key. The key is
+  # generated here instead of only being printed to the log. The boot-key
+  # login signs in as GRIST_ADMIN_EMAIL, the deployer's own address.
+  - name: GRIST_BOOT_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  - name: GRIST_ADMIN_EMAIL
+    value: '{{STACKBLAZE_USER_EMAIL:admin@example.com}}'
+  # Formulas are user-written Python; run them in a sandbox.
+  - name: GRIST_SANDBOX_FLAVOR
+    value: gvisor
+  - name: GRIST_TELEMETRY_LEVEL
+    value: 'off'
+  - name: GRIST_ALLOW_AUTOMATIC_VERSION_CHECKING
+    value: 'false'
   extraVolumes:
+  # /persist: the documents (GRIST_DATA_DIR=/persist/docs) and the session
+  # store (GRIST_INST_DIR=/persist), both set by the image.
   - accessModes:
     - ReadWriteMany
     emptyDir: false
@@ -119,21 +120,43 @@ spec:
     size: 5Gi
     storageClass: shared
   cronjobs: []
-  healthcheck:
-    enabled: true
-    path: /status?ready=1
-    startupSeconds: 120
-    timeoutSeconds: 5
-    periodSeconds: 10
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /status?ready=1
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  # Official open-source image (Apache-2.0, no full-edition code). The image
+  # entrypoint starts as root, chowns /persist and drops to the grist user;
+  # the command keeps it and first waits for a real Postgres login, because
+  # Grist exits when its first migration cannot connect.
   image:
     containerPort: '8484'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
     repository: docker.io/gristlabs/grist-oss
-    tag: stable
+    tag: 1.7.23
+    command:
+    - /grist/sandbox/docker_entrypoint.sh
+    - /bin/bash
+    - -c
+    - |
+      i=0
+      until node -e "const {Client}=require('pg');const c=new Client({host:process.env.TYPEORM_HOST,port:+process.env.TYPEORM_PORT,user:process.env.TYPEORM_USERNAME,password:process.env.TYPEORM_PASSWORD,database:process.env.TYPEORM_DATABASE,connectionTimeoutMillis:3000});c.connect().then(()=>c.query('SELECT 1')).then(()=>c.end()).then(()=>process.exit(0),()=>process.exit(1))" 2>/dev/null; do
+        i=$((i + 1)); if [ "$i" -ge 100 ]; then echo "[stackblaze] Postgres not reachable"; exit 1; fi
+        echo "[stackblaze] waiting for Postgres"; sleep 3
+      done
+      exec ./sandbox/run.sh
     run:
       securityContext:
         readOnlyRootFilesystem: false
