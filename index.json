@@ -12591,7 +12591,7 @@
    "source": "https://github.com/WordPress/WordPress",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wordpress-multisite/icon.png",
    "website": "https://wordpress.org/",
-   "installation": "WordPress requires MySQL/MariaDB (it does not support PostgreSQL), so this template ships the mariadb add-on. Multisite is enabled at the WordPress config layer via WORDPRESS_CONFIG_EXTRA (WP_ALLOW_MULTISITE=true). After the first-run install wizard completes, go to Tools > Network Setup in wp-admin to create the network, then add the printed wp-config.php / .htaccess rules. Subdomain multisite needs a wildcard DNS record (*.{{STACKBLAZE_APP_HOST}}) and matching ingress/TLS; subdirectory multisite needs none. Rotate WORDPRESS_AUTH_KEY/SECURE_AUTH_KEY/LOGGED_IN_KEY/NONCE_KEY and the four matching salts (openssl rand -base64 64) plus the MariaDB password before going to production. Persistent data (wp-content: uploads, plugins, themes, languages) lives on the mounted volume at /var/www/html.",
+   "installation": "WordPress is installed on the first start and turned into a Multisite network with sites in subdirectories (/shop, /blog, ...), so there is no public setup wizard and no wp-config.php or .htaccess to edit. Sign in at /wp-admin as the network administrator in WORDPRESS_ADMIN_USER with the password generated in WORDPRESS_ADMIN_PASSWORD (both under Variables), then add sites under My Sites > Network Admin > Sites. Set your own email under Users > Profile and in Network Admin > Settings. Sign-ups are closed until you open them there. The network lives at the app's own address (WORDPRESS_SITE_URL, stored at the first start): moving it to a custom domain later means changing the domain in the database, so attach the domain before you build out sites. Subdomain networks are not supported. Changing the WORDPRESS_ADMIN_* variables after the first start has no effect: manage users in wp-admin. Email (invites, new-site notices, password resets) goes through the platform Email add-on via the must-use plugin \"StackBlaze Email\". Scheduled posts and other WP-Cron jobs run every minute for every site in the background, not on page views. WordPress, plugins, themes and media live on the volume at /var/www/html, so updates from the dashboard persist. Uploads are limited to 64 MB.",
    "architecture": [],
    "categories": [
     "cms",
@@ -12602,11 +12602,12 @@
     "https://s.w.org/images/home/swag-collection-2024.jpg"
    ],
    "links": [
-    "https://developer.wordpress.org/advanced-administration/multisite/create-network/",
+    "https://developer.wordpress.org/advanced-administration/multisite/",
     "https://hub.docker.com/_/wordpress"
    ],
    "addons": [
-    "MariaDB"
+    "MariaDB",
+    "Smtp"
    ],
    "stars": 19500,
    "forks": 1950,
