@@ -1,0 +1,49 @@
+{
+  "viewport": {
+    "width": 1920,
+    "height": 1080
+  },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/users/login",
+    "steps": [
+      {
+        "waitForSelector": "#email"
+      },
+      {
+        "fill": {
+          "#email": "admin@example.com"
+        }
+      },
+      {
+        "fill": {
+          "#pass": "${ADMIN_PASSWORD}"
+        }
+      },
+      {
+        "click": "button[type=submit]"
+      },
+      {
+        "waitForURL": "**/"
+      }
+    ],
+    "waitAfterMs": 1500
+  },
+  "pages": [
+    {
+      "name": "questions",
+      "path": "/",
+      "waitMs": 3000
+    },
+    {
+      "name": "question",
+      "path": "/questions/10010000000000023",
+      "waitMs": 3000
+    },
+    {
+      "name": "admin",
+      "path": "/admin",
+      "waitMs": 3000
+    }
+  ]
+}

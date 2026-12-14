@@ -1054,6 +1054,59 @@
     }
    ]
   },
+ {
+  "name": "Apache Answer",
+  "description": "Q&A platform for teams and communities: questions and answers with votes, comments, tags, reputation, badges and moderation. An open-source alternative to Stack Overflow for Teams.",
+  "source": "https://github.com/apache/answer",
+  "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/apache-answer/icon.png",
+  "website": "https://answer.apache.org",
+  "installation": "Answer installs itself on the first start (under a minute), so there is no public setup wizard. Sign in with the email in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables), then set your own email under Settings > Account. Changing those variables after the first start has no effect: manage users under Admin > Users. Sign-up confirmations, password resets and notifications go through the platform Email add-on, which the start script enters under Admin > SMTP; if you change the admin password the script can no longer update those settings and you manage them there. Uploads are kept on the volume, everything else in MariaDB.",
+  "architecture": [
+   "linux/amd64",
+   "linux/arm64"
+  ],
+  "categories": [
+   "communication",
+   "knowledgebase",
+   "collaboration"
+  ],
+  "screenshots": [
+   "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/apache-answer/screenshot-questions.png",
+   "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/apache-answer/screenshot-question.png",
+   "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/apache-answer/screenshot-admin.png"
+  ],
+  "links": [
+   "https://answer.apache.org/docs",
+   "https://github.com/apache/answer"
+  ],
+  "addons": [
+   "MariaDB",
+   "Smtp"
+  ],
+  "stars": 15735,
+  "forks": 1400,
+  "watchers": 15735,
+  "issues": 125,
+  "last_updated": "2026-12-14T08:25:35Z",
+  "last_pushed": "2026-12-09T07:45:21Z",
+  "created_at": "2022-09-29T05:16:19Z",
+  "size": 16711,
+  "language": "Go",
+  "gitops": false,
+  "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/apache-answer/app.yaml",
+  "status": "active",
+  "license": "Apache License 2.0",
+  "spdx_id": "Apache-2.0",
+  "dirname": "apache-answer",
+  "deploymentTypes": [
+   {
+    "id": "standard",
+    "label": "Standard",
+    "default": true,
+    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/apache-answer/app.yaml"
+   }
+  ]
+ },
   {
    "name": "dolibarr",
    "description": "Dolibarr ERP CRM is a modern software package to manage your company or foundation's activity (contacts, suppliers, invoices, orders, stocks, agenda, accounting, ...). it's an open source Web application (written in PHP) designed for businesses of any sizes, foundations and freelancers.",
