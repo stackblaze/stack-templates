@@ -8763,11 +8763,11 @@
   },
   {
    "name": "inventree",
-   "description": "Open-source inventory management and stock-control system for parts, suppliers, builds and orders, with a REST API and barcode support.",
+   "description": "InvenTree is open-source inventory management. Track parts, stock locations and suppliers, run purchase and build orders, and scan barcodes, with a full REST API.",
    "source": "https://github.com/inventree/InvenTree",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/icon.png",
    "website": "https://inventree.org",
-   "installation": "InvenTree is a multi-container Django stack. This template runs the PRIMARY web/server image 'inventree/inventree:stable' (gunicorn on :8000), wired to Postgres and Valkey (Redis cache). You MUST also deploy these companion services from the SAME 'inventree/inventree:stable' image: (1) WORKER - the django-q background task processor, started with command ['invoke','worker'] (or the bundled 'worker' entrypoint); it shares the same env vars and data volume. (2) PROXY - a Caddy reverse proxy/static-file server (image 'caddy:2-alpine') that fronts the server and serves /static and /media from the shared data volume; in Kubero the ingress already handles TLS, so the Caddy proxy is optional if you point ingress at this app directly, but static/media files must still be served. The server entrypoint auto-runs DB migrations and collectstatic on boot. ROTATE before going live: INVENTREE_SECRET_KEY (run 'openssl rand -hex 32') and the Postgres password. After first boot, create the admin/superuser via 'invoke superuser' in the server pod (or set INVENTREE_ADMIN_USER / INVENTREE_ADMIN_PASSWORD / INVENTREE_ADMIN_EMAIL env vars for auto-creation), then log in at the URL. INVENTREE_SITE_URL is set to the public URL; keep INVENTREE_ALLOWED_HOSTS / INVENTREE_TRUSTED_ORIGINS in sync if you change the hostname. Email (INVENTREE_EMAIL_*) is optional but needed for notifications and password resets.",
+   "installation": "Sign in at your app URL as admin with the generated password in INVENTREE_ADMIN_PASSWORD (under Variables). The admin account is created on the first start; sign-up is off, so nobody else can create an account until you invite users under Admin Center > Users or turn registration on in System Settings > Login. Password reset and notification emails go through the Email add-on. This is the open-source InvenTree from the official inventree/inventree image (MIT, no feature limits). The web app (gunicorn) and the background worker (django-q2: emails, notifications, reports, scheduled jobs) run from the same image; data lives in PostgreSQL, the task broker and cache in Valkey, and static files, uploaded images and attachments on the volume at /home/inventree/data. Database migrations run on every start of the web app. Plugins are off; to use them set INVENTREE_PLUGINS_ENABLED to True and redeploy. To use a custom domain, change INVENTREE_SITE_URL to it.",
    "architecture": [],
    "categories": [
     "erp",
@@ -8775,24 +8775,28 @@
     "productivity"
    ],
    "screenshots": [
-    "https://docs.inventree.org/en/stable/assets/images/index_dashboard.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-parts.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-build.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-po.png"
    ],
    "links": [
-    "https://docs.inventree.org/en/stable/start/docker/",
-    "https://docs.inventree.org/en/stable/start/config/"
+    "https://docs.inventree.org/en/stable/",
+    "https://docs.inventree.org/en/stable/start/config/",
+    "https://docs.inventree.org/en/stable/api/"
    ],
    "addons": [
     "Cluster",
-    "Valkey"
+    "Valkey",
+    "Smtp"
    ],
-   "stars": 5200,
-   "forks": 520,
-   "watchers": 5200,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 8189,
+   "forks": 1693,
+   "watchers": 75,
+   "issues": 136,
+   "last_updated": "2026-12-14T03:13:47Z",
+   "last_pushed": "2026-12-14T06:14:02Z",
+   "created_at": "2017-03-23T01:44:10Z",
+   "size": 414467,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/app.yaml",
