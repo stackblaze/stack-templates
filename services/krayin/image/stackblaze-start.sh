@@ -54,6 +54,9 @@ done
 if [ "$(db 'echo $d->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '\''users'\''")->fetchColumn();')" = "0" ]; then
   log "installing Krayin"
   # migrate:fresh and key:generate refuse to run unattended in production.
+  # The image already links public/storage; the installer's storage:link
+  # would print "link already exists" as an error.
+  rm -f public/storage
   APP_ENV=local php artisan krayin-crm:install --skip-env-check --skip-admin-creation --no-interaction
 fi
 
