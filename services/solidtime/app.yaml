@@ -1,0 +1,266 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Time tracking for freelancers and agencies: timers and manual entries, projects, clients, tasks, billable rates, reports and team workspaces.\nAn open-source alternative to Toggl Track and Clockify."
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/solidtime/icon.png
+    kubero.dev/template.installation: 'solidtime sets itself up on the first start
+      (about a minute) and creates the first account: sign in with the email in
+      SOLIDTIME_ADMIN_EMAIL and the password generated in SOLIDTIME_ADMIN_PASSWORD
+      (both under Variables), then change both under your profile. Changing those
+      variables after the first start has no effect. Public sign-up is off: people
+      join by invitation (Members > Invite member), and the invitation email goes
+      through the platform Email add-on, as do password resets and reminders. The
+      first account is also a super admin (SUPER_ADMINS) with the admin panel at
+      /admin. PDF export of reports needs a Gotenberg service, which this template
+      does not include: set GOTENBERG_URL to one you run; CSV and Excel exports work
+      without it. Files (imports, exports, avatars) and the OAuth keys are kept on
+      the volume, everything else in PostgreSQL.'
+    kubero.dev/template.links: '["https://docs.solidtime.io/self-hosting/intro", "https://github.com/solidtime-io/solidtime"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/solidtime/screenshot-time.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/solidtime/screenshot-reporting.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/solidtime/screenshot-dashboard.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/solidtime/screenshot-projects.png"]'
+    kubero.dev/template.source: https://github.com/solidtime-io/solidtime
+    kubero.dev/template.categories: '["work", "productivity", "finance"]'
+    kubero.dev/template.title: "solidtime"
+    kubero.dev/template.website: https://www.solidtime.io
+  labels:
+    manager: kubero
+  name: solidtime
+spec:
+  name: solidtime
+  deploymentstrategy: docker
+  addons:
+  # PostgreSQL only (self-hosting docs; DB_CONNECTION pgsql).
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: solidtime
+              owner: solidtime
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO solidtime
+              - GRANT CREATE ON SCHEMA public TO solidtime
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO solidtime
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: solidtime
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Laravel's smtp mailer on 587
+  # negotiates STARTTLS by itself. The start command takes MAIL_FROM_ADDRESS
+  # and MAIL_FROM_NAME from SMTP_FROM, and falls back to the log mailer while
+  # the add-on is off.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: MAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: MAIL_USERNAME
+      value: '$(SMTP_USER)'
+    - name: MAIL_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    resourceDefinitions: {}
+  cronjobs: []
+  envVars:
+  - name: DB_CONNECTION
+    value: pgsql
+  - name: DB_HOST
+    value: '$(PGHOST)'
+  - name: DB_PORT
+    value: '$(PGPORT)'
+  - name: DB_DATABASE
+    value: '$(PGDATABASE)'
+  - name: DB_USERNAME
+    value: '$(PGUSER)'
+  - name: DB_PASSWORD
+    value: '$(PGPASSWORD)'
+  - name: DB_SSL_MODE
+    value: prefer
+  # Laravel's AES-256-CBC key (raw 32 bytes). Changing it later logs everyone
+  # out and makes encrypted values unreadable.
+  - name: APP_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  - name: APP_NAME
+    value: solidtime
+  - name: APP_ENV
+    value: production
+  - name: APP_DEBUG
+    value: 'false'
+  - name: APP_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: APP_FORCE_HTTPS
+    value: 'true'
+  # The platform ingress is the only way in (upstream example value).
+  - name: TRUSTED_PROXIES
+    value: 0.0.0.0/0,2000:0:0:0:0:0:0:0/3
+  # off | invite-only | on. invite-only: people sign up only from an
+  # organization invitation.
+  - name: APP_ENABLE_REGISTRATION
+    value: invite-only
+  - name: LOG_CHANNEL
+    value: stderr
+  - name: LOG_LEVEL
+    value: warning
+  - name: QUEUE_CONNECTION
+    value: database
+  - name: FILESYSTEM_DISK
+    value: local
+  - name: PUBLIC_FILESYSTEM_DISK
+    value: public
+  # First-start account (the start command). Changing these later does
+  # nothing; SUPER_ADMINS grants the /admin panel.
+  - name: SOLIDTIME_ADMIN_EMAIL
+    value: admin@example.com
+  - name: SOLIDTIME_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: SUPER_ADMINS
+    value: admin@example.com
+  # Laravel storage/: uploads, imports, exports, the OAuth (Passport) keys.
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    storageClass: shared
+    emptyDir: false
+    mountPath: /var/www/html/storage
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 5Gi
+  image:
+    containerPort: '8000'
+    pullPolicy: IfNotPresent
+    repository: docker.io/solidtime/solidtime
+    tag: 0.24.0
+    # Upstream runs the web server, the queue worker and the scheduler as
+    # three containers of one image (CONTAINER_MODE). Here one container runs
+    # all three under Supervisor, after:
+    #  - storage/ directories on the volume, mail settings, the log mailer
+    #    while the Email add-on is off;
+    #  - Passport keys generated once into storage/ (the volume);
+    #  - waiting for PostgreSQL, then `migrate --force`;
+    #  - on the first start, the first account from SOLIDTIME_ADMIN_EMAIL and
+    #    SOLIDTIME_ADMIN_PASSWORD (verified, with its own organization);
+    #  - storage:link, optimize;
+    #  - Caddy's admin API bound to loopback instead of 0.0.0.0.
+    # Kubernetes expands $(NAME) in args, so the script avoids that form.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -euo pipefail
+      cd /var/www/html
+      mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/framework/testing storage/logs storage/app/public
+      if [ -z "${MAIL_HOST:-}" ]; then export MAIL_MAILER=log; else export MAIL_MAILER=smtp; fi
+      # SMTP_FROM is "address" or "Name <address>".
+      f=${SMTP_FROM:-}
+      if [ -n "$f" ]; then
+        case "$f" in
+          *"<"*">"*) a=${f##*<}; export MAIL_FROM_ADDRESS=${a%%>*}; n=${f%%<*}; n=${n%"${n##*[! ]}"}; n=${n#\"}; export MAIL_FROM_NAME=${n%\"} ;;
+          *) export MAIL_FROM_ADDRESS=$f ;;
+        esac
+      fi
+      export MAIL_FROM_NAME=${MAIL_FROM_NAME:-solidtime}
+      if [ -z "${PASSPORT_PRIVATE_KEY:-}" ] && [ ! -s storage/oauth-private.key ]; then
+        php artisan passport:keys --force --no-interaction
+      fi
+      chmod 600 storage/oauth-private.key 2>/dev/null || true
+      for i in `seq 1 90`; do
+        php -r 'try { new PDO("pgsql:host=".getenv("DB_HOST").";port=".getenv("DB_PORT").";dbname=".getenv("DB_DATABASE"), getenv("DB_USERNAME"), getenv("DB_PASSWORD")); exit(0); } catch (Throwable $e) { exit(1); }' && break
+        echo "[stackblaze] waiting for PostgreSQL"; sleep 2
+      done
+      php artisan migrate --force --no-interaction
+      php -r '
+        require "vendor/autoload.php";
+        $app = require "bootstrap/app.php";
+        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        $email = strtolower(getenv("SOLIDTIME_ADMIN_EMAIL") ?: "");
+        $pw = getenv("SOLIDTIME_ADMIN_PASSWORD") ?: "";
+        if (App\Models\User::query()->where("is_placeholder", false)->exists()) { echo "[stackblaze] accounts exist, first-start account skipped\n"; exit(0); }
+        if ($email === "" || strlen($pw) < 8) { fwrite(STDERR, "[stackblaze] set SOLIDTIME_ADMIN_EMAIL and an 8+ character SOLIDTIME_ADMIN_PASSWORD\n"); exit(1); }
+        $code = Illuminate\Support\Facades\Artisan::call("admin:user:create", ["name" => "Admin", "email" => $email, "--verify-email" => true]);
+        if ($code !== 0) { fwrite(STDERR, "[stackblaze] admin:user:create failed\n"); exit(1); }
+        App\Models\User::query()->where("email", $email)->update(["password" => Illuminate\Support\Facades\Hash::make($pw)]);
+        echo "[stackblaze] first account created: sign in with SOLIDTIME_ADMIN_EMAIL and SOLIDTIME_ADMIN_PASSWORD (Variables)\n";
+      '
+      php artisan storage:link --force >/dev/null 2>&1 || true
+      php artisan optimize:clear >/dev/null
+      php artisan optimize
+      conf=/tmp/stackblaze-supervisord.conf
+      {
+        cat /etc/supervisord.conf; echo
+        # Caddy's admin API on loopback only (upstream binds 0.0.0.0:2019).
+        sed -e '/^\[include\]/,$d' -e 's/--admin-host=0\.0\.0\.0/--admin-host=127.0.0.1/' /etc/supervisor/conf.d/supervisord.frankenphp.conf; echo
+        printf '%s\n' '[program:worker]' 'command = php /var/www/html/artisan queue:work --sleep=3 --tries=3 --max-time=3600' \
+          'autostart = true' 'autorestart = true' 'stopasgroup = true' 'killasgroup = true' 'stopwaitsecs = 60' \
+          'stdout_logfile = /dev/stdout' 'stdout_logfile_maxbytes = 0' 'stderr_logfile = /dev/stderr' 'stderr_logfile_maxbytes = 0' \
+          '[program:scheduler]' 'command = supercronic -quiet -overlapping /etc/supercronic/laravel' \
+          'autostart = true' 'autorestart = true' 'stopasgroup = true' 'killasgroup = true' \
+          'stdout_logfile = /dev/stdout' 'stdout_logfile_maxbytes = 0' 'stderr_logfile = /dev/stderr' 'stderr_logfile_maxbytes = 0'
+      } > "$conf"
+      echo "[stackblaze] solidtime ready"
+      exec /usr/bin/supervisord -c "$conf"
+    run:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /health-check/up
+    startupSeconds: 600
+    timeoutSeconds: 5
+    periodSeconds: 10
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
