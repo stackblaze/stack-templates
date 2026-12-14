@@ -6206,7 +6206,7 @@
    "name": "pocket-id",
    "description": "A simple OpenID Connect provider that signs people in with passkeys. One login for your self-hosted apps, with user groups, per-app access and an audit log.",
    "source": "https://github.com/pocket-id/pocket-id",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pocket-id/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7c99c5ea/services/pocket-id/icon.png",
    "website": "https://pocket-id.org/",
    "installation": "Pocket ID has no passwords: you sign in with a passkey. On the first start the template creates the admin account (username admin, with your account email) and prints a one-time sign-in link, valid for 24 hours, in the app's logs (\"Sign in once at ...\"). Open it, add a passkey on the account page, and from then on sign in with that passkey. To get a new link at any time, open the app's Console and run /app/pocket-id one-time-access-token admin (valid for 1 hour). The /setup page is closed before the app takes any traffic, and public sign-up is off: add users under Users and send each one a sign-in link or an invite. Passkeys need HTTPS on the app domain, which the app URL has; if you add a custom domain, set APP_URL to it, because passkeys are bound to that domain. Add your apps under OIDC Clients and use the client ID, secret and the discovery URL <app URL>/.well-known/openid-configuration in each app. Users, clients, signing keys, uploaded logos and the audit log live in the PostgreSQL add-on. The Email add-on sends new sign-in alerts, sign-in links, invites and email verification. STATIC_API_KEY (generated) is an instance-wide admin API key, sent as the X-API-Key header; delete the variable if you do not need it. Pocket ID is open source (BSD-2-Clause) with no paid edition; anonymous analytics are off.",
    "architecture": [
@@ -6218,9 +6218,9 @@
     "utilities"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pocket-id/screenshot-users.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pocket-id/screenshot-clients.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/pocket-id/screenshot-audit.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7c99c5ea/services/pocket-id/screenshot-users.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7c99c5ea/services/pocket-id/screenshot-clients.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7c99c5ea/services/pocket-id/screenshot-audit.png"
    ],
    "links": [
     "https://pocket-id.org/docs/",
@@ -6358,7 +6358,7 @@
    "name": "healthchecks",
    "description": "Cron job and background task monitoring. Every job pings its own URL when it runs; when a ping is late, Healthchecks sends an alert. Email alerts out of the box, plus Slack, Telegram, ntfy, webhooks and over 20 more integrations.",
    "source": "https://github.com/healthchecks/healthchecks",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@cb52d156197222fa0fc9b8c3ea6c46935c2b4068/services/healthchecks/icon.png",
    "website": "https://healthchecks.io/",
    "installation": "Sign in at the app URL with your account email (ADMIN_EMAIL) and the password in ADMIN_PASSWORD (generated at deploy). This superuser is created on the first start, sign-up is closed (REGISTRATION_OPEN=False), so nobody else can create an account; invite teammates from a project's Team page. Alerts for checks that go down are emailed to ADMIN_EMAIL out of the box, and sign-in links, team invites and monthly reports go out through the Email add-on (without it Healthchecks cannot send mail). Ping URLs look like https://<your app>/ping/<uuid>; add one curl line to each cron job. The alert sender (sendalerts) and the report sender (sendreports) run in the same container as the web app, as in the official image. Checks, pings and settings live in the PostgreSQL add-on; migrations run on every start. If you add a custom domain, set SITE_ROOT, ALLOWED_HOSTS and RP_ID to it. Email pings (a built-in SMTP listener) are not available because only HTTP is exposed. Healthchecks is open source (BSD 3-Clause) with no paid edition and no telemetry.",
    "architecture": [
@@ -6371,9 +6371,9 @@
     "utilities"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/screenshot-checks.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/screenshot-alert.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/screenshot-backup.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@cb52d156197222fa0fc9b8c3ea6c46935c2b4068/services/healthchecks/screenshot-checks.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@cb52d156197222fa0fc9b8c3ea6c46935c2b4068/services/healthchecks/screenshot-alert.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@cb52d156197222fa0fc9b8c3ea6c46935c2b4068/services/healthchecks/screenshot-backup.png"
    ],
    "links": [
     "https://healthchecks.io/docs/",
@@ -6464,7 +6464,7 @@
    "name": "GlitchTip",
    "description": "Open-source error tracking that works with the Sentry SDKs: exceptions grouped into issues with full stack traces, alert emails, performance data and uptime monitors.",
    "source": "https://gitlab.com/glitchtip/glitchtip-backend",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/icon.png",
    "website": "https://glitchtip.com/",
    "installation": "Sign in at your app URL with the email in DJANGO_SUPERUSER_EMAIL (your account email) and the generated password in DJANGO_SUPERUSER_PASSWORD (both under Variables). This admin is created on the first start before the app serves any page, and open sign-up is off (ENABLE_USER_REGISTRATION=false), so nobody else can register or claim the instance. To add people, create their account in the Django admin at /admin/ (Users, Add user; tell them to change the password), then invite them to your organization: with sign-up off GlitchTip only invites existing accounts. After signing in, create an organization and a project, then copy the project's DSN into any Sentry SDK (Python, JavaScript, PHP, Go, Ruby, .NET, Java and more): errors show up as issues with their stack traces. Invites, password resets and alert emails go through the Email add-on, with links built from GLITCHTIP_DOMAIN (the app URL; set it to your custom domain, add that host to ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS and redeploy if you add one). Uptime monitors and heartbeat checks are included. This is the open-source GlitchTip (MIT) from the official glitchtip/glitchtip image, with no feature limits; a small \"Support GlitchTip\" banner is upstream's donation request. The MCP server for AI assistants is off (GLITCHTIP_ENABLE_MCP=false). One process serves the web app and runs the background tasks; events and issues live in PostgreSQL, the task queue and cache in Valkey, and uploaded source maps and debug files on the volume at /code/uploads. Events are kept for 90 days (GLITCHTIP_RETENTION_DAYS).",
    "architecture": [
@@ -6476,9 +6476,9 @@
     "monitoring"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/screenshot-issues.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/screenshot-stacktrace.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/screenshot-uptime.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-issues.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-stacktrace.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-uptime.png"
    ],
    "links": [
     "https://glitchtip.com/documentation",
@@ -8787,9 +8787,9 @@
    "name": "grist",
    "description": "Relational spreadsheet: tables that link to each other, Python formulas in every column, charts, forms and per-row access rules, in the open-source Grist Community edition.",
    "source": "https://github.com/gristlabs/grist-core",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/icon.png",
    "website": "https://www.getgrist.com",
-   "installation": "Grist starts private: until you sign in, every page redirects to /boot and the API answers 503. Open the app, enter the generated boot key from GRIST_BOOT_KEY (Variables) and confirm the admin email (GRIST_ADMIN_EMAIL, your StackBlaze account email). You are then signed in as the installation admin and can create documents straight away; the session lasts 90 days and the key works again any time. To invite teammates, pick a sign-in method under Admin Panel > Authentication: Sign in with getgrist.com (free getgrist.com accounts) works in this edition, while OIDC and SAML need a Grist activation key. Set Default permissions to Locked down, then finish Quick setup to put the server in service. Do not go live with No authentication: anyone who opens the URL would be the admin. This is the open-source Grist Community edition (gristlabs/grist-oss, Apache-2.0). Automations, email notifications, the AI Assistant, the MCP server, OIDC/SAML and admin controls are full-edition features and are not included; the AI formula assistant stays off unless you add an API key. Formulas run in a gVisor sandbox. Documents are SQLite files on the volume at /persist/docs; PostgreSQL holds users, sites and sharing. Grist prints the boot key in its startup log, as upstream does. APP_HOME_URL is the app URL; change it and redeploy if you add a custom domain. Telemetry and update checks are off.",
+   "installation": "Grist starts private and is meant for one admin: until you sign in, every page redirects to /boot and the API answers 503. Open the app, enter the generated boot key from GRIST_BOOT_KEY (Variables) and confirm the admin email (GRIST_ADMIN_EMAIL, your StackBlaze account email). You are then signed in as the installation admin and can use Grist fully while the server stays out of service; the session lasts 90 days and the key works again any time. Limit: this edition has no built-in user accounts, so teammates can only sign in after you choose a sign-in method under Admin Panel > Authentication: Sign in with getgrist.com (free getgrist.com accounts) or forwarded headers from your own authenticating proxy. OIDC and SAML need a Grist activation key. Warning: never finish Quick setup or click Restore service while Authentication shows No authentication. That removes the boot-key gate and every visitor to the URL becomes the admin with full access to your data. Only go live after a sign-in method is configured, with Default permissions set to Locked down. This is the open-source Grist Community edition (gristlabs/grist-oss, Apache-2.0). Automations, email notifications, the AI Assistant, the MCP server, OIDC/SAML and admin controls are full-edition features and are not included; the AI formula assistant stays off unless you add an API key. Formulas run in a gVisor sandbox. Documents are SQLite files on the volume at /persist/docs; PostgreSQL holds users, sites and sharing. Grist prints the boot key in its startup log, as upstream does. APP_HOME_URL is the app URL; change it and redeploy if you add a custom domain. Telemetry and update checks are off.",
    "architecture": [
     "linux/amd64",
     "linux/arm64"
@@ -8800,9 +8800,9 @@
     "collaboration"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/screenshot-overview.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/screenshot-projects.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/screenshot-share.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/screenshot-overview.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/screenshot-projects.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@528bf1620038855ed56d0d189a0d5f03439f3ec3/services/grist/screenshot-share.png"
    ],
    "links": [
     "https://support.getgrist.com/self-managed/",
@@ -9072,7 +9072,7 @@
    "name": "inventree",
    "description": "InvenTree is open-source inventory management. Track parts, stock locations and suppliers, run purchase and build orders, and scan barcodes, with a full REST API.",
    "source": "https://github.com/inventree/InvenTree",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/icon.png",
    "website": "https://inventree.org",
    "installation": "Sign in at your app URL as admin with the generated password in INVENTREE_ADMIN_PASSWORD (under Variables). The admin account is created on the first start; sign-up is off, so nobody else can create an account until you invite users under Admin Center > Users or turn registration on in System Settings > Login. Password reset and notification emails go through the Email add-on. This is the open-source InvenTree from the official inventree/inventree image (MIT, no feature limits). The web app (gunicorn) and the background worker (django-q2: emails, notifications, reports, scheduled jobs) run from the same image; data lives in PostgreSQL, the task broker and cache in Valkey, and static files, uploaded images and attachments on the volume at /home/inventree/data. Database migrations run on every start of the web app. Plugins are off; to use them set INVENTREE_PLUGINS_ENABLED to True and redeploy. To use a custom domain, change INVENTREE_SITE_URL to it.",
    "architecture": [],
@@ -9082,9 +9082,9 @@
     "productivity"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/screenshot-parts.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/screenshot-build.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/screenshot-po.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-parts.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-build.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-po.png"
    ],
    "links": [
     "https://docs.inventree.org/en/stable/",
