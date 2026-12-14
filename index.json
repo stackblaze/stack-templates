@@ -14301,6 +14301,57 @@
    ]
   },
   {
+   "name": "Krayin CRM",
+   "description": "Open-source Laravel CRM: a lead pipeline with kanban board, contacts, organizations, quotes, products, activities, email and web forms. An alternative to Pipedrive and HubSpot CRM.",
+   "source": "https://github.com/krayin/laravel-crm",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@342cb155/services/krayin/icon.png",
+   "website": "https://krayincrm.com",
+   "installation": "Krayin installs itself on the first start (about a minute), so there is no public setup wizard. Sign in at /admin/login with the email in KRAYIN_ADMIN_EMAIL and the password generated in KRAYIN_ADMIN_PASSWORD (both under Variables), then set your own email under My Account. Changing those variables after the first start has no effect: manage users under Settings > Users. Outgoing mail (emails to leads and contacts, password resets, notifications) goes through the platform Email add-on. Replies to those emails only come back into Krayin if you connect your own mailbox: set IMAP_HOST, IMAP_USERNAME and IMAP_PASSWORD and MAIL_RECEIVER_DRIVER to webklex-imap; Krayin checks it every five minutes. Email campaigns under Marketing send through the same add-on, which is meant for transactional mail, not newsletters. Attachments, imports and other uploads are kept on the volume, the CRM data in MariaDB.",
+   "architecture": [
+    "linux/amd64"
+   ],
+   "categories": [
+    "work",
+    "productivity"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@342cb155/services/krayin/screenshot-leads.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@342cb155/services/krayin/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@342cb155/services/krayin/screenshot-lead.png"
+   ],
+   "links": [
+    "https://devdocs.krayincrm.com/",
+    "https://github.com/krayin/laravel-crm"
+   ],
+   "addons": [
+    "MariaDB",
+    "Smtp"
+   ],
+   "stars": 24347,
+   "forks": 1720,
+   "watchers": 24347,
+   "issues": 137,
+   "last_updated": "2026-12-14T14:36:10Z",
+   "last_pushed": "2026-12-14T00:40:34Z",
+   "created_at": "2021-06-05T14:18:48Z",
+   "size": 56288,
+   "language": "PHP",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/krayin/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "krayin",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/krayin/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "grafana",
    "description": "Open source dashboards and alerting: query metrics, logs and SQL databases, build time-series panels, and get alert notifications by email.",
    "source": "https://github.com/grafana/grafana",
