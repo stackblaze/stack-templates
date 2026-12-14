@@ -1,0 +1,21 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/login",
+    "steps": [
+      { "waitForSelector": "#email" },
+      { "fill": { "#email": "admin@example.com" } },
+      { "fill": { "#password": "${SOLIDTIME_ADMIN_PASSWORD}" } },
+      { "click": "button[type=submit]" },
+      { "waitForURL": "**/dashboard" }
+    ],
+    "waitAfterMs": 2000
+  },
+  "pages": [
+    { "name": "dashboard", "path": "/dashboard", "waitMs": 4000 },
+    { "name": "time", "path": "/time", "waitMs": 4000 },
+    { "name": "reporting", "path": "/reporting", "waitMs": 5000 },
+    { "name": "projects", "path": "/projects", "waitMs": 3500 }
+  ]
+}
