@@ -1,35 +1,43 @@
 apiVersion: application.kubero.dev/v1alpha1
 kind: KuberoApp
 metadata:
-  name: wordpress-multisite
   annotations:
     kubero.dev/template.architecture: '[]'
     kubero.dev/template.description: The world's most popular open-source CMS, preconfigured
       for Multisite to run a network of sites from a single WordPress install.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wordpress-multisite/icon.png
-    kubero.dev/template.installation: 'WordPress requires MySQL/MariaDB (it does not
-      support PostgreSQL), so this template ships the mariadb add-on. Multisite is
-      enabled at the WordPress config layer via WORDPRESS_CONFIG_EXTRA (WP_ALLOW_MULTISITE=true).
-      After the first-run install wizard completes, go to Tools > Network Setup in
-      wp-admin to create the network, then add the printed wp-config.php / .htaccess
-      rules. Subdomain multisite needs a wildcard DNS record (*.{{STACKBLAZE_APP_HOST}})
-      and matching ingress/TLS; subdirectory multisite needs none. Rotate WORDPRESS_AUTH_KEY/SECURE_AUTH_KEY/LOGGED_IN_KEY/NONCE_KEY
-      and the four matching salts (openssl rand -base64 64) plus the MariaDB password
-      before going to production. Persistent data (wp-content: uploads, plugins, themes,
-      languages) lives on the mounted volume at /var/www/html/wp-content.'
-    kubero.dev/template.links: '["https://developer.wordpress.org/advanced-administration/multisite/create-network/",
+    kubero.dev/template.installation: 'WordPress is installed on the first start
+      and turned into a Multisite network with sites in subdirectories (/shop,
+      /blog, ...), so there is no public setup wizard and no wp-config.php or .htaccess
+      to edit. Sign in at /wp-admin as the network administrator in WORDPRESS_ADMIN_USER
+      with the password generated in WORDPRESS_ADMIN_PASSWORD (both under Variables),
+      then add sites under My Sites > Network Admin > Sites. Set your own email under
+      Users > Profile and in Network Admin > Settings. Sign-ups are closed until
+      you open them there. The network lives at the app''s own address (WORDPRESS_SITE_URL,
+      stored at the first start): moving it to a custom domain later means changing
+      the domain in the database, so attach the domain before you build out sites.
+      Subdomain networks are not supported. Changing the WORDPRESS_ADMIN_* variables
+      after the first start has no effect: manage users in wp-admin. Email (invites,
+      new-site notices, password resets) goes through the platform Email add-on
+      via the must-use plugin "StackBlaze Email". Scheduled posts and other WP-Cron
+      jobs run every minute for every site in the background, not on page views.
+      WordPress, plugins, themes and media live on the volume at /var/www/html, so
+      updates from the dashboard persist. Uploads are limited to 64 MB.'
+    kubero.dev/template.links: '["https://developer.wordpress.org/advanced-administration/multisite/",
       "https://hub.docker.com/_/wordpress"]'
-    kubero.dev/template.screenshots: '["https://s.w.org/images/home/swag-collection-2024.jpg"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wordpress-multisite/screenshot-sites.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wordpress-multisite/screenshot-journal.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wordpress-multisite/screenshot-market.png"]'
     kubero.dev/template.source: https://github.com/WordPress/WordPress
     kubero.dev/template.categories: '["cms", "media", "e-commerce"]'
     kubero.dev/template.title: WordPress Multisite
     kubero.dev/template.website: https://wordpress.org/
   labels:
     manager: kubero
+  name: wordpress-multisite
 spec:
   name: wordpress-multisite
   deploymentstrategy: docker
   addons:
+  # WordPress only supports MySQL/MariaDB.
   - displayName: MariaDB
     env: []
     icon: /img/addons/mysql.svg
@@ -40,17 +48,17 @@ spec:
         apiVersion: k8s.mariadb.com/v1alpha1
         kind: MariaDB
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb'
         spec:
           metrics:
             enabled: true
           rootPasswordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
             key: password
-          database: wordpress-multisite
-          username: wordpress-multisite
+          database: wordpress
+          username: wordpress
           passwordSecretKeyRef:
-            name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
             key: password
           storage:
             size: 5Gi
@@ -67,60 +75,335 @@ spec:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
         type: Opaque
         stringData:
-          password: wordpress-multisite
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
         type: Opaque
         stringData:
-          password: wordpress-multisite
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (see README "Email contract"). WordPress has no SMTP
+  # setting of its own (wp_mail() defaults to PHP mail(), and the image has
+  # no sendmail): the must-use plugin written by image.command reads the
+  # injected SMTP_* directly, so no mapping is needed here. Without
+  # SMTP_HOST the plugin does nothing.
+  - displayName: Email
+    env: []
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    resourceDefinitions: {}
+  cronjobs: []
   envVars:
   - name: WORDPRESS_DB_HOST
     value: '$(MYSQL_HOST)'
-  - name: WORDPRESS_DB_NAME
-    value: '$(MYSQL_DATABASE)'
   - name: WORDPRESS_DB_USER
     value: '$(MYSQL_USER)'
   - name: WORDPRESS_DB_PASSWORD
     value: '$(MYSQL_PASSWORD)'
-  - name: WORDPRESS_TABLE_PREFIX
-    value: wp_
+  - name: WORDPRESS_DB_NAME
+    value: '$(MYSQL_DATABASE)'
+  # Multisite needs one fixed network domain, so unlike the single-site
+  # template WP_HOME/WP_SITEURL do not follow the request host. The network
+  # constants switch on once image.command has created the network tables and
+  # written the marker file (holding the network's domain); before that this
+  # is a plain single-site install. WP-Cron runs from the background loop in
+  # image.command, for every site, instead of on page views.
   - name: WORDPRESS_CONFIG_EXTRA
-    value: define('WP_ALLOW_MULTISITE', true); define('WP_HOME', '{{STACKBLAZE_APP_URL}}');
-      define('WP_SITEURL', '{{STACKBLAZE_APP_URL}}');
+    value: |
+      if (is_readable('/var/www/html/.stackblaze-network')) {
+        define('MULTISITE', true);
+        define('SUBDOMAIN_INSTALL', false);
+        define('DOMAIN_CURRENT_SITE', trim(file_get_contents('/var/www/html/.stackblaze-network')));
+        define('PATH_CURRENT_SITE', '/');
+        define('SITE_ID_CURRENT_SITE', 1);
+        define('BLOG_ID_CURRENT_SITE', 1);
+      }
+      define('DISABLE_WP_CRON', true);
+  # First-start install (image.command). Changing these later does nothing.
+  - name: WORDPRESS_ADMIN_USER
+    value: admin
+  - name: WORDPRESS_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: WORDPRESS_ADMIN_EMAIL
+    value: admin@example.com
+  - name: WORDPRESS_SITE_TITLE
+    value: My WordPress Network
+  # The app's public URL: its host becomes the network domain at the first
+  # start (changing it later does nothing). Also makes the platform inject
+  # STACKBLAZE_PUBLIC_URL, which it only does when something references it.
+  - name: WORDPRESS_SITE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Cookie keys and salts (fixed per deploy so sessions survive restarts and
+  # replicas), and the Secrets API key (WordPress 7.2+; never change it once
+  # secrets are stored).
   - name: WORDPRESS_AUTH_KEY
-    value: replace-with-openssl-rand-base64-64
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: WORDPRESS_SECURE_AUTH_KEY
-    value: replace-with-openssl-rand-base64-64
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: WORDPRESS_LOGGED_IN_KEY
-    value: replace-with-openssl-rand-base64-64
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: WORDPRESS_NONCE_KEY
-    value: replace-with-openssl-rand-base64-64
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: WORDPRESS_AUTH_SALT
-    value: replace-with-openssl-rand-base64-64
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: WORDPRESS_SECURE_AUTH_SALT
-    value: replace-with-openssl-rand-base64-64
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: WORDPRESS_LOGGED_IN_SALT
-    value: replace-with-openssl-rand-base64-64
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: WORDPRESS_NONCE_SALT
-    value: replace-with-openssl-rand-base64-64
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  - name: WORDPRESS_SECRETS_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # The image's own VOLUME: WordPress core, wp-config.php, plugins, themes
+  # and uploads. Core lives here too so updates made from wp-admin (and
+  # WordPress's automatic security releases) survive a restart.
   extraVolumes:
   - accessModes:
     - ReadWriteMany
-    emptyDir: false
-    mountPath: /var/www/html/wp-content
-    name: '{{STACKBLAZE_APP_NAME}}-data'
-    size: 5Gi
     storageClass: shared
-  cronjobs: []
-  # Probe a static file Apache serves without PHP or the database: the
-  # operator's liveness check runs every 3 s, and probing / made WordPress
-  # query MariaDB (missing tables before the install wizard) on every tick.
+    emptyDir: false
+    mountPath: /var/www/html
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 10Gi
+  image:
+    containerPort: '80'
+    pullPolicy: IfNotPresent
+    # docker.io/library so zone nodes mirror through the regional zot.
+    # Pinned patch tag (PHP 8.3 is upstream's default variant), not :latest.
+    repository: docker.io/library/wordpress
+    tag: 7.2.0-php8.3-apache
+    # 1. PHP limits for media uploads (the php image defaults to 2 MB).
+    # 2. Wait for MariaDB, then copy WordPress onto the volume (first start
+    #    only) and write wp-config.php: the image's docker-ensure-installed.sh.
+    # 3. Write the must-use plugin that sends wp_mail() through the Email
+    #    add-on (rewritten on every start, inert without SMTP_HOST).
+    # 4. Install WordPress with the WORDPRESS_ADMIN_* user if it isn't yet.
+    # 5. Turn the install into a subdirectory network once (what WP-CLI's
+    #    `core multisite-convert` does), write the network .htaccess rules,
+    #    then the marker file that switches the network constants on.
+    # 6. Run WP-Cron every minute for each site as www-data, then start Apache.
+    command:
+    - sh
+    - -c
+    - |
+      set -e
+      cat > /usr/local/etc/php/conf.d/stackblaze.ini <<'INI'
+      upload_max_filesize = 64M
+      post_max_size = 64M
+      memory_limit = 256M
+      max_execution_time = 300
+      INI
+      # A real login, not just the port: the operator creates the user and
+      # its grant a few seconds after MariaDB starts listening.
+      until php -r 'mysqli_report(MYSQLI_REPORT_OFF); exit(@mysqli_connect(getenv("WORDPRESS_DB_HOST"), getenv("WORDPRESS_DB_USER"), getenv("WORDPRESS_DB_PASSWORD"), getenv("WORDPRESS_DB_NAME")) ? 0 : 1);'; do
+        echo "waiting for database at $WORDPRESS_DB_HOST"; sleep 2
+      done
+      cd /var/www/html
+      docker-ensure-installed.sh
+      mkdir -p wp-content/mu-plugins
+      cat > wp-content/mu-plugins/stackblaze-email.php <<'PHP'
+      <?php
+      /**
+       * Plugin Name: StackBlaze Email
+       * Description: Sends wp_mail() through the platform Email add-on (SMTP_* environment). Managed by the template and rewritten on every restart.
+       */
+      if (!getenv('SMTP_HOST')) {
+          return;
+      }
+      // SMTP_FROM is "address" or "Name <address>"; WordPress wants them apart.
+      function stackblaze_smtp_from() {
+          $from = trim((string) getenv('SMTP_FROM'));
+          if (preg_match('/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/', $from, $m)) {
+              return array(trim($m[2]), trim($m[1]));
+          }
+          return array($from, '');
+      }
+      add_action('phpmailer_init', function ($phpmailer) {
+          $port = (int) (getenv('SMTP_PORT') ?: 587);
+          $phpmailer->isSMTP();
+          $phpmailer->Host = getenv('SMTP_HOST');
+          $phpmailer->Port = $port;
+          $phpmailer->SMTPSecure = $port === 465 ? 'ssl' : 'tls';
+          if (getenv('SMTP_USER')) {
+              $phpmailer->SMTPAuth = true;
+              $phpmailer->Username = getenv('SMTP_USER');
+              $phpmailer->Password = getenv('SMTP_PASSWORD');
+          }
+      });
+      // The relay only accepts its own sender address.
+      add_filter('wp_mail_from', function ($address) {
+          list($from) = stackblaze_smtp_from();
+          return $from !== '' ? $from : $address;
+      }, 99);
+      add_filter('wp_mail_from_name', function ($name) {
+          list(, $from_name) = stackblaze_smtp_from();
+          if ($from_name !== '') {
+              return $from_name;
+          }
+          return $name === 'WordPress' ? wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES) : $name;
+      }, 99);
+      add_action('wp_mail_failed', function ($error) {
+          error_log('StackBlaze Email: wp_mail failed: ' . $error->get_error_message());
+      });
+      PHP
+      chown -R www-data:www-data wp-content/mu-plugins
+      cat > /usr/local/bin/stackblaze-install.php <<'PHP'
+      <?php
+      // Installs WordPress with the WORDPRESS_ADMIN_* user on first start,
+      // so the public install.php wizard is never left open to strangers.
+      // Without a host WordPress would store an empty site address, and an
+      // empty siteurl makes every later page load fail with a database error.
+      $host = parse_url((string) getenv('WORDPRESS_SITE_URL'), PHP_URL_HOST);
+      if (!$host) {
+          echo "stackblaze: no WORDPRESS_SITE_URL yet\n";
+          exit(1);
+      }
+      $_SERVER['HTTP_HOST'] = $host;
+      $_SERVER['HTTPS'] = 'on';
+      define('WP_INSTALLING', true);
+      require '/var/www/html/wp-load.php';
+      if (is_blog_installed()) {
+          echo "stackblaze: wordpress installed\n";
+          exit(0);
+      }
+      $password = (string) getenv('WORDPRESS_ADMIN_PASSWORD');
+      if ($password === '') {
+          echo "stackblaze: WORDPRESS_ADMIN_PASSWORD is empty, leaving the install wizard\n";
+          echo "stackblaze: wordpress installed\n";
+          exit(0);
+      }
+      // No "your new site" mail to the placeholder address.
+      function wp_new_blog_notification() {}
+      require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+      wp_install(
+          getenv('WORDPRESS_SITE_TITLE') ?: 'My WordPress Site',
+          getenv('WORDPRESS_ADMIN_USER') ?: 'admin',
+          getenv('WORDPRESS_ADMIN_EMAIL') ?: 'admin@example.com',
+          true,
+          '',
+          $password
+      );
+      update_option('permalink_structure', '/%postname%/');
+      flush_rewrite_rules(false);
+      // DB errors are silent while installing: only report what is true.
+      wp_cache_flush();
+      if (!is_blog_installed() || !username_exists(getenv('WORDPRESS_ADMIN_USER') ?: 'admin')) {
+          echo "stackblaze: install did not complete\n";
+          exit(1);
+      }
+      echo "stackblaze: wordpress installed\n";
+      PHP
+      as_www() { setpriv --reuid=www-data --regid=www-data --init-groups "$@"; }
+      until as_www php /usr/local/bin/stackblaze-install.php 2>&1 | grep -q '^stackblaze: wordpress installed'; do
+        echo "waiting to install WordPress"; sleep 5
+      done
+      cat > /usr/local/bin/stackblaze-network.php <<'PHP'
+      <?php
+      // Converts the single-site install into a subdirectory network, once.
+      // Mirrors WP-CLI's `core multisite-convert`: network tables, the
+      // network and its first site, the admin as super admin. The marker file
+      // that switches MULTISITE on is written by image.command afterwards.
+      $host = parse_url((string) getenv('WORDPRESS_SITE_URL'), PHP_URL_HOST);
+      $_SERVER['HTTP_HOST'] = $host;
+      $_SERVER['HTTPS'] = 'on';
+      require '/var/www/html/wp-load.php';
+      if (is_multisite()) {
+          echo "stackblaze: network ready\n";
+          exit(0);
+      }
+      require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+      global $wpdb;
+      foreach ($wpdb->tables('ms_global') as $table => $prefixed) {
+          $wpdb->$table = $prefixed;
+      }
+      install_network();
+      $result = populate_network(1, $host, get_option('admin_email'), get_option('blogname'), '/', false);
+      if (is_wp_error($result) && $result->get_error_code() !== 'siteid_exists') {
+          echo 'stackblaze: network setup failed: ' . $result->get_error_message() . "\n";
+          exit(1);
+      }
+      // populate_network() reports success without checking its own writes.
+      $site = $wpdb->get_var("SELECT domain FROM {$wpdb->site} WHERE id = 1");
+      $blog = $wpdb->get_var($wpdb->prepare("SELECT blog_id FROM {$wpdb->blogs} WHERE blog_id = 1 AND domain = %s", $host));
+      // get_network_option() reads the single-site options table until
+      // MULTISITE is on, so read the network's own table.
+      $admins = maybe_unserialize($wpdb->get_var("SELECT meta_value FROM {$wpdb->sitemeta} WHERE site_id = 1 AND meta_key = 'site_admins'"));
+      if ($site !== $host || !$blog || empty($admins)) {
+          echo "stackblaze: network setup did not complete\n";
+          exit(1);
+      }
+      echo "stackblaze: network ready\n";
+      PHP
+      until as_www php /usr/local/bin/stackblaze-network.php 2>&1 | grep -q '^stackblaze: network ready'; do
+        echo "waiting to create the network"; sleep 5
+      done
+      if [ ! -f .stackblaze-network ]; then
+        # WordPress's own subdirectory network rules (Network Setup, step 2).
+        cat > .htaccess <<'HTACCESS'
+      # BEGIN WordPress Multisite
+      RewriteEngine On
+      RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+      RewriteBase /
+      RewriteRule ^index\.php$ - [L]
+
+      # add a trailing slash to /wp-admin
+      RewriteRule ^([_0-9a-zA-Z-]+/)?wp-admin$ $1wp-admin/ [R=301,L]
+
+      RewriteCond %{REQUEST_FILENAME} -f [OR]
+      RewriteCond %{REQUEST_FILENAME} -d
+      RewriteRule ^ - [L]
+      RewriteRule ^([_0-9a-zA-Z-]+/)?(wp-(content|admin|includes).*) $2 [L]
+      RewriteRule ^([_0-9a-zA-Z-]+/)?(.*\.php)$ $2 [L]
+      RewriteRule . index.php [L]
+      # END WordPress Multisite
+      HTACCESS
+        chown www-data:www-data .htaccess
+        php -r 'echo parse_url(getenv("WORDPRESS_SITE_URL"), PHP_URL_HOST);' > .stackblaze-network.tmp
+        test -s .stackblaze-network.tmp
+        mv .stackblaze-network.tmp .stackblaze-network
+      fi
+      cat > /usr/local/bin/stackblaze-cron.php <<'PHP'
+      <?php
+      // `sites` lists every live site's path; `run <path>` runs that site's
+      // due WP-Cron events (wp-cron.php picks the site from host and path).
+      $_SERVER['HTTP_HOST'] = trim(file_get_contents('/var/www/html/.stackblaze-network'));
+      $_SERVER['HTTPS'] = 'on';
+      if (($argv[1] ?? '') === 'run') {
+          $_SERVER['REQUEST_URI'] = $argv[2] ?? '/';
+          require '/var/www/html/wp-cron.php';
+          exit(0);
+      }
+      $_SERVER['REQUEST_URI'] = '/';
+      define('WP_USE_THEMES', false);
+      require '/var/www/html/wp-load.php';
+      foreach (get_sites(array('number' => 0, 'archived' => 0, 'spam' => 0, 'deleted' => 0, 'fields' => 'ids')) as $id) {
+          echo get_site($id)->path, "\n";
+      }
+      PHP
+      ( while sleep 60; do
+          as_www php /usr/local/bin/stackblaze-cron.php sites 2>/dev/null | while read -r path; do
+            as_www php /usr/local/bin/stackblaze-cron.php run "$path" >/dev/null 2>&1 || echo "wp-cron run failed for $path"
+          done
+        done ) &
+      exec docker-entrypoint.sh apache2-foreground
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  # A static file Apache serves without PHP or the database: probing / made
+  # WordPress query MariaDB on every liveness tick.
   healthcheck:
     enabled: true
     path: /wp-includes/images/blank.gif
@@ -131,11 +414,3 @@ spec:
     replicaCount: 1
   worker:
     replicaCount: 0
-  image:
-    containerPort: '80'
-    pullPolicy: Always
-    repository: ghcr.io/stackblaze/stack-templates/wordpress
-    tag: latest
-    run:
-      securityContext:
-        readOnlyRootFilesystem: false
