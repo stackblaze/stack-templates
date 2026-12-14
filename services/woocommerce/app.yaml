@@ -1,21 +1,26 @@
 apiVersion: application.kubero.dev/v1alpha1
 kind: KuberoApp
 metadata:
-  name: woocommerce
   annotations:
     kubero.dev/template.architecture: '[]'
     kubero.dev/template.description: "Turn any WordPress site into a complete online store with products, payments, carts, and checkout.\nA highly customizable alternative to Shopify and BigCommerce."
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/woocommerce/icon.png
-    kubero.dev/template.installation: 'Runs the official wordpress image (PHP/Apache)
-      with WooCommerce 11.1.1 pre-installed into wp-content/plugins and auto-activated
-      after the WordPress install wizard. WordPress requires MySQL/MariaDB (not PostgreSQL),
-      so the mariadb add-on is shipped. First run: complete the WordPress install wizard;
-      WooCommerce activates on the next request and opens its store setup (address,
-      currency, payment, shipping). Rotate the MariaDB password and all eight WORDPRESS_AUTH_KEY/SALT
-      secrets before production. WP_HOME/WP_SITEURL follow the request host. Persistent
-      data (plugins incl. WooCommerce, themes, uploads) lives on the mounted volume
-      at /var/www/html/wp-content. Platform Email routes order receipts through SMTP_*;
-      for payments add a gateway plugin (Stripe/PayPal).'
+    kubero.dev/template.installation: 'WordPress and WooCommerce are installed on
+      the first start, so there is no public setup wizard to race for. Sign in at
+      /wp-admin as the user in WORDPRESS_ADMIN_USER with the password generated
+      in WORDPRESS_ADMIN_PASSWORD (both under Variables); WooCommerce then opens
+      its store setup (address, currency, products, payments, shipping). Set your
+      own email under Users > Profile: new-order notices go to it. The shop, cart
+      and checkout start in WooCommerce''s Coming soon mode, so visitors see a placeholder
+      there until you launch the store from WooCommerce > Settings > Site visibility. Changing the
+      WORDPRESS_ADMIN_* variables after the first start has no effect: manage users
+      in wp-admin. Payments need a gateway plugin and an account with that provider
+      (for example Stripe or PayPal). Email (order receipts, password resets) goes
+      through the platform Email add-on via the must-use plugin "StackBlaze Email".
+      Scheduled sales, stock holds and other background jobs run every minute in
+      the background, not on page views. WordPress, WooCommerce, plugins, themes
+      and media live on the volume at /var/www/html, so updates from the dashboard
+      persist. Uploads are limited to 64 MB.'
     kubero.dev/template.links: '["https://woocommerce.com/documentation/", "https://hub.docker.com/_/wordpress"]'
     kubero.dev/template.screenshots: '["https://woocommerce.com/wp-content/uploads/2025/02/woo-take-control-of-your-success.jpg"]'
     kubero.dev/template.source: https://github.com/woocommerce/woocommerce
@@ -24,10 +29,12 @@ metadata:
     kubero.dev/template.website: https://woocommerce.com/
   labels:
     manager: kubero
+  name: woocommerce
 spec:
   name: woocommerce
   deploymentstrategy: docker
   addons:
+  # WordPress only supports MySQL/MariaDB.
   - displayName: MariaDB
     env: []
     icon: /img/addons/mysql.svg
@@ -68,7 +75,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
         type: Opaque
         stringData:
-          password: woocommerce
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
@@ -76,29 +83,57 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
         type: Opaque
         stringData:
-          password: woocommerce
-  # Platform email (see README "Email contract"). Same mu-plugin pattern as
-  # the WordPress template — routes wp_mail() (order receipts) through SMTP_*.
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (see README "Email contract"). WordPress has no SMTP
+  # setting of its own (wp_mail() defaults to PHP mail(), and the image has
+  # no sendmail): the must-use plugin written by image.command reads the
+  # injected SMTP_* directly, so no mapping is needed here. Without
+  # SMTP_HOST the plugin does nothing. WooCommerce order mail uses wp_mail()
+  # too; the plugin's From filters run after WooCommerce's own.
   - displayName: Email
     env: []
     icon: /img/addons/email.svg
     id: kubero-smtp
     kind: Smtp
     resourceDefinitions: {}
+  cronjobs: []
   envVars:
   - name: WORDPRESS_DB_HOST
     value: '$(MYSQL_HOST)'
-  - name: WORDPRESS_DB_NAME
-    value: '$(MYSQL_DATABASE)'
   - name: WORDPRESS_DB_USER
     value: '$(MYSQL_USER)'
   - name: WORDPRESS_DB_PASSWORD
     value: '$(MYSQL_PASSWORD)'
-  - name: WORDPRESS_TABLE_PREFIX
-    value: wp_
+  - name: WORDPRESS_DB_NAME
+    value: '$(MYSQL_DATABASE)'
+  # Site URL follows the request host, so custom domains work without
+  # editing the database. WP-Cron runs from the background loop in
+  # image.command instead of on page views (which miss scheduled posts on
+  # quiet sites and cost every visitor a loopback request).
   - name: WORDPRESS_CONFIG_EXTRA
-    value: define('WP_HOME', 'https://' . $_SERVER['HTTP_HOST']); define('WP_SITEURL',
-      'https://' . $_SERVER['HTTP_HOST']);
+    value: |
+      if (!empty($_SERVER['HTTP_HOST'])) {
+        define('WP_HOME', 'https://' . $_SERVER['HTTP_HOST']);
+        define('WP_SITEURL', 'https://' . $_SERVER['HTTP_HOST']);
+      }
+      define('DISABLE_WP_CRON', true);
+  # First-start install (image.command). Changing these later does nothing.
+  - name: WORDPRESS_ADMIN_USER
+    value: admin
+  - name: WORDPRESS_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: WORDPRESS_ADMIN_EMAIL
+    value: admin@example.com
+  - name: WORDPRESS_SITE_TITLE
+    value: My Store
+  # The app's public URL, stored as the site address at install (used by
+  # WP-Cron and other non-web runs). Also makes the platform inject
+  # STACKBLAZE_PUBLIC_URL, which it only does when something references it.
+  - name: WORDPRESS_SITE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Cookie keys and salts (fixed per deploy so sessions survive restarts and
+  # replicas), and the Secrets API key (WordPress 7.2+; never change it once
+  # secrets are stored).
   - name: WORDPRESS_AUTH_KEY
     value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: WORDPRESS_SECURE_AUTH_KEY
@@ -115,100 +150,215 @@ spec:
     value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: WORDPRESS_NONCE_SALT
     value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  - name: WORDPRESS_SECRETS_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # The image's own VOLUME: WordPress core, wp-config.php, plugins, themes
+  # and uploads. Core lives here too so updates made from wp-admin (and
+  # WordPress's automatic security releases) survive a restart.
   extraVolumes:
   - accessModes:
     - ReadWriteMany
-    emptyDir: false
-    mountPath: /var/www/html/wp-content
-    name: '{{STACKBLAZE_APP_NAME}}-data'
-    size: 5Gi
     storageClass: shared
-  cronjobs: []
-  web:
-    replicaCount: 1
-  worker:
-    replicaCount: 0
+    emptyDir: false
+    mountPath: /var/www/html
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 10Gi
   image:
     containerPort: '80'
     pullPolicy: IfNotPresent
-    # docker.io/library so zone nodes mirror through the regional zot
-    # (registry.<region>/v2/docker). Not ghcr.io/stackblaze (stale :latest)
-    # and not registry.stackblaze.cloud (sfo, 503). Pinned patch tag.
+    # docker.io/library so zone nodes mirror through the regional zot.
+    # Pinned patch tag (PHP 8.3 is upstream's default variant), not :latest.
+    # 7.1.5: the newest core WooCommerce 11.3.2 is tested with ("tested up to").
     repository: docker.io/library/wordpress
-    tag: 7.1.0-php8.3-apache
-    # 1) Drop Stackblaze Email + WooCommerce auto-activate mu-plugins.
-    # 2) Download a pinned WooCommerce zip into wp-content/plugins when missing.
-    # 3) Hand over to the image entrypoint.
+    tag: 7.1.5-php8.3-apache
+    # 1. PHP limits for media uploads (the php image defaults to 2 MB).
+    # 2. Wait for MariaDB, then copy WordPress onto the volume (first start
+    #    only) and write wp-config.php: the image's docker-ensure-installed.sh.
+    # 3. Write the must-use plugin that sends wp_mail() through the Email
+    #    add-on (rewritten on every start, inert without SMTP_HOST).
+    # 4. Download the pinned WooCommerce release into wp-content/plugins when
+    #    it is missing (later updates from wp-admin stay on the volume).
+    # 5. Install WordPress with the WORDPRESS_ADMIN_* user if it isn't yet.
+    # 6. Activate WooCommerce once, right after that install (a store owner who
+    #    deactivates it later keeps it deactivated).
+    # 7. Run WP-Cron (and WooCommerce's Action Scheduler with it) every minute
+    #    as www-data, then start Apache.
     command:
     - sh
     - -c
     - |
-      set -eu
-      mkdir -p /var/www/html/wp-content/mu-plugins /var/www/html/wp-content/plugins
-      cat > /var/www/html/wp-content/mu-plugins/stackblaze-email.php <<'PHP'
+      set -e
+      cat > /usr/local/etc/php/conf.d/stackblaze.ini <<'INI'
+      upload_max_filesize = 64M
+      post_max_size = 64M
+      memory_limit = 256M
+      max_execution_time = 300
+      INI
+      # A real login, not just the port: the operator creates the user and
+      # its grant a few seconds after MariaDB starts listening.
+      until php -r 'mysqli_report(MYSQLI_REPORT_OFF); exit(@mysqli_connect(getenv("WORDPRESS_DB_HOST"), getenv("WORDPRESS_DB_USER"), getenv("WORDPRESS_DB_PASSWORD"), getenv("WORDPRESS_DB_NAME")) ? 0 : 1);'; do
+        echo "waiting for database at $WORDPRESS_DB_HOST"; sleep 2
+      done
+      cd /var/www/html
+      docker-ensure-installed.sh
+      mkdir -p wp-content/mu-plugins
+      cat > wp-content/mu-plugins/stackblaze-email.php <<'PHP'
       <?php
       /**
-       * Plugin Name: Stackblaze Email
-       * Description: Sends wp_mail() through the platform Email add-on (SMTP_* environment). Managed by the template — rewritten on every restart.
+       * Plugin Name: StackBlaze Email
+       * Description: Sends wp_mail() through the platform Email add-on (SMTP_* environment). Managed by the template and rewritten on every restart.
        */
       if (!getenv('SMTP_HOST')) {
           return;
       }
+      // SMTP_FROM is "address" or "Name <address>"; WordPress wants them apart.
+      function stackblaze_smtp_from() {
+          $from = trim((string) getenv('SMTP_FROM'));
+          if (preg_match('/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/', $from, $m)) {
+              return array(trim($m[2]), trim($m[1]));
+          }
+          return array($from, '');
+      }
       add_action('phpmailer_init', function ($phpmailer) {
+          $port = (int) (getenv('SMTP_PORT') ?: 587);
           $phpmailer->isSMTP();
-          $phpmailer->Host       = getenv('SMTP_HOST');
-          $phpmailer->Port       = (int) (getenv('SMTP_PORT') ?: 587);
-          $phpmailer->SMTPAuth   = true;
-          $phpmailer->Username   = getenv('SMTP_USER');
-          $phpmailer->Password   = getenv('SMTP_PASSWORD');
-          $phpmailer->SMTPSecure = 'tls'; // STARTTLS on 587
+          $phpmailer->Host = getenv('SMTP_HOST');
+          $phpmailer->Port = $port;
+          $phpmailer->SMTPSecure = $port === 465 ? 'ssl' : 'tls';
+          if (getenv('SMTP_USER')) {
+              $phpmailer->SMTPAuth = true;
+              $phpmailer->Username = getenv('SMTP_USER');
+              $phpmailer->Password = getenv('SMTP_PASSWORD');
+          }
       });
-      add_filter('wp_mail_from', function () {
-          return getenv('SMTP_FROM');
+      // The relay only accepts its own sender address.
+      add_filter('wp_mail_from', function ($address) {
+          list($from) = stackblaze_smtp_from();
+          return $from !== '' ? $from : $address;
+      }, 99);
+      add_filter('wp_mail_from_name', function ($name) {
+          list(, $from_name) = stackblaze_smtp_from();
+          if ($from_name !== '') {
+              return $from_name;
+          }
+          return $name === 'WordPress' ? wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES) : $name;
+      }, 99);
+      add_action('wp_mail_failed', function ($error) {
+          error_log('StackBlaze Email: wp_mail failed: ' . $error->get_error_message());
       });
       PHP
-      cat > /var/www/html/wp-content/mu-plugins/stackblaze-woocommerce.php <<'PHP'
-      <?php
-      /**
-       * Plugin Name: Stackblaze WooCommerce Activate
-       * Description: Activates the bundled WooCommerce plugin after WordPress is installed. Managed by the template — rewritten on every restart.
-       */
-      add_action('init', function () {
-          if (!defined('ABSPATH') || !function_exists('get_option')) {
-              return;
-          }
-          // Install wizard unfinished — do not touch plugins yet.
-          if (!get_option('siteurl')) {
-              return;
-          }
-          if (!function_exists('is_plugin_active')) {
-              require_once ABSPATH . 'wp-admin/includes/plugin.php';
-          }
-          $plugin = 'woocommerce/woocommerce.php';
-          if (file_exists(WP_PLUGIN_DIR . '/' . $plugin) && !is_plugin_active($plugin)) {
-              activate_plugin($plugin, '', false, true);
-          }
-      }, 20);
-      PHP
-      WC_VER=11.1.1
-      WC_DIR=/var/www/html/wp-content/plugins/woocommerce
-      if [ ! -f "$WC_DIR/woocommerce.php" ]; then
-        echo "Installing WooCommerce ${WC_VER}..."
-        php -r "
-          \$url = 'https://downloads.wordpress.org/plugin/woocommerce.${WC_VER}.zip';
-          \$zip = '/tmp/woocommerce.zip';
-          \$dest = '/var/www/html/wp-content/plugins';
-          if (!copy(\$url, \$zip)) { fwrite(STDERR, \"download failed\\n\"); exit(1); }
-          \$z = new ZipArchive();
-          if (\$z->open(\$zip) !== true) { fwrite(STDERR, \"open zip failed\\n\"); exit(1); }
-          \$z->extractTo(\$dest);
-          \$z->close();
-          unlink(\$zip);
-        "
+      chown -R www-data:www-data wp-content/mu-plugins
+      WC_VER=11.3.2
+      if [ ! -f wp-content/plugins/woocommerce/woocommerce.php ]; then
+        echo "downloading WooCommerce $WC_VER"
+        rm -rf /tmp/wc && mkdir -p /tmp/wc
+        curl -fsSL --retry 5 --retry-delay 3 -o /tmp/wc/woocommerce.zip "https://downloads.wordpress.org/plugin/woocommerce.$WC_VER.zip"
+        php -r '$z = new ZipArchive(); if ($z->open("/tmp/wc/woocommerce.zip") !== true || !$z->extractTo("/tmp/wc")) { exit(1); }'
+        test -f /tmp/wc/woocommerce/woocommerce.php
+        rm -rf wp-content/plugins/woocommerce
+        mv /tmp/wc/woocommerce wp-content/plugins/woocommerce
+        chown -R www-data:www-data wp-content/plugins/woocommerce
+        rm -rf /tmp/wc
       fi
-      chown -R www-data:www-data /var/www/html/wp-content/plugins/woocommerce \
-        /var/www/html/wp-content/mu-plugins 2>/dev/null || true
+      cat > /usr/local/bin/stackblaze-install.php <<'PHP'
+      <?php
+      // Installs WordPress with the WORDPRESS_ADMIN_* user on first start,
+      // so the public install.php wizard is never left open to strangers.
+      // Without a host WordPress would store an empty site address, and an
+      // empty siteurl makes every later page load fail with a database error.
+      $host = parse_url((string) getenv('WORDPRESS_SITE_URL'), PHP_URL_HOST);
+      if (!$host) {
+          echo "stackblaze: no WORDPRESS_SITE_URL yet\n";
+          exit(1);
+      }
+      $_SERVER['HTTP_HOST'] = $host;
+      $_SERVER['HTTPS'] = 'on';
+      define('WP_INSTALLING', true);
+      require '/var/www/html/wp-load.php';
+      if (is_blog_installed()) {
+          echo "stackblaze: wordpress installed\n";
+          exit(0);
+      }
+      $password = (string) getenv('WORDPRESS_ADMIN_PASSWORD');
+      if ($password === '') {
+          echo "stackblaze: WORDPRESS_ADMIN_PASSWORD is empty, leaving the install wizard\n";
+          echo "stackblaze: wordpress installed\n";
+          exit(0);
+      }
+      // No "your new site" mail to the placeholder address.
+      function wp_new_blog_notification() {}
+      require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+      wp_install(
+          getenv('WORDPRESS_SITE_TITLE') ?: 'My WordPress Site',
+          getenv('WORDPRESS_ADMIN_USER') ?: 'admin',
+          getenv('WORDPRESS_ADMIN_EMAIL') ?: 'admin@example.com',
+          true,
+          '',
+          $password
+      );
+      update_option('permalink_structure', '/%postname%/');
+      flush_rewrite_rules(false);
+      // DB errors are silent while installing: only report what is true.
+      wp_cache_flush();
+      if (!is_blog_installed() || !username_exists(getenv('WORDPRESS_ADMIN_USER') ?: 'admin')) {
+          echo "stackblaze: install did not complete\n";
+          exit(1);
+      }
+      echo "stackblaze: wordpress installed\n";
+      PHP
+      as_www() { setpriv --reuid=www-data --regid=www-data --init-groups "$@"; }
+      until as_www php /usr/local/bin/stackblaze-install.php 2>&1 | grep -q '^stackblaze: wordpress installed'; do
+        echo "waiting to install WordPress"; sleep 5
+      done
+      cat > /usr/local/bin/stackblaze-woocommerce.php <<'PHP'
+      <?php
+      // Activates WooCommerce once after the first install; the option keeps
+      // a later deactivation by the store owner in place across restarts.
+      $_SERVER['HTTP_HOST'] = parse_url((string) getenv('WORDPRESS_SITE_URL'), PHP_URL_HOST);
+      $_SERVER['HTTPS'] = 'on';
+      require '/var/www/html/wp-load.php';
+      require_once ABSPATH . 'wp-admin/includes/plugin.php';
+      $plugin = 'woocommerce/woocommerce.php';
+      if (get_option('stackblaze_woocommerce_activated')) {
+          echo "stackblaze: woocommerce ready\n";
+          exit(0);
+      }
+      if (!is_plugin_active($plugin)) {
+          $result = activate_plugin($plugin);
+          if (is_wp_error($result)) {
+              echo 'stackblaze: woocommerce activation failed: ' . $result->get_error_message() . "\n";
+              exit(1);
+          }
+      }
+      update_option('stackblaze_woocommerce_activated', time(), false);
+      echo "stackblaze: woocommerce ready\n";
+      PHP
+      until as_www php /usr/local/bin/stackblaze-woocommerce.php 2>&1 | grep -q '^stackblaze: woocommerce ready'; do
+        echo "waiting to activate WooCommerce"; sleep 5
+      done
+      ( while sleep 60; do as_www php /var/www/html/wp-cron.php >/dev/null 2>&1 || echo "wp-cron run failed"; done ) &
       exec docker-entrypoint.sh apache2-foreground
     run:
       securityContext:
         readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  # A static file Apache serves without PHP or the database: probing / made
+  # WordPress query MariaDB on every liveness tick.
+  healthcheck:
+    enabled: true
+    path: /wp-includes/images/blank.gif
+    # First start copies WordPress and WooCommerce (~5,400 files) onto the
+    # shared volume: ~8.5 min on dev.
+    startupSeconds: 1200
+    timeoutSeconds: 5
+    periodSeconds: 10
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
