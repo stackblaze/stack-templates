@@ -6262,33 +6262,39 @@
   },
   {
    "name": "miniflux",
-   "description": "Miniflux is a minimalist and opinionated RSS reader written in Go.",
+   "description": "A minimalist, fast feed reader for RSS, Atom and JSON Feed. Categories, starred entries, full-text search and a Google Reader / Fever API for mobile apps.",
    "source": "https://github.com/miniflux/v2",
-   "icon": "https://avatars.githubusercontent.com/u/9411421?s=200&v=4",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/miniflux/icon.png",
    "website": "https://miniflux.app/",
-   "installation": "RUN_MIGRATIONS and CREATE_ADMIN run on first boot. Change ADMIN_PASSWORD after login.",
-   "architecture": [],
+   "installation": "Sign in at the app URL as admin with the password in ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so there is no public setup page). Change the password in Settings. Miniflux has no public sign-up: the admin adds users in Settings \u2192 Users. Add feeds by URL or import an OPML file; feeds are refreshed every 60 minutes by the built-in scheduler. Entries, feeds and settings live in the PostgreSQL add-on (migrations run on every start). Miniflux sends no email. For mobile and desktop apps, turn on the Google Reader or Fever API in Settings \u2192 Integrations, or create an API key for the REST API. Miniflux is open source (Apache 2.0) with no paid edition and no telemetry.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "utilities",
     "productivity"
    ],
    "screenshots": [
-    "https://miniflux.app/images/screenshot.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/miniflux/screenshot-unread.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/miniflux/screenshot-entry.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/miniflux/screenshot-feeds.png"
    ],
    "links": [
-    "https://miniflux.app/docs/"
+    "https://miniflux.app/docs/",
+    "https://miniflux.app/docs/configuration.html"
    ],
    "addons": [
     "Cluster"
    ],
-   "stars": 8000,
-   "forks": 800,
-   "watchers": 8000,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2013-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 10035,
+   "forks": 996,
+   "watchers": 60,
+   "issues": 287,
+   "last_updated": "2026-12-14T00:36:59Z",
+   "last_pushed": "2026-12-13T22:32:41Z",
+   "created_at": "2017-11-20T05:07:17Z",
+   "size": 39727,
    "language": "Go",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/miniflux/app.yaml",
