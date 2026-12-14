@@ -6346,6 +6346,60 @@
    ]
   },
   {
+   "name": "healthchecks",
+   "description": "Cron job and background task monitoring. Every job pings its own URL when it runs; when a ping is late, Healthchecks sends an alert. Email alerts out of the box, plus Slack, Telegram, ntfy, webhooks and over 20 more integrations.",
+   "source": "https://github.com/healthchecks/healthchecks",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/icon.png",
+   "website": "https://healthchecks.io/",
+   "installation": "Sign in at the app URL with your account email (ADMIN_EMAIL) and the password in ADMIN_PASSWORD (generated at deploy). This superuser is created on the first start, sign-up is closed (REGISTRATION_OPEN=False), so nobody else can create an account; invite teammates from a project's Team page. Alerts for checks that go down are emailed to ADMIN_EMAIL out of the box, and sign-in links, team invites and monthly reports go out through the Email add-on (without it Healthchecks cannot send mail). Ping URLs look like https://<your app>/ping/<uuid>; add one curl line to each cron job. The alert sender (sendalerts) and the report sender (sendreports) run in the same container as the web app, as in the official image. Checks, pings and settings live in the PostgreSQL add-on; migrations run on every start. If you add a custom domain, set SITE_ROOT, ALLOWED_HOSTS and RP_ID to it. Email pings (a built-in SMTP listener) are not available because only HTTP is exposed. Healthchecks is open source (BSD 3-Clause) with no paid edition and no telemetry.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "monitoring",
+    "development",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/screenshot-checks.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/screenshot-alert.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/screenshot-backup.png"
+   ],
+   "links": [
+    "https://healthchecks.io/docs/",
+    "https://healthchecks.io/docs/self_hosted_configuration/",
+    "https://healthchecks.io/docs/api/"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 10614,
+   "forks": 1068,
+   "watchers": 90,
+   "issues": 58,
+   "last_updated": "2026-12-14T12:46:35Z",
+   "last_pushed": "2026-12-14T11:56:46Z",
+   "created_at": "2015-06-25T18:38:33Z",
+   "size": 26238,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/app.yaml",
+   "status": "active",
+   "license": "BSD 3-Clause \"New\" or \"Revised\" License",
+   "spdx_id": "BSD-3-Clause",
+   "dirname": "healthchecks",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "netbox",
    "description": "NetBox is the open-source source of truth for network infrastructure. Model sites, racks, devices, cabling, IP prefixes, addresses and VLANs, with a full REST and GraphQL API.",
    "source": "https://github.com/netbox-community/netbox",

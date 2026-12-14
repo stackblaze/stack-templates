@@ -1,0 +1,214 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: healthchecks
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Cron job and background task monitoring. Every job pings its own URL when it runs; when a ping is late, Healthchecks sends an alert.\nEmail alerts out of the box, plus Slack, Telegram, ntfy, webhooks and over 20 more integrations."
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/icon.png
+    kubero.dev/template.installation: 'Sign in at the app URL with your account email (ADMIN_EMAIL) and the password in ADMIN_PASSWORD (generated at deploy). This superuser is created on the first start, sign-up is closed (REGISTRATION_OPEN=False), so nobody else can create an account; invite teammates from a project''s Team page. Alerts for checks that go down are emailed to ADMIN_EMAIL out of the box, and sign-in links, team invites and monthly reports go out through the Email add-on (without it Healthchecks cannot send mail). Ping URLs look like https://<your app>/ping/<uuid>; add one curl line to each cron job. The alert sender (sendalerts) and the report sender (sendreports) run in the same container as the web app, as in the official image. Checks, pings and settings live in the PostgreSQL add-on; migrations run on every start. If you add a custom domain, set SITE_ROOT, ALLOWED_HOSTS and RP_ID to it. Email pings (a built-in SMTP listener) are not available because only HTTP is exposed. Healthchecks is open source (BSD 3-Clause) with no paid edition and no telemetry.'
+    kubero.dev/template.links: '["https://healthchecks.io/docs/", "https://healthchecks.io/docs/self_hosted_configuration/", "https://healthchecks.io/docs/api/"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/screenshot-checks.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/screenshot-alert.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/healthchecks/screenshot-backup.png"]'
+    kubero.dev/template.source: https://github.com/healthchecks/healthchecks
+    kubero.dev/template.categories: '["monitoring", "development", "utilities"]'
+    kubero.dev/template.title: Healthchecks
+    kubero.dev/template.website: https://healthchecks.io/
+  labels:
+    manager: kubero
+spec:
+  name: healthchecks
+  deploymentstrategy: docker
+  addons:
+  # Healthchecks 5.x runs on Django 6.1, which needs PostgreSQL 15 or newer
+  # (CHANGELOG v4.4). Checks, pings, flips, notifications and accounts are all
+  # stored there. Ping bodies stay in the database too (S3 offload is
+  # optional), so no volume and no object storage.
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:17
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: healthchecks
+              owner: healthchecks
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO healthchecks
+              - GRANT CREATE ON SCHEMA public TO healthchecks
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO healthchecks
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: healthchecks
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # hc/settings.py MAILERS (EMAIL_HOST, EMAIL_PORT, EMAIL_HOST_USER,
+  # EMAIL_HOST_PASSWORD, EMAIL_USE_TLS) and DEFAULT_FROM_EMAIL: email alerts
+  # (sendalerts), sign-in links, team invites, email integration verification
+  # and monthly reports (sendreports). Without EMAIL_HOST no mailer is set up
+  # and every send fails. Port 587 with STARTTLS. Booleans must be exactly
+  # 'True' or 'False' (envbool).
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: EMAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: EMAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: EMAIL_HOST_USER
+      value: '$(SMTP_USER)'
+    - name: EMAIL_HOST_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: EMAIL_USE_TLS
+      value: 'True'
+    - name: EMAIL_USE_SSL
+      value: 'False'
+    # May already carry a display name ("Name <addr>"); Healthchecks uses it
+    # as the From header as is and takes the Message-ID domain after the @.
+    - name: DEFAULT_FROM_EMAIL
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  envVars:
+  - name: DB
+    value: postgres
+  - name: DB_HOST
+    value: '$(PGHOST)'
+  - name: DB_PORT
+    value: '$(PGPORT)'
+  - name: DB_NAME
+    value: '$(PGDATABASE)'
+  - name: DB_USER
+    value: '$(PGUSER)'
+  - name: DB_PASSWORD
+    value: '$(PGPASSWORD)'
+  # Upstream defaults DEBUG to True.
+  - name: DEBUG
+    value: 'False'
+  - name: SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:50}}'
+  # Public URL: ping URLs, links in emails and the login redirect.
+  - name: SITE_ROOT
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: SITE_NAME
+    value: Healthchecks
+  - name: ALLOWED_HOSTS
+    value: '{{STACKBLAZE_APP_HOST}}'
+  # WebAuthn security keys (two-factor sign-in) are bound to this host.
+  - name: RP_ID
+    value: '{{STACKBLAZE_APP_HOST}}'
+  # Private by default: no public sign-up. The superuser below is created by
+  # the start command with upstream's createsuperuser command; teammates are
+  # invited from a project's Team page.
+  - name: REGISTRATION_OPEN
+    value: 'False'
+  - name: ADMIN_EMAIL
+    value: '{{STACKBLAZE_USER_EMAIL:admin@example.com}}'
+  - name: ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Two gunicorn workers instead of upstream's 4 (memory).
+  - name: GUNICORN_WORKERS
+    value: '2'
+  # Upstream defaults, stated: integrations may not call private IPs (SSRF),
+  # and the Shell integration (runs commands in the container) stays off.
+  - name: INTEGRATIONS_ALLOW_PRIVATE_IPS
+    value: 'False'
+  - name: SHELL_ENABLED
+    value: 'False'
+  extraVolumes: []
+  cronjobs: []
+  web:
+    replicaCount: 1
+  # sendalerts and sendreports run inside the web container (upstream run.sh),
+  # so there is no separate worker. Keep one replica: two copies would
+  # both send alerts.
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  healthcheck:
+    enabled: true
+    # HealthMiddleware answers /health with a SELECT 1 before the host check
+    # (hc/api/middleware.py), as the image's own HEALTHCHECK does.
+    path: /health
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '8000'
+    pullPolicy: IfNotPresent
+    # Official image (docker/Dockerfile at v5.1): python:3.14-slim (bash),
+    # USER hc, gunicorn on :8000, CMD /opt/healthchecks/run.sh, which runs the
+    # migrations, starts sendalerts and sendreports in the background and
+    # then gunicorn; if any of them exits, the container exits.
+    repository: docker.io/healthchecks/healthchecks
+    tag: v5.1
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -eu
+      cd /opt/healthchecks
+      # run.sh exits on the first failed migrate, and the database add-on can
+      # come up after the app: migrate until the login works first.
+      i=0
+      until ./manage.py migrate --noinput; do
+        i=$((i + 1)); [ "$i" -lt 100 ] || { echo "database not reachable" >&2; exit 1; }
+        echo "waiting for PostgreSQL"; sleep 3
+      done
+      # Create the superuser once (upstream's createsuperuser command). Skipped
+      # when any superuser exists, so a changed password or email is kept.
+      if ./manage.py shell --no-imports -c "import sys; from django.contrib.auth.models import User; sys.exit(0 if User.objects.filter(is_superuser=True).exists() else 3)"; then
+        echo "superuser exists"
+      else
+        ./manage.py createsuperuser --email "$ADMIN_EMAIL" --password "$ADMIN_PASSWORD"
+      fi
+      exec /opt/healthchecks/run.sh
+    run:
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        readOnlyRootFilesystem: false

@@ -1,0 +1,21 @@
+{
+  "_note": "Healthchecks v5.1. Seed first with prompts/recorder/healthchecks/seed.sh: a demo superuser (createsuperuser in the pod) with eight fictional jobs in the project 'Production jobs' (backups, invoice export, certificate renewal, search reindex, log rotation, weekly report, inventory sync), pinged from inside the pod with documentation-range source IPs; 'Inventory sync' (1 minute period and grace) goes down about two minutes later and its email alert is sent. Dark shots: set the account's Appearance to Dark (POST /accounts/profile/appearance/ theme=dark). The alert shot is the check's event log (/checks/<uuid>/log/) with 'Downtime alert' ticked. Stills script: prompts/recorder/healthchecks/stills.mjs.",
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "login": {
+    "path": "/accounts/login/",
+    "steps": [
+      { "waitForSelector": "input[name=email]", "timeout": 60000 },
+      { "fill": { "input[name=email]": "${DEMO_EMAIL}" } },
+      { "fill": { "input[name=password]": "${DEMO_PASSWORD}" } },
+      { "click": "button:has-text('Log In')" },
+      { "waitForSelector": "text=Add Check", "timeout": 60000 }
+    ],
+    "waitAfterMs": 1000
+  },
+  "pages": [
+    { "name": "checks", "path": "/projects/<project uuid>/checks/", "waitFor": "text=Inventory sync", "waitMs": 1500 },
+    { "name": "alert", "path": "/checks/<inventory-sync uuid>/log/", "waitFor": "text=Event types", "waitMs": 1500 },
+    { "name": "backup", "path": "/checks/<db-backup uuid>/details/", "waitFor": "text=How To Ping", "waitMs": 1500 }
+  ]
+}
