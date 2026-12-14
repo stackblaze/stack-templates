@@ -1,0 +1,226 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "A Q&A platform for teams and communities: questions, answers, comments, votes, tags, reputation, badges and moderation.\nAn open-source alternative to Stack Overflow for Teams, from the Apache Software Foundation."
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/apache-answer/icon.png
+    kubero.dev/template.installation: 'Answer installs itself on the first start
+      (under a minute), so there is no public setup wizard. Sign in with the email
+      in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both
+      under Variables), then set your own email under Settings > Account. Changing
+      those variables after the first start has no effect: manage users under Admin
+      > Users. Sign-up confirmations, password resets and notifications go through
+      the platform Email add-on, which the start script enters under Admin > SMTP;
+      if you change the admin password the script can no longer update those settings
+      and you manage them there. Uploads are kept on the volume, everything else in
+      MariaDB.'
+    kubero.dev/template.links: '["https://answer.apache.org/docs", "https://github.com/apache/answer"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/apache-answer/screenshot-questions.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/apache-answer/screenshot-question.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/apache-answer/screenshot-admin.png"]'
+    kubero.dev/template.source: https://github.com/apache/answer
+    kubero.dev/template.categories: '["communication", "knowledgebase", "collaboration"]'
+    kubero.dev/template.title: "Apache Answer"
+    kubero.dev/template.website: https://answer.apache.org
+  labels:
+    manager: kubero
+  name: apache-answer
+spec:
+  name: apache-answer
+  deploymentstrategy: docker
+  addons:
+  # Answer supports MySQL/MariaDB, PostgreSQL and SQLite (DB_TYPE mysql |
+  # postgres | sqlite3, internal/install/install_req.go).
+  - displayName: MariaDB
+    env: []
+    icon: /img/addons/mariadb.svg
+    id: kubero-operator
+    kind: MariaDB
+    resourceDefinitions:
+      MariaDB:
+        apiVersion: k8s.mariadb.com/v1alpha1
+        kind: MariaDB
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb'
+        spec:
+          metrics:
+            enabled: true
+          rootPasswordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
+            key: password
+          database: answer
+          username: answer
+          passwordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
+            key: password
+          storage:
+            size: 5Gi
+            storageClassName: fast
+          replicas: 1
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+      rootSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Answer keeps its SMTP settings
+  # in the database, not in env: the start script below writes these into
+  # Admin > SMTP through the admin API.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: ANSWER_SMTP_HOST
+      value: '$(SMTP_HOST)'
+    - name: ANSWER_SMTP_PORT
+      value: '$(SMTP_PORT)'
+    - name: ANSWER_SMTP_USER
+      value: '$(SMTP_USER)'
+    - name: ANSWER_SMTP_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: ANSWER_SMTP_FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  cronjobs: []
+  envVars:
+  # Upstream auto-install (internal/install/install_from_env.go), used on
+  # the first start only.
+  - name: AUTO_INSTALL
+    value: 'true'
+  - name: DB_TYPE
+    value: mysql
+  - name: DB_HOST
+    value: '$(MYSQL_HOST):$(MYSQL_PORT)'
+  - name: DB_NAME
+    value: '$(MYSQL_DATABASE)'
+  - name: DB_USERNAME
+    value: '$(MYSQL_USER)'
+  - name: DB_PASSWORD
+    value: '$(MYSQL_PASSWORD)'
+  - name: LANGUAGE
+    value: en_US
+  - name: SITE_NAME
+    value: Answer
+  - name: SITE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: CONTACT_EMAIL
+    value: admin@example.com
+  # Upstream setup wizard's default (avatars come from Gravatar); change it
+  # under Admin > Security.
+  - name: EXTERNAL_CONTENT_DISPLAY
+    value: always_display
+  - name: ADMIN_NAME
+    value: admin
+  - name: ADMIN_EMAIL
+    value: admin@example.com
+  # 8 to 32 characters (install_req.go).
+  - name: ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # The setup service listens here only while the first-start install runs;
+  # it is not the container port, so it is never reachable from outside.
+  - name: INSTALL_PORT
+    value: '8089'
+  # The image bakes in Asia/Shanghai.
+  - name: TZ
+    value: UTC
+  # Config, uploads, i18n bundles, cache (upstream VOLUME /data).
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    storageClass: shared
+    emptyDir: false
+    mountPath: /data
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 5Gi
+  image:
+    containerPort: '80'
+    pullPolicy: IfNotPresent
+    repository: docker.io/apache/answer
+    tag: 2.0.3
+    # Instead of upstream /entrypoint.sh (answer init; answer upgrade; answer
+    # run), which serves the setup wizard on the public port whenever the
+    # auto-install fails (for example while MariaDB is still starting):
+    #  - wait for MariaDB, then run `answer init` (auto-install) with the
+    #    wizard on INSTALL_PORT, retrying until /data/conf/config.yaml exists;
+    #  - `answer upgrade` (migrations), then `answer run`;
+    #  - once it answers, enter the Email add-on in Admin > SMTP through the
+    #    admin API, again whenever the add-on's settings change.
+    # Kubernetes expands $(NAME) in args, so the script avoids that form.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -u
+      DBH=${DB_HOST%:*}; DBP=${DB_HOST##*:}
+      for i in `seq 1 90`; do
+        (exec 3<>"/dev/tcp/$DBH/$DBP") 2>/dev/null && break
+        echo "[stackblaze] waiting for MariaDB at $DB_HOST"; sleep 2
+      done
+      ok=
+      for i in 1 2 3 4 5 6; do
+        timeout 120 /usr/bin/answer init && [ -f /data/conf/config.yaml ] && { ok=1; break; }
+        echo "[stackblaze] answer init did not finish, retrying"; sleep 10
+      done
+      [ -n "$ok" ] || { echo "[stackblaze] answer init failed"; exit 1; }
+      /usr/bin/answer upgrade || exit 1
+      /usr/bin/answer run -C /data/ &
+      pid=$!
+      trap 'kill -TERM "$pid" 2>/dev/null' TERM INT
+      smtp() {
+        [ -n "${ANSWER_SMTP_HOST:-}" ] || return 0
+        for i in `seq 1 60`; do curl -fs -o /dev/null http://127.0.0.1/healthz && break; sleep 2; done
+        f=${ANSWER_SMTP_FROM:-}; name=Answer; addr=$f
+        case "$f" in *"<"*">"*) addr=${f##*<}; addr=${addr%%>*}; name=${f%%<*}; name=${name%"${name##*[! ]}"}; name=${name#\"}; name=${name%\"} ;; esac
+        [ -n "$name" ] || name=Answer
+        sum=`printf '%s|' "$ANSWER_SMTP_HOST" "${ANSWER_SMTP_PORT:-}" "${ANSWER_SMTP_USER:-}" "${ANSWER_SMTP_PASSWORD:-}" "$addr" "$name" | md5sum | cut -c1-32`
+        [ "`cat /data/conf/.stackblaze-smtp 2>/dev/null`" = "$sum" ] && { echo "[stackblaze] SMTP settings up to date"; return 0; }
+        j() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "$s"; }
+        e=`j "$ADMIN_EMAIL"`; pw=`j "$ADMIN_PASSWORD"`
+        tok=`curl -fs -X POST http://127.0.0.1/answer/api/v1/user/login/email -H 'Content-Type: application/json' -d "{\"e_mail\":\"$e\",\"pass\":\"$pw\"}" | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p'`
+        [ -n "$tok" ] || { echo "[stackblaze] admin sign-in with ADMIN_PASSWORD failed (password changed?): set SMTP under Admin > SMTP"; return 0; }
+        port=${ANSWER_SMTP_PORT:-587}; enc=
+        [ "$port" = 465 ] && enc=SSL
+        auth=false; [ -n "${ANSWER_SMTP_USER:-}" ] && auth=true
+        body="{\"from_email\":\"`j "$addr"`\",\"from_name\":\"`j "$name"`\",\"smtp_host\":\"`j "$ANSWER_SMTP_HOST"`\",\"smtp_port\":$port,\"encryption\":\"$enc\",\"smtp_username\":\"`j "${ANSWER_SMTP_USER:-}"`\",\"smtp_password\":\"`j "${ANSWER_SMTP_PASSWORD:-}"`\",\"smtp_authentication\":$auth}"
+        if curl -fs -o /dev/null -X PUT http://127.0.0.1/answer/admin/api/setting/smtp -H "Authorization: Bearer $tok" -H 'Content-Type: application/json' -d "$body"; then
+          echo "$sum" > /data/conf/.stackblaze-smtp; echo "[stackblaze] SMTP settings entered from the Email add-on"
+        else
+          echo "[stackblaze] could not save the SMTP settings"
+        fi
+      }
+      smtp
+      wait "$pid"; wait "$pid"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  healthcheck:
+    enabled: true
+    path: /healthz
+    startupSeconds: 600
+    timeoutSeconds: 5
+    periodSeconds: 10
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
