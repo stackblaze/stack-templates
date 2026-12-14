@@ -1,0 +1,182 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64"]'
+    kubero.dev/template.description: "Track leads through your sales pipeline, with contacts, organizations, quotes, products, activities, email and web forms, in one place.\nAn open-source alternative to Pipedrive and HubSpot CRM."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@342cb155/services/krayin/icon.png
+    kubero.dev/template.installation: 'Krayin installs itself on the first start
+      (about a minute), so there is no public setup wizard. Sign in at /admin/login
+      with the email in KRAYIN_ADMIN_EMAIL and the password generated in KRAYIN_ADMIN_PASSWORD
+      (both under Variables), then set your own email under My Account. Changing
+      those variables after the first start has no effect: manage users under Settings
+      > Users. Outgoing mail (emails to leads and contacts, password resets, notifications)
+      goes through the platform Email add-on. Replies to those emails only come back
+      into Krayin if you connect your own mailbox: set IMAP_HOST, IMAP_USERNAME and
+      IMAP_PASSWORD and MAIL_RECEIVER_DRIVER to webklex-imap; Krayin checks it every
+      five minutes. Email campaigns under Marketing send through the same add-on,
+      which is meant for transactional mail, not newsletters. Attachments, imports
+      and other uploads are kept on the volume, the CRM data in MariaDB.'
+    kubero.dev/template.links: '["https://devdocs.krayincrm.com/", "https://github.com/krayin/laravel-crm"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@342cb155/services/krayin/screenshot-leads.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@342cb155/services/krayin/screenshot-dashboard.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@342cb155/services/krayin/screenshot-lead.png"]'
+    kubero.dev/template.source: https://github.com/krayin/laravel-crm
+    kubero.dev/template.categories: '["work", "productivity"]'
+    kubero.dev/template.title: "Krayin CRM"
+    kubero.dev/template.website: https://krayincrm.com
+  labels:
+    manager: kubero
+  name: krayin
+spec:
+  name: krayin
+  deploymentstrategy: docker
+  addons:
+  # MariaDB is supported since Krayin 2.2.6 (CHANGELOG, config/database.php
+  # 'mariadb' connection).
+  - displayName: MariaDB
+    env: []
+    icon: /img/addons/mariadb.svg
+    id: kubero-operator
+    kind: MariaDB
+    resourceDefinitions:
+      MariaDB:
+        apiVersion: k8s.mariadb.com/v1alpha1
+        kind: MariaDB
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb'
+        spec:
+          metrics:
+            enabled: true
+          rootPasswordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
+            key: password
+          database: krayin
+          username: krayin
+          passwordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
+            key: password
+          storage:
+            size: 5Gi
+            storageClassName: fast
+          replicas: 1
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+      rootSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Laravel's smtp mailer
+  # (config/mail.php) on port 587 negotiates STARTTLS by itself. The start
+  # script splits SMTP_FROM into MAIL_FROM_ADDRESS and MAIL_FROM_NAME and
+  # takes MAIL_DOMAIN (outgoing Message-IDs) from it.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAIL_MAILER
+      value: smtp
+    - name: MAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: MAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: MAIL_USERNAME
+      value: '$(SMTP_USER)'
+    - name: MAIL_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    resourceDefinitions: {}
+  cronjobs: []
+  envVars:
+  - name: DB_CONNECTION
+    value: mariadb
+  - name: DB_HOST
+    value: '$(MYSQL_HOST)'
+  - name: DB_PORT
+    value: '$(MYSQL_PORT)'
+  - name: DB_DATABASE
+    value: '$(MYSQL_DATABASE)'
+  - name: DB_USERNAME
+    value: '$(MYSQL_USER)'
+  - name: DB_PASSWORD
+    value: '$(MYSQL_PASSWORD)'
+  # Laravel's AES-256-CBC key (raw 32 bytes). Changing it later logs everyone
+  # out and makes encrypted values unreadable.
+  - name: APP_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  - name: APP_ENV
+    value: production
+  - name: APP_DEBUG
+    value: 'false'
+  - name: APP_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Upstream's .env.example default is Asia/Kolkata.
+  - name: APP_TIMEZONE
+    value: UTC
+  - name: APP_CURRENCY
+    value: USD
+  - name: APP_LOCALE
+    value: en
+  - name: LOG_LEVEL
+    value: warning
+  # First-start install (the image's start script). Changing these later does
+  # nothing.
+  - name: KRAYIN_ADMIN_EMAIL
+    value: admin@example.com
+  - name: KRAYIN_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Attachments, imports, uploads, logs (Laravel storage/). The start script
+  # links storage/ here.
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    storageClass: shared
+    emptyDir: false
+    mountPath: /data
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 5Gi
+  image:
+    containerPort: '80'
+    pullPolicy: IfNotPresent
+    # Built by .github/workflows/build-krayin.yaml from services/krayin/image
+    # (Krayin v2.2.8 on php:8.3-apache); upstream's webkul/krayin stops at
+    # 2.2.0, before MariaDB support.
+    repository: ghcr.io/stackblaze/stack-templates/krayin
+    tag: 2.2.8-sb.1-9982f26
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  # Static file Apache serves without PHP or the database; Apache only starts
+  # once the first-start install has finished.
+  healthcheck:
+    enabled: true
+    path: /stackblaze-health
+    startupSeconds: 600
+    timeoutSeconds: 5
+    periodSeconds: 10
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
