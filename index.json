@@ -390,38 +390,46 @@
   },
   {
    "name": "unleash",
-   "description": "Unleash is an open source feature management solution.",
+   "description": "Open-source feature flag management: gradual rollouts, targeting strategies and per-environment toggles, with API tokens for server and frontend SDKs in every major language.",
    "source": "https://github.com/Unleash/unleash",
-   "icon": "https://avatars.githubusercontent.com/u/23053233?s=200&v=4",
-   "website": "https://getunleash.io/",
-   "installation": "",
-   "architecture": [],
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/unleash/icon.png",
+   "website": "https://www.getunleash.io/",
+   "installation": "The first start creates the administrator before the app is reachable, so the default admin / unleash4all login never exists. Sign in with the username admin and the generated password in UNLEASH_DEFAULT_ADMIN_PASSWORD (Variables), then change it under your profile; the variable is only read on the first start. No API tokens are created for you: make them under Admin > API access (backend tokens for server SDKs, frontend tokens for browser and mobile SDKs) and point your SDKs at the app URL with /api. Invite mail and password resets go through the Email add-on, with links built from UNLEASH_URL (the app URL; set it to your custom domain and redeploy if you add one). This is the open-source edition (AGPL-3.0): one project (default), two environments (development and production) and up to 5,000 feature flags, with username and password sign-in. SSO (OIDC, SAML), SCIM, custom roles, change requests and more projects or environments need Unleash Enterprise. Usage telemetry to Unleash is off (SEND_TELEMETRY=false). All data lives in PostgreSQL; the app keeps nothing on disk.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "development",
-    "utilities",
-    "accessories"
+    "utilities"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/Unleash/unleash/main/.github/github_online_demo.svg"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/unleash/screenshot-flags.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/unleash/screenshot-rollout.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/unleash/screenshot-playground.png"
    ],
-   "links": [],
+   "links": [
+    "https://docs.getunleash.io/",
+    "https://docs.getunleash.io/using-unleash/deploy/configuring-unleash"
+   ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 13463,
-   "forks": 849,
-   "watchers": 13463,
-   "issues": 49,
-   "last_updated": "2026-05-11T11:51:03Z",
-   "last_pushed": "2026-05-11T12:47:35Z",
+   "stars": 14376,
+   "forks": 934,
+   "watchers": 74,
+   "issues": 24,
+   "last_updated": "2026-12-13T19:23:17Z",
+   "last_pushed": "2026-12-11T16:55:07Z",
    "created_at": "2014-09-29T12:50:46Z",
-   "size": 306469,
+   "size": 317682,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/unleash/app.yaml",
    "status": "active",
-   "license": "Apache License 2.0",
-   "spdx_id": "Apache-2.0",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
    "dirname": "unleash",
    "deploymentTypes": [
     {

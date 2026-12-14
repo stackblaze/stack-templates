@@ -1,0 +1,24 @@
+{
+  "viewport": { "width": 1920, "height": 1080 },
+  "deviceScaleFactor": 2,
+  "_comment": "Seed first with prompts/recorder/unleash/seed.py (8 flags of a fictional storefront, SDK usage). Sign in as admin with UNLEASH_DEFAULT_ADMIN_PASSWORD. Dark shots: colorScheme dark (Unleash follows prefers-color-scheme). The website stills also open the production strategy on the flag page and run the Playground for userId chen (prompts/recorder/unleash/stills.mjs).",
+  "login": {
+    "path": "/login",
+    "steps": [
+      { "waitForSelector": "input[name=username]" },
+      { "fill": { "input[name=username]": "admin" } },
+      { "fill": { "input[name=password]": "${UNLEASH_DEFAULT_ADMIN_PASSWORD}" } },
+      { "click": "button[type=submit]" },
+      { "waitForSelector": "text=Dashboard" }
+    ],
+    "waitAfterMs": 1500
+  },
+  "pages": [
+    { "name": "flags", "path": "/projects/default", "waitMs": 2000,
+      "steps": [ { "waitForSelector": "text=legacy-cart-api" } ] },
+    { "name": "rollout", "path": "/projects/default/features/checkout-redesign", "waitMs": 2000,
+      "steps": [ { "waitForSelector": "[data-testid=FEATURE_ENVIRONMENT_ACCORDION_production]" } ] },
+    { "name": "playground", "path": "/playground", "waitMs": 2000,
+      "steps": [ { "waitForSelector": "[data-testid=PLAYGROUND_ENVIRONMENT_SELECT]" } ] }
+  ]
+}
