@@ -3,17 +3,14 @@ kind: KuberoApp
 metadata:
   name: linkwarden
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Self-hosted collaborative bookmark manager to
-      collect and organize links.
-    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/linkwarden/icon.png
-    kubero.dev/template.installation: Set NEXTAUTH_SECRET with `openssl rand -base64
-      32`. For full-text search, deploy meilisearch in the same pipeline phase and
-      set MEILI_HOST plus MEILI_MASTER_KEY.
-    kubero.dev/template.links: '["https://docs.linkwarden.app/"]'
-    kubero.dev/template.screenshots: '["https://linkwarden.app/_next/image?url=%2Fthumbnail.png&w=1920&q=75"]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Collaborative bookmark manager that keeps a copy of every page: save links into collections, tag them, and keep a screenshot, PDF, full-page archive and readable text of each one."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/icon.png
+    kubero.dev/template.installation: 'The first start creates the first user before the app is reachable, so nobody else can claim it: sign in with the username admin and the generated password in LINKWARDEN_ADMIN_PASSWORD (Variables). This account is the administrator (user 1). Public sign-up is off (NEXT_PUBLIC_DISABLE_REGISTRATION=true): add people from the Admin page in the user menu, or set the variable to false and redeploy to open sign-up. The admin email starts as admin@example.com: change it to your own address in Settings > Account (Linkwarden emails a code to confirm it). Email verification codes and password resets are sent through the Email add-on. Every saved link is archived in the background (screenshot, PDF, single-file HTML and readable text) by the built-in worker and headless browser; archives and uploads are kept on the shared volume at /data/data. Search runs in PostgreSQL across names, URLs, descriptions, tags and page text (upstream''s optional Meilisearch index is not included). AI tagging is off: it needs your own model provider key (for example OPENAI_API_KEY and OPENAI_MODEL in Variables) and is then turned on per user in Settings > Preferences. NEXTAUTH_SECRET is generated once; changing it signs everyone out. Custom domain: change NEXTAUTH_URL and BASE_URL in Variables and redeploy.'
+    kubero.dev/template.links: '["https://docs.linkwarden.app/", "https://docs.linkwarden.app/self-hosting/environment-variables"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-dashboard.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-links.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-readable.png"]'
     kubero.dev/template.source: https://github.com/linkwarden/linkwarden
-    kubero.dev/template.categories: '["documentation", "utilities", "work"]'
+    kubero.dev/template.categories: '["utilities", "work", "documentation"]'
     kubero.dev/template.title: Linkwarden
     kubero.dev/template.website: https://linkwarden.app/
   labels:
@@ -22,6 +19,8 @@ spec:
   name: linkwarden
   deploymentstrategy: docker
   addons:
+  # PostgreSQL, as upstream's compose (postgres:16-alpine). Prisma migrations
+  # (packages/prisma/migrations) need no extensions.
   - displayName: PostgreSQL (CloudNativePG)
     env: []
     icon: /img/addons/pgsql.svg
@@ -32,7 +31,7 @@ spec:
         apiVersion: postgresql.cnpg.io/v1
         kind: Cluster
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-db'
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
         spec:
           instances: 1
           imageName: ghcr.io/cloudnative-pg/postgresql:16
@@ -52,46 +51,85 @@ spec:
               database: linkwarden
               owner: linkwarden
               secret:
-                name: '{{STACKBLAZE_APP_NAME}}-db-app'
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
               postInitApplicationSQL:
               - GRANT ALL ON SCHEMA public TO linkwarden
               - GRANT CREATE ON SCHEMA public TO linkwarden
               - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO linkwarden
           enableSuperuserAccess: true
           superuserSecret:
-            name: '{{STACKBLAZE_APP_NAME}}-db-superuser'
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
       superuserSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-db-superuser'
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: linkwarden
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
         metadata:
-          name: '{{STACKBLAZE_APP_NAME}}-db-app'
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
         type: kubernetes.io/basic-auth
         stringData:
           username: linkwarden
-          password: linkwarden
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Linkwarden mails through
+  # next-auth/nodemailer when EMAIL_FROM and EMAIL_SERVER are both set
+  # (apps/web/lib/api/emailVerificationCode.ts, sendPasswordResetRequest.ts):
+  # email verification codes, email changes and password resets.
+  # NEXT_PUBLIC_EMAIL_PROVIDER shows the email fields and "Forgot password".
+  # EMAIL_SERVER is an smtp:// URL; the start command builds it from SMTP_*
+  # with the user and password URL-encoded (nodemailer upgrades port 587 with
+  # STARTTLS). Mails go out as "Linkwarden <SMTP_FROM address>".
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: NEXT_PUBLIC_EMAIL_PROVIDER
+      value: 'true'
+    - name: EMAIL_FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
   envVars:
   - name: NEXTAUTH_URL
     value: '{{STACKBLAZE_APP_URL}}/api/v1/auth'
   - name: NEXTAUTH_SECRET
-    value: H+KbL/OFrqbEuDy/1zX8bsPG+spXri3S
+    value: '{{STACKBLAZE_GEN_ALNUM:48}}'
+  # Links in password-reset mails.
+  - name: BASE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
   - name: DATABASE_URL
     value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  # Private by default: the first user is created by the start command, and
+  # POST /api/v1/users is refused for everyone but the admin (user 1).
+  - name: NEXT_PUBLIC_DISABLE_REGISTRATION
+    value: 'true'
+  - name: NEXT_PUBLIC_CREDENTIALS_ENABLED
+    value: 'true'
+  - name: LINKWARDEN_ADMIN_USERNAME
+    value: admin
+  - name: LINKWARDEN_ADMIN_EMAIL
+    value: admin@example.com
+  - name: LINKWARDEN_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: NEXT_TELEMETRY_DISABLED
+    value: '1'
   extraVolumes:
+  # Archives (screenshots, PDFs, monolith HTML, readable text), uploads and
+  # avatars: STORAGE_FOLDER defaults to "data", resolved from the web and
+  # worker working directories to /data/data (packages/filesystem), the path
+  # upstream's compose mounts. The image runs as root.
   - accessModes:
     - ReadWriteMany
     emptyDir: false
     mountPath: /data/data
     name: '{{STACKBLAZE_APP_NAME}}-data'
-    size: 2Gi
+    size: 10Gi
     storageClass: shared
   cronjobs: []
   web:
@@ -100,22 +138,89 @@ spec:
     replicaCount: 0
   resources:
     requests:
-      cpu: 500m
-      memory: 1Gi
+      cpu: 250m
+      memory: 768Mi
     limits:
-      cpu: '1'
+      cpu: '2'
       memory: 2Gi
   healthcheck:
     enabled: true
-    path: /
+    path: /api/v1/logins
     startupSeconds: 600
     timeoutSeconds: 5
     periodSeconds: 10
   image:
     containerPort: '3000'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
+    # Official image (upstream Dockerfile): node 22, runs as root, WORKDIR
+    # /data. One container runs the Next.js web app and the archiving worker
+    # (Playwright Chromium headless shell + monolith) under `concurrently`,
+    # as upstream's CMD does.
     repository: ghcr.io/linkwarden/linkwarden
-    tag: latest
+    tag: v2.17.0
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -eu
+      export PATH=/data/node_modules/.bin:$PATH
+      # Email add-on live: build next-auth's smtp:// URL from the injected
+      # SMTP_* (URL-encoded user and password).
+      if [ -n "${SMTP_HOST:-}" ] && [ -z "${EMAIL_SERVER:-}" ]; then
+        EMAIL_SERVER=$(node -e 'const v = process.env, e = encodeURIComponent; process.stdout.write("smtp://" + e(v.SMTP_USER || "") + ":" + e(v.SMTP_PASSWORD || "") + "@" + v.SMTP_HOST + ":" + (v.SMTP_PORT || "587"))')
+        export EMAIL_SERVER
+      fi
+      # Linkwarden sends From { name: "Linkwarden", address: EMAIL_FROM }, so
+      # EMAIL_FROM must be a bare address; SMTP_FROM may carry a display name.
+      case "${EMAIL_FROM:-}" in
+        *"<"*">"*) EMAIL_FROM=$(printf '%s' "$EMAIL_FROM" | sed 's/.*<\(.*\)>.*/\1/'); export EMAIL_FROM ;;
+      esac
+      # Migrations; the retries cover a database that is not accepting
+      # logins yet.
+      i=0
+      until prisma migrate deploy --schema=/data/packages/prisma/schema.prisma; do
+        i=$((i + 1)); [ "$i" -lt 30 ] || { echo "migrations failed" >&2; exit 1; }
+        echo "database not ready, retrying"; sleep 5
+      done
+      # First user (the administrator, user 1), created only while the
+      # database has no users, before the app listens.
+      cat > /data/apps/web/sb-first-user.cjs <<'JS'
+      const { PrismaClient } = require('@prisma/client');
+      const bcrypt = require('bcrypt');
+      const prisma = new PrismaClient();
+      (async () => {
+        if ((await prisma.user.count()) > 0) {
+          console.log('first user already exists');
+          return;
+        }
+        const env = process.env;
+        if (!env.LINKWARDEN_ADMIN_PASSWORD) throw new Error('LINKWARDEN_ADMIN_PASSWORD is empty');
+        const user = await prisma.user.create({
+          data: {
+            name: 'Admin',
+            username: (env.LINKWARDEN_ADMIN_USERNAME || 'admin').toLowerCase().trim(),
+            email: (env.LINKWARDEN_ADMIN_EMAIL || '').toLowerCase().trim() || undefined,
+            emailVerified: new Date(),
+            password: bcrypt.hashSync(env.LINKWARDEN_ADMIN_PASSWORD, 10),
+            shareUsageAnalytics: false,
+            dashboardSections: {
+              createMany: {
+                data: [
+                  { order: 0, type: 'STATS' },
+                  { order: 1, type: 'RECENT_LINKS' },
+                  { order: 2, type: 'PINNED_LINKS' },
+                ],
+              },
+            },
+          },
+        });
+        console.log('created the first user (id ' + user.id + ')');
+      })()
+        .then(() => prisma.$disconnect())
+        .catch((e) => { console.error(e); process.exit(1); });
+      JS
+      (cd /data/apps/web && node sb-first-user.cjs)
+      exec concurrently -k -n web,worker "cd /data/apps/web && exec next start" "cd /data/apps/worker && exec tsx worker.ts"
     run:
       securityContext:
         readOnlyRootFilesystem: false
