@@ -112,9 +112,24 @@ php artisan optimize:clear --no-interaction >/dev/null
 php artisan optimize --no-interaction >/dev/null
 find /data/storage bootstrap/cache .env ! -user www-data -exec chown www-data:www-data {} +
 
-( while true; do
-    setpriv --reuid=www-data --regid=www-data --init-groups php artisan schedule:run --no-interaction >/dev/null 2>&1 \
-      || log "scheduler run failed"
+# Upstream schedules inbound-emails:process every five minutes and
+# campaign:process daily (routes/console.php, MarketingServiceProvider). The
+# inbound job throws on the default sendgrid driver ("bulk processing is not
+# supported"), so the full schedule runs only once a mailbox is connected
+# (MAIL_RECEIVER_DRIVER=webklex-imap); otherwise just the daily campaigns, at
+# the same time upstream would (midnight, APP_TIMEZONE).
+as_www() { setpriv --reuid=www-data --regid=www-data --init-groups "$@"; }
+( last_campaign_day=""
+  while true; do
+    if [ "${MAIL_RECEIVER_DRIVER:-sendgrid}" = "webklex-imap" ]; then
+      as_www php artisan schedule:run --no-interaction >/dev/null 2>&1 || log "scheduler run failed"
+    else
+      today="$(TZ="${APP_TIMEZONE:-UTC}" date +%F)"
+      if [ -n "$last_campaign_day" ] && [ "$today" != "$last_campaign_day" ]; then
+        as_www php artisan campaign:process --no-interaction >/dev/null 2>&1 || log "campaign run failed"
+      fi
+      last_campaign_day="$today"
+    fi
     sleep 60
   done ) &
 
