@@ -1,0 +1,225 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: pocket-id
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "A simple OpenID Connect provider that signs people in with passkeys.\nOne login for your self-hosted apps, with user groups, per-app access and an audit log."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7c99c5ea/services/pocket-id/icon.png
+    kubero.dev/template.installation: 'Pocket ID has no passwords: you sign in with a passkey. On the first start the template creates the admin account (username admin, with your account email) and prints a one-time sign-in link, valid for 24 hours, in the app''s logs ("Sign in once at ..."). Open it, add a passkey on the account page, and from then on sign in with that passkey. To get a new link at any time, open the app''s Console and run /app/pocket-id one-time-access-token admin (valid for 1 hour). The /setup page is closed before the app takes any traffic, and public sign-up is off: add users under Users and send each one a sign-in link or an invite. Passkeys need HTTPS on the app domain, which the app URL has; if you add a custom domain, set APP_URL to it, because passkeys are bound to that domain. Add your apps under OIDC Clients and use the client ID, secret and the discovery URL <app URL>/.well-known/openid-configuration in each app. Users, clients, signing keys, uploaded logos and the audit log live in the PostgreSQL add-on. The Email add-on sends new sign-in alerts, sign-in links, invites and email verification. STATIC_API_KEY (generated) is an instance-wide admin API key, sent as the X-API-Key header; delete the variable if you do not need it. Pocket ID is open source (BSD-2-Clause) with no paid edition; anonymous analytics are off.'
+    kubero.dev/template.links: '["https://pocket-id.org/docs/", "https://pocket-id.org/docs/configuration/environment-variables", "https://pocket-id.org/docs/client-examples"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7c99c5ea/services/pocket-id/screenshot-users.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7c99c5ea/services/pocket-id/screenshot-clients.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7c99c5ea/services/pocket-id/screenshot-audit.png"]'
+    kubero.dev/template.source: https://github.com/pocket-id/pocket-id
+    kubero.dev/template.categories: '["security", "utilities"]'
+    kubero.dev/template.title: Pocket ID
+    kubero.dev/template.website: https://pocket-id.org/
+  labels:
+    manager: kubero
+spec:
+  name: pocket-id
+  deploymentstrategy: docker
+  addons:
+  # DB_CONNECTION_STRING with a postgres:// URL selects PostgreSQL
+  # (backend/internal/common/env_config.go prepareDbConfig). Users, OIDC
+  # clients, signing keys, sessions, the audit log and, with
+  # FILE_BACKEND=database, uploaded logos and profile pictures all live here,
+  # so the app needs no volume.
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:17
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 2Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: pocketid
+              owner: pocketid
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO pocketid
+              - GRANT CREATE ON SCHEMA public TO pocketid
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO pocketid
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: pocketid
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Pocket ID reads SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and
+  # SMTP_FROM from the environment under exactly the names this add-on
+  # injects (backend/internal/appconfig/model.go), so only the switches are
+  # set here. It mails new sign-in alerts, one-time sign-in links, sign-up
+  # invitations, email verification and API key expiry notices. The relay
+  # listens on 587 with STARTTLS. The start command strips a display name from
+  # SMTP_FROM, because Pocket ID wants a bare address (it adds the app name).
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: SMTP_ENABLED
+      value: 'true'
+    - name: SMTP_TLS
+      value: starttls
+    resourceDefinitions: {}
+  envVars:
+  - name: APP_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: DB_CONNECTION_STRING
+    value: 'postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=require'
+  # Encrypts the signing keys and other secrets in the database; at least 16
+  # bytes (ValidateEnvConfig). Changing it later locks Pocket ID out of them.
+  - name: ENCRYPTION_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:48}}'
+  # Instance-wide admin API key (X-API-Key header, at least 16 characters).
+  # The start command uses it once to create the admin account.
+  - name: STATIC_API_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:48}}'
+  # The first admin (created on the first start, never changed afterwards).
+  - name: ADMIN_EMAIL
+    value: '{{STACKBLAZE_USER_EMAIL:admin@example.com}}'
+  # Uploaded logos, backgrounds and profile pictures go to PostgreSQL.
+  - name: FILE_BACKEND
+    value: database
+  # Downloaded and rendered files (default avatars, icon library index).
+  - name: CACHE_PATH
+    value: /tmp/pocket-id-cache
+  # The platform's ingress is in the cluster network; trust its
+  # X-Forwarded-For so the audit log shows the visitor's IP.
+  - name: TRUST_PROXY
+    value: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+  # Anonymous instance count to the Pocket ID project: off.
+  - name: ANALYTICS_DISABLED
+    value: 'true'
+  extraVolumes: []
+  cronjobs: []
+  # Without HA_ENABLED the embedded actor runtime admits one host per
+  # database, so the old pod stops before the new one starts.
+  rolloutStrategy: Recreate
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi
+  # In-pod check: upstream's own healthcheck (GET /healthz), plus the marker
+  # the start command writes once an admin exists. Until then the pod is not
+  # ready and the ingress sends it no traffic, so nobody can reach /setup.
+  healthcheck:
+    enabled: true
+    type: command
+    command: '/app/pocket-id healthcheck && test -f /tmp/pocket-id-ready'
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '1411'
+    pullPolicy: IfNotPresent
+    # Official image, Debian variant (docker/Dockerfile-prebuilt-debian:
+    # debian slim with bash, USER 65532, CMD /app/pocket-id). The default
+    # tag is distroless with no shell, which the first-start step needs.
+    repository: ghcr.io/pocket-id/pocket-id
+    tag: v3.1.0-debian
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -u
+      # Pocket ID wants a bare sender address; SMTP_FROM can be "Name <address>".
+      if [ -n "${SMTP_FROM:-}" ]; then
+        case "$SMTP_FROM" in *'<'*'>'*) f=${SMTP_FROM##*<}; SMTP_FROM=${f%%>*}; export SMTP_FROM ;; esac
+      fi
+      rm -f /tmp/pocket-id-ready
+      /app/pocket-id &
+      pid=$!
+      trap 'kill -TERM "$pid" 2>/dev/null' TERM INT
+
+      # api METHOD PATH [JSON]: HTTP to the local server (the image has no curl).
+      api() {
+        local body=${3:-} resp
+        exec 3<>/dev/tcp/127.0.0.1/1411 || return 1
+        printf '%s %s HTTP/1.1\r\nHost: localhost\r\nX-API-Key: %s\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s' \
+          "$1" "$2" "$STATIC_API_KEY" "${#body}" "$body" >&3
+        resp=`cat <&3`
+        exec 3<&-
+        printf '%s' "$resp"
+      }
+
+      # Close the first-run /setup page: create the admin through the API
+      # before the pod is marked ready. Later starts find a user and skip it.
+      bootstrap() {
+        local status resp id tok
+        while kill -0 "$pid" 2>/dev/null; do
+          if /app/pocket-id healthcheck >/dev/null 2>&1; then
+            status=`api GET /api/signup/setup | head -n1`
+            case "$status" in
+              *' 204'*) break ;;
+              *' 4'[0-9][0-9]*) touch /tmp/pocket-id-ready; return 0 ;;
+            esac
+          fi
+          sleep 2
+        done
+        kill -0 "$pid" 2>/dev/null || return 1
+        resp=`api POST /api/admin/users "{\"username\":\"admin\",\"email\":\"$ADMIN_EMAIL\",\"emailVerified\":true,\"firstName\":\"Admin\",\"displayName\":\"Admin\",\"isAdmin\":true}"`
+        case "`printf '%s' "$resp" | head -n1`" in
+          *' 201'*) ;;
+          *) echo "[stackblaze] could not create the admin account: `printf '%s' "$resp" | tail -n1`" >&2; return 1 ;;
+        esac
+        id=`printf '%s' "$resp" | grep -o '"id":"[^"]*"' | head -n1 | cut -d'"' -f4`
+        tok=`api POST "/api/admin/users/$id/one-time-access-token" '{"ttl":"24h"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4`
+        echo "[stackblaze] Admin account created (username admin, $ADMIN_EMAIL)."
+        echo "[stackblaze] Sign in once at: ${APP_URL}/lc/${tok} (valid for 24 hours), then add a passkey."
+        echo "[stackblaze] New link any time: open the Console and run /app/pocket-id one-time-access-token admin"
+        touch /tmp/pocket-id-ready
+      }
+      bootstrap
+      wait "$pid"
+      code=$?
+      # A TERM interrupts the first wait; wait again for a clean shutdown.
+      kill -0 "$pid" 2>/dev/null && { wait "$pid"; code=$?; }
+      exit $code
+    run:
+      securityContext:
+        runAsUser: 65532
+        runAsGroup: 65532
+        readOnlyRootFilesystem: false
