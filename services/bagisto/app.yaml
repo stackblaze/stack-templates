@@ -1,0 +1,283 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Run a full online store: catalog, cart, checkout, orders, customers, promotions and multiple channels, managed from one admin panel.\nAn open-source alternative to Shopify and BigCommerce."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@51867d02/services/bagisto/icon.png
+    kubero.dev/template.installation: 'Bagisto installs itself on the first start
+      (about 3 minutes), so there is no public setup wizard. Sign in at /admin with
+      the email in BAGISTO_ADMIN_EMAIL and the password generated in BAGISTO_ADMIN_PASSWORD
+      (both under Variables), then set your own email under My Account. Changing
+      those variables after the first start has no effect: manage users in the admin
+      panel. The store starts with Bagisto''s sample products so you can try checkout
+      right away; delete them under Catalog > Products before you open, or set BAGISTO_SAMPLE_PRODUCTS
+      to false before the first deploy. Order, invoice, shipment and account emails
+      go through the platform Email add-on. Set the store''s currency, locale and
+      timezone under Settings and Configuration. Product images and other uploads
+      are kept on the volume, the catalog and orders in MariaDB. Payment gateways
+      other than Cash on Delivery and Money Transfer need your own provider account.'
+    kubero.dev/template.links: '["https://devdocs.bagisto.com/", "https://github.com/bagisto/bagisto/tree/v2.5.2/docker/production"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@51867d02/services/bagisto/screenshot-storefront.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@51867d02/services/bagisto/screenshot-product.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@51867d02/services/bagisto/screenshot-orders.png"]'
+    kubero.dev/template.source: https://github.com/bagisto/bagisto
+    kubero.dev/template.categories: '["e-commerce", "work"]'
+    kubero.dev/template.title: "Bagisto Commerce"
+    kubero.dev/template.website: https://bagisto.com
+  labels:
+    manager: kubero
+  name: bagisto
+spec:
+  name: bagisto
+  deploymentstrategy: docker
+  addons:
+  # Upstream's image family must match the server (README "External Database
+  # Mode"): the -mariadb image on the MariaDB add-on. Its bundled MariaDB is
+  # not started once DB_HOST points elsewhere.
+  - displayName: MariaDB
+    env: []
+    icon: /img/addons/mariadb.svg
+    id: kubero-operator
+    kind: MariaDB
+    resourceDefinitions:
+      MariaDB:
+        apiVersion: k8s.mariadb.com/v1alpha1
+        kind: MariaDB
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb'
+        spec:
+          metrics:
+            enabled: true
+          rootPasswordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
+            key: password
+          database: bagisto
+          username: bagisto
+          passwordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
+            key: password
+          storage:
+            size: 5Gi
+            storageClassName: fast
+          replicas: 1
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+      rootSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-root'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mariadb-app'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Bagisto's default mailer
+  # (bagisto-dynamic-smtp, DynamicMailTransport) uses the SMTP settings saved
+  # under Configuration > Emails and falls back to these. Port 587 gets
+  # STARTTLS (only "ssl" forces implicit TLS). The sender address must be bare,
+  # so the start command splits SMTP_FROM into MAIL_FROM_ADDRESS and
+  # MAIL_FROM_NAME itself.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: MAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: MAIL_USERNAME
+      value: '$(SMTP_USER)'
+    - name: MAIL_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    resourceDefinitions: {}
+  cronjobs: []
+  envVars:
+  - name: DB_CONNECTION
+    value: mariadb
+  - name: DB_HOST
+    value: '$(MYSQL_HOST)'
+  - name: DB_PORT
+    value: '$(MYSQL_PORT)'
+  - name: DB_DATABASE
+    value: '$(MYSQL_DATABASE)'
+  - name: DB_USERNAME
+    value: '$(MYSQL_USER)'
+  - name: DB_PASSWORD
+    value: '$(MYSQL_PASSWORD)'
+  # The image bakes one APP_KEY into every copy of itself, so each deploy gets
+  # its own. Laravel's AES-256-CBC takes a raw 32-byte key. Changing it later
+  # logs everyone out and makes saved encrypted settings unreadable.
+  - name: APP_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  - name: APP_ENV
+    value: production
+  - name: APP_DEBUG
+    value: 'false'
+  - name: APP_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Upstream's .env.example default is Asia/Kolkata; the scheduler runs
+  # campaigns, indexing and invoice reminders at fixed times in this zone.
+  - name: APP_TIMEZONE
+    value: UTC
+  - name: APP_CURRENCY
+    value: USD
+  - name: APP_LOCALE
+    value: en
+  - name: LOG_LEVEL
+    value: warning
+  # First-start install (image.command). Changing these later does nothing.
+  - name: BAGISTO_ADMIN_EMAIL
+    value: admin@example.com
+  - name: BAGISTO_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: BAGISTO_SAMPLE_PRODUCTS
+    value: 'true'
+  # Product images, category and theme uploads, imports and exports
+  # (storage/app, Laravel's local and public disks). The start command links
+  # storage/app here; the image's own files under it (sample import sheets)
+  # are copied in without overwriting anything.
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    storageClass: shared
+    emptyDir: false
+    mountPath: /data
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 10Gi
+  image:
+    containerPort: '80'
+    pullPolicy: IfNotPresent
+    # Official image, nginx + PHP 8.4 FPM, the MariaDB family. One container
+    # runs nginx, php-fpm, the queue worker, Reverb (live admin notifications,
+    # proxied on /app) and the scheduler under Supervisor.
+    repository: docker.io/webkul/bagisto
+    tag: 2.5.2-nginx-mariadb
+    # 1. Link storage/app onto the volume.
+    # 2. Split the Email add-on's SMTP_FROM into a bare address and a name.
+    # 3. Run upstream's entrypoint (writes DB_*/APP_* into .env, caches the
+    #    config, waits for the port), then our first-start step:
+    #    - wait for a real database login (the operator creates the user a
+    #      few seconds after the port opens);
+    #    - install only when the admins table is missing, which is upstream's
+    #      own "installed" test: bagisto:install wipes every table first;
+    #    - replace the seeded admin123 password while it is still in place;
+    #    - put the deploy's APP_KEY back (the installer regenerates it in
+    #      .env), rebuild the config cache, hand files to www-data;
+    #    - start Supervisor.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -e
+      APP=/var/www/bagisto
+      mkdir -p /data/app
+      cp -an "$APP/storage/app/." /data/app/
+      chown www-data:www-data /data/app
+      rm -rf "$APP/storage/app"
+      ln -s /data/app "$APP/storage/app"
+      # SMTP_FROM is "address" or "Name <address>".
+      if [ -n "$SMTP_FROM" ]; then
+        addr="$SMTP_FROM"; name=""
+        case "$SMTP_FROM" in
+          *'<'*'>'*)
+            addr="${SMTP_FROM##*<}"; addr="${addr%%>*}"
+            name="${SMTP_FROM%%<*}"; name="${name//\"/}"
+            name="$(echo "$name" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')" ;;
+        esac
+        export MAIL_FROM_ADDRESS="$(echo "$addr" | tr -d '[:space:]')"
+        export MAIL_FROM_NAME="${name:-Shop}"
+      fi
+      # Upstream's entrypoint clears the cache before the database has its
+      # tables (a logged "Table 'cache' doesn't exist" on the first start): a
+      # file cache for that step only; stackblaze-start.sh drops it again.
+      export CACHE_STORE=file
+      cat > /usr/local/bin/stackblaze-admin.php <<'PHP'
+      <?php
+      // Gives the installer's admin (id 1) the deploy's email and generated
+      // password, while it still has upstream's default admin123. Reports
+      // only what it can read back.
+      require '/var/www/bagisto/vendor/autoload.php';
+      $app = require '/var/www/bagisto/bootstrap/app.php';
+      $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+      use Illuminate\Support\Facades\DB;
+      use Illuminate\Support\Facades\Hash;
+      $admin = DB::table('admins')->where('id', 1)->first();
+      if (!$admin || !Hash::check('admin123', $admin->password)) {
+          echo "stackblaze: admin password already replaced\n";
+          exit(0);
+      }
+      $email = getenv('BAGISTO_ADMIN_EMAIL') ?: 'admin@example.com';
+      $password = (string) getenv('BAGISTO_ADMIN_PASSWORD');
+      if (strlen($password) < 6) {
+          echo "stackblaze: BAGISTO_ADMIN_PASSWORD is shorter than 6 characters\n";
+          exit(1);
+      }
+      DB::table('admins')->where('id', 1)->update([
+          'email' => $email,
+          'password' => Hash::make($password),
+          'updated_at' => now(),
+      ]);
+      $admin = DB::table('admins')->where('id', 1)->first();
+      if ($admin->email !== $email || !Hash::check($password, $admin->password)) {
+          echo "stackblaze: admin update did not hold\n";
+          exit(1);
+      }
+      echo "stackblaze: replaced the installer's admin123: sign in with BAGISTO_ADMIN_EMAIL and BAGISTO_ADMIN_PASSWORD (Variables)\n";
+      PHP
+      cat > /usr/local/bin/stackblaze-start.sh <<'SH'
+      set -e
+      unset CACHE_STORE
+      cd /var/www/bagisto
+      db() { php -r '$d = @new PDO("mysql:host=".getenv("DB_HOST").";port=".getenv("DB_PORT").";dbname=".getenv("DB_DATABASE"), getenv("DB_USERNAME"), getenv("DB_PASSWORD")); '"$1"; }
+      until db 'exit(0);' 2>/dev/null; do
+        echo "[stackblaze] waiting for a database login at $DB_HOST"; sleep 2
+      done
+      if [ "$(db 'echo $d->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = '\''admins'\''")->fetchColumn();')" = "0" ]; then
+        echo "[stackblaze] installing Bagisto"
+        SAMPLES=""; [ "$BAGISTO_SAMPLE_PRODUCTS" = "true" ] && SAMPLES="--demo-samples"
+        rm -f public/storage
+        php artisan bagisto:install --no-interaction --force $SAMPLES
+      fi
+      php /usr/local/bin/stackblaze-admin.php
+      sed -i "s|^APP_KEY=.*|APP_KEY=${APP_KEY}|" .env
+      php artisan optimize:clear --no-interaction >/dev/null
+      php artisan optimize --no-interaction >/dev/null
+      chown -R www-data:www-data storage/logs storage/framework bootstrap/cache /data/app .env
+      echo "[stackblaze] Bagisto ready"
+      exec /usr/bin/supervisord -n -c /etc/supervisor/supervisord.conf
+      SH
+      exec /usr/local/bin/entrypoint.sh /bin/bash /usr/local/bin/stackblaze-start.sh
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  # nginx answers /health itself (upstream nginx.conf); it only starts once
+  # the install above has finished.
+  healthcheck:
+    enabled: true
+    path: /health
+    startupSeconds: 900
+    timeoutSeconds: 5
+    periodSeconds: 10
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
