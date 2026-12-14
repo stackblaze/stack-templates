@@ -8668,35 +8668,41 @@
   },
   {
    "name": "grist",
-   "description": "Open-source modern relational spreadsheet that combines the flexibility of a spreadsheet with the robustness of a database.",
+   "description": "Relational spreadsheet: tables that link to each other, Python formulas in every column, charts, forms and per-row access rules, in the open-source Grist Community edition.",
    "source": "https://github.com/gristlabs/grist-core",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/icon.png",
    "website": "https://www.getgrist.com",
-   "installation": "Grist stores each document as a SQLite .grist file on disk under /persist/docs, so the persistent volume is mandatory and holds all your user data. The bundled PostgreSQL add-on is used only for the Grist 'home' database (orgs, workspaces, users, sharing/ACL metadata) via the TYPEORM_* variables; rotate the Postgres password. Rotate GRIST_SESSION_SECRET to a fresh random value (openssl rand -hex 32) before going live, as it signs session cookies. APP_HOME_URL is wired to the public URL token; keep it correct or document sharing links and the API will break. By default this image runs with anonymous/no-login access (GRIST_DEFAULT_EMAIL is set as the initial admin) which is fine for a trusted single-tenant install; to require login configure an external auth provider (GRIST_FORCE_LOGIN plus SAML/OIDC env vars) or front it with an authenticating proxy. Sandboxing uses gVisor by default and falls back gracefully; no extra service required. No external object store is needed for a single-node deployment.",
-   "architecture": [],
+   "installation": "Grist starts private: until you sign in, every page redirects to /boot and the API answers 503. Open the app, enter the generated boot key from GRIST_BOOT_KEY (Variables) and confirm the admin email (GRIST_ADMIN_EMAIL, your StackBlaze account email). You are then signed in as the installation admin and can create documents straight away; the session lasts 90 days and the key works again any time. To invite teammates, pick a sign-in method under Admin Panel > Authentication: Sign in with getgrist.com (free getgrist.com accounts) works in this edition, while OIDC and SAML need a Grist activation key. Set Default permissions to Locked down, then finish Quick setup to put the server in service. Do not go live with No authentication: anyone who opens the URL would be the admin. This is the open-source Grist Community edition (gristlabs/grist-oss, Apache-2.0). Automations, email notifications, the AI Assistant, the MCP server, OIDC/SAML and admin controls are full-edition features and are not included; the AI formula assistant stays off unless you add an API key. Formulas run in a gVisor sandbox. Documents are SQLite files on the volume at /persist/docs; PostgreSQL holds users, sites and sharing. Grist prints the boot key in its startup log, as upstream does. APP_HOME_URL is the app URL; change it and redeploy if you add a custom domain. Telemetry and update checks are off.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "productivity",
     "data",
     "collaboration"
    ],
    "screenshots": [
-    "https://www.getgrist.com/wp-content/uploads/2026/04/thumbnail.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/screenshot-overview.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/screenshot-projects.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/screenshot-share.png"
    ],
    "links": [
     "https://support.getgrist.com/self-managed/",
+    "https://support.getgrist.com/install/first-run-setup/",
     "https://github.com/gristlabs/grist-core#environment-variables"
    ],
    "addons": [
     "Cluster"
    ],
-   "stars": 8300,
-   "forks": 830,
-   "watchers": 8300,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 12202,
+   "forks": 705,
+   "watchers": 12202,
+   "issues": 775,
+   "last_updated": "2026-12-14T15:09:31Z",
+   "last_pushed": "2026-12-14T09:52:54Z",
+   "created_at": "2020-05-22T06:16:02Z",
+   "size": 56165,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/grist/app.yaml",
