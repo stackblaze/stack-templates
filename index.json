@@ -9072,7 +9072,7 @@
    "name": "inventree",
    "description": "InvenTree is open-source inventory management. Track parts, stock locations and suppliers, run purchase and build orders, and scan barcodes, with a full REST API.",
    "source": "https://github.com/inventree/InvenTree",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/icon.png",
    "website": "https://inventree.org",
    "installation": "Sign in at your app URL as admin with the generated password in INVENTREE_ADMIN_PASSWORD (under Variables). The admin account is created on the first start; sign-up is off, so nobody else can create an account until you invite users under Admin Center > Users or turn registration on in System Settings > Login. Password reset and notification emails go through the Email add-on. This is the open-source InvenTree from the official inventree/inventree image (MIT, no feature limits). The web app (gunicorn) and the background worker (django-q2: emails, notifications, reports, scheduled jobs) run from the same image; data lives in PostgreSQL, the task broker and cache in Valkey, and static files, uploaded images and attachments on the volume at /home/inventree/data. Database migrations run on every start of the web app. Plugins are off; to use them set INVENTREE_PLUGINS_ENABLED to True and redeploy. To use a custom domain, change INVENTREE_SITE_URL to it.",
    "architecture": [],
@@ -9082,9 +9082,9 @@
     "productivity"
    ],
    "screenshots": [
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/screenshot-parts.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/screenshot-build.png",
-    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/screenshot-po.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-parts.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-build.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-po.png"
    ],
    "links": [
     "https://docs.inventree.org/en/stable/",
