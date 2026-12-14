@@ -6031,34 +6031,41 @@
   },
   {
    "name": "hedgedoc",
-   "description": "Collaborative markdown editor for real-time notes, docs, and knowledge sharing.",
+   "description": "Real-time collaborative markdown editor: write notes together with a live preview, then share them, publish them or present them as slides.\nA self-hosted alternative to HackMD.",
    "source": "https://github.com/hedgedoc/hedgedoc",
-   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hedgedoc/icon.png",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@617f41ad/services/hedgedoc/icon.png",
    "website": "https://hedgedoc.org/",
-   "installation": "Set CMD_DOMAIN to your public hostname and CMD_SESSION_SECRET to a random string.",
-   "architecture": [],
+   "installation": "Sign in at the app URL with admin@example.com and the password in HEDGEDOC_ADMIN_PASSWORD (generated at deploy). The account is created with HedgeDoc's own manage_users tool before the app starts, and the password is set from that variable on every start: to change it, change HEDGEDOC_ADMIN_PASSWORD and redeploy (HedgeDoc 1.x has no password change page). The instance is private: public sign-up and anonymous notes are off, and new notes are readable and editable only by signed-in users (CMD_DEFAULT_PERMISSION=limited); each note's owner can open it up to guests from the note's permission menu. To add team members, set CMD_ALLOW_EMAIL_REGISTER to true while they sign up, then back to false. HedgeDoc 1.x sends no email (there is no password reset by mail), so no Email add-on is needed. Image uploads are stored on the shared volume at /hedgedoc/public/uploads.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "documentation",
     "collaboration",
     "work"
    ],
    "screenshots": [
-    "https://hedgedoc.org/img/screenshot.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@617f41ad/services/hedgedoc/screenshot-editor.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@617f41ad/services/hedgedoc/screenshot-view.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@617f41ad/services/hedgedoc/screenshot-slides.png"
    ],
    "links": [
-    "https://docs.hedgedoc.org/"
+    "https://docs.hedgedoc.org/configuration/",
+    "https://docs.hedgedoc.org/setup/docker/",
+    "https://github.com/hedgedoc/hedgedoc/blob/1.12.3/bin/manage_users"
    ],
    "addons": [
     "Cluster"
    ],
-   "stars": 7000,
-   "forks": 700,
-   "watchers": 7000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 7619,
+   "forks": 634,
+   "watchers": 7619,
+   "issues": 289,
+   "last_updated": "2026-12-13T18:14:12Z",
+   "last_pushed": "2026-12-11T20:54:54Z",
+   "created_at": "2019-03-27T12:14:01Z",
+   "size": 119674,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/hedgedoc/app.yaml",
