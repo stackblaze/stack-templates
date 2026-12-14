@@ -3,14 +3,12 @@ kind: KuberoApp
 metadata:
   name: mealie
   annotations:
-    kubero.dev/template.architecture: '[]'
-    kubero.dev/template.description: Self-hosted recipe manager and meal planner with
-      a clean, modern interface.
-    kubero.dev/template.icon: https://avatars.githubusercontent.com/u/92342333?s=200&v=4
-    kubero.dev/template.installation: Set BASE_URL to your public URL. Default login
-      is created on first visit.
-    kubero.dev/template.links: '["https://docs.mealie.io/"]'
-    kubero.dev/template.screenshots: '["https://docs.mealie.io/assets/img/home-screen.png"]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Recipe manager and meal planner for your household.\nImport recipes from the web, plan the week and build shopping lists."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7bc6402b/services/mealie/icon.png
+    kubero.dev/template.installation: 'Sign in at the app URL with admin@example.com and the password in MEALIE_ADMIN_PASSWORD (generated at deploy). Upstream''s default login (changeme@example.com / MyPassword) is replaced before the app first opens, so it never works on your server. Change the admin email in your profile so password resets reach you. Public sign-up is off: invite people from Settings → Members (or turn sign-up on with ALLOW_SIGNUP=true). Invites and password resets are sent through the Email add-on. Recipe images, user files and backups are stored on the shared volume at /app/data; recipes, meal plans and shopping lists are in PostgreSQL. AI features (OpenAI or another provider) are off until you add a provider in Admin → Settings with your own key.'
+    kubero.dev/template.links: '["https://docs.mealie.io/", "https://docs.mealie.io/documentation/getting-started/installation/backend-config/"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7bc6402b/services/mealie/screenshot-recipes.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7bc6402b/services/mealie/screenshot-recipe.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7bc6402b/services/mealie/screenshot-planner.png"]'
     kubero.dev/template.source: https://github.com/mealie-recipes/mealie
     kubero.dev/template.categories: '["utilities", "productivity"]'
     kubero.dev/template.title: Mealie
@@ -21,6 +19,10 @@ spec:
   name: mealie
   deploymentstrategy: docker
   addons:
+  # Mealie supports SQLite or Postgres (mealie/core/settings/db_providers.py,
+  # PostgresProvider: POSTGRES_USER/_PASSWORD/_SERVER/_PORT/_DB). On start it
+  # runs `CREATE EXTENSION IF NOT EXISTS pg_trgm` (fuzzy search); pg_trgm is a
+  # trusted extension, and it is created at bootstrap too.
   - displayName: PostgreSQL (CloudNativePG)
     env: []
     icon: /img/addons/pgsql.svg
@@ -52,6 +54,8 @@ spec:
               owner: mealie
               secret:
                 name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - CREATE EXTENSION IF NOT EXISTS pg_trgm
           enableSuperuserAccess: true
           superuserSecret:
             name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
@@ -63,7 +67,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: mealie
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -72,10 +76,34 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: mealie
-          password: mealie
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Mealie reads SMTP_HOST, SMTP_PORT,
+  # SMTP_USER and SMTP_PASSWORD natively (settings.py), so only the sender and
+  # the STARTTLS strategy are mapped here. Used for household invites, password
+  # resets and the admin email test. SMTP_FROM can carry a display name; the
+  # start command splits it into SMTP_FROM_NAME and SMTP_FROM_EMAIL.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: SMTP_FROM_EMAIL
+      value: '$(SMTP_FROM)'
+    - name: SMTP_FROM_NAME
+      value: Mealie
+    - name: SMTP_AUTH_STRATEGY
+      value: TLS
+    resourceDefinitions: {}
   envVars:
+  # The generated admin that replaces upstream's default user on first start.
+  - name: MEALIE_ADMIN_EMAIL
+    value: admin@example.com
+  - name: MEALIE_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: BASE_URL
     value: '{{STACKBLAZE_APP_URL}}'
+  - name: ALLOW_SIGNUP
+    value: 'false'
   - name: DB_ENGINE
     value: postgres
   - name: POSTGRES_SERVER
@@ -91,23 +119,102 @@ spec:
   - name: TZ
     value: Etc/UTC
   extraVolumes:
+  # Dockerfile `VOLUME /app/data/`: recipe images and assets, user profile
+  # images, backups, and the generated .secret / .session_secret that sign
+  # sessions and tokens. The entrypoint starts as root, chowns /app to uid 911
+  # and drops to it with gosu (docker/entry.sh).
   - accessModes:
     - ReadWriteMany
     emptyDir: false
     mountPath: /app/data
     name: '{{STACKBLAZE_APP_NAME}}-data'
-    size: 2Gi
+    size: 5Gi
     storageClass: shared
   cronjobs: []
   web:
     replicaCount: 1
   worker:
     replicaCount: 0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+    limits:
+      cpu: '1'
+      memory: 1536Mi
+  healthcheck:
+    enabled: true
+    # Upstream's docker/healthcheck.sh path.
+    path: /api/app/about
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
   image:
     containerPort: '9000'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
+    # Official image (docker/Dockerfile): Python venv at /opt/mealie with the
+    # backend and the built frontend, one uvicorn server on port 9000, with the
+    # scheduler (daily jobs) in-process.
     repository: ghcr.io/mealie-recipes/mealie
-    tag: latest
+    tag: v3.33.0
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -eu
+      # Mealie builds "From: <SMTP_FROM_NAME> <SMTP_FROM_EMAIL>"; the platform's
+      # SMTP_FROM may already be "Name <address>".
+      case "${SMTP_FROM_EMAIL:-}" in
+        *"<"*">"*)
+          name="${SMTP_FROM_EMAIL%%<*}"; addr="${SMTP_FROM_EMAIL#*<}"; addr="${addr%%>*}"
+          name="$(printf '%s' "$name" | sed -e 's/^[[:space:]"]*//' -e 's/[[:space:]"]*$//')"
+          export SMTP_FROM_EMAIL="$addr"
+          [ -z "$name" ] || export SMTP_FROM_NAME="$name"
+          ;;
+      esac
+      cd /app
+      # Wait for a real Postgres login (Mealie itself retries for 10 s only).
+      /opt/mealie/bin/python - <<'PY'
+      import os, sys, time
+      import psycopg2
+      for i in range(90):
+          try:
+              psycopg2.connect(host=os.environ["POSTGRES_SERVER"], port=os.environ["POSTGRES_PORT"],
+                               user=os.environ["POSTGRES_USER"], password=os.environ["POSTGRES_PASSWORD"],
+                               dbname=os.environ["POSTGRES_DB"], connect_timeout=5).close()
+              sys.exit(0)
+          except Exception:
+              print("waiting for Postgres", flush=True)
+              time.sleep(2)
+      sys.exit("Postgres not reachable")
+      PY
+      # Run upstream's migrations and first-run seeding before the server
+      # listens, then replace the default admin (changeme@example.com /
+      # MyPassword) with the generated one. Only a user still holding the
+      # default email and password is changed, so this never touches an admin
+      # you have edited.
+      /opt/mealie/bin/python - <<'PY'
+      import os
+      from mealie.db.init_db import main as init_db
+      init_db()
+      from mealie.core.config import get_app_settings
+      from mealie.core.security import hash_password
+      from mealie.core.security.hasher import get_hasher
+      from mealie.db.db_setup import session_context
+      from mealie.repos.all_repositories import get_repositories
+      s = get_app_settings()
+      with session_context() as session:
+          db = get_repositories(session, group_id=None, household_id=None)
+          user = db.users.get_one(s._DEFAULT_EMAIL, "email")
+          if user is None or not get_hasher().verify(s._DEFAULT_PASSWORD, user.password):
+              print("stackblaze: default admin already replaced", flush=True)
+          else:
+              email = os.environ["MEALIE_ADMIN_EMAIL"].strip().lower()
+              db.users.update_password(user.id, hash_password(os.environ["MEALIE_ADMIN_PASSWORD"]))
+              db.users.patch(user.id, {"email": email, "full_name": "Admin"})
+              print("stackblaze: default admin replaced with " + email, flush=True)
+      PY
+      exec /app/run.sh
     run:
       securityContext:
         readOnlyRootFilesystem: false

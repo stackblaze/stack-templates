@@ -5978,33 +5978,40 @@
   },
   {
    "name": "mealie",
-   "description": "Self-hosted recipe manager and meal planner with a clean, modern interface.",
+   "description": "Recipe manager and meal planner for your household.\nImport recipes from the web, plan the week and build shopping lists.",
    "source": "https://github.com/mealie-recipes/mealie",
-   "icon": "https://avatars.githubusercontent.com/u/92342333?s=200&v=4",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7bc6402b/services/mealie/icon.png",
    "website": "https://mealie.io/",
-   "installation": "Set BASE_URL to your public URL. Default login is created on first visit.",
-   "architecture": [],
+   "installation": "Sign in at the app URL with admin@example.com and the password in MEALIE_ADMIN_PASSWORD (generated at deploy). Upstream's default login (changeme@example.com / MyPassword) is replaced before the app first opens, so it never works on your server. Change the admin email in your profile so password resets reach you. Public sign-up is off: invite people from Settings → Members (or turn sign-up on with ALLOW_SIGNUP=true). Invites and password resets are sent through the Email add-on. Recipe images, user files and backups are stored on the shared volume at /app/data; recipes, meal plans and shopping lists are in PostgreSQL. AI features (OpenAI or another provider) are off until you add a provider in Admin → Settings with your own key.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "utilities",
     "productivity"
    ],
    "screenshots": [
-    "https://docs.mealie.io/assets/img/home-screen.png"
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7bc6402b/services/mealie/screenshot-recipes.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7bc6402b/services/mealie/screenshot-recipe.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7bc6402b/services/mealie/screenshot-planner.png"
    ],
    "links": [
-    "https://docs.mealie.io/"
+    "https://docs.mealie.io/",
+    "https://docs.mealie.io/documentation/getting-started/installation/backend-config/"
    ],
    "addons": [
-    "Cluster"
+    "Cluster",
+    "Smtp"
    ],
-   "stars": 8000,
-   "forks": 800,
-   "watchers": 8000,
-   "issues": 0,
-   "last_updated": "2026-06-11T00:00:00Z",
-   "last_pushed": "2026-06-11T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 14157,
+   "forks": 1765,
+   "watchers": 46,
+   "issues": 121,
+   "last_updated": "2026-12-13T21:46:43Z",
+   "last_pushed": "2026-12-13T14:58:40Z",
+   "created_at": "2020-12-07T01:04:17Z",
+   "size": 460791,
    "language": "Python",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/mealie/app.yaml",
