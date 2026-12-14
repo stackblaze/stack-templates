@@ -2241,14 +2241,6 @@ To record a QA pass, edit `qa-status.json` and re-run
       <td align="center">—</td>
     </tr>
     <tr>
-      <td><img src="https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/tolgee/icon.png" width="32" height="32" alt="tolgee" title="tolgee" style="vertical-align:middle;border-radius:4px;" /></td>
-      <td><strong>tolgee</strong></td>
-      <td align="center"><code>latest</code></td>
-      <td>PostgreSQL (CloudNativePG)</td>
-      <td align="center">No</td>
-      <td align="center">—</td>
-    </tr>
-    <tr>
       <td><img src="https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/totaljs-flow/icon.png" width="32" height="32" alt="totaljs-flow" title="totaljs-flow" style="vertical-align:middle;border-radius:4px;" /></td>
       <td><strong>totaljs-flow</strong></td>
       <td align="center"><code>latest</code></td>
