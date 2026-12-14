@@ -3,24 +3,14 @@ kind: KuberoApp
 metadata:
   name: ghostfolio
   annotations:
-    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
     kubero.dev/template.description: Open-source wealth management software to track
       stocks, ETFs, crypto and other assets across accounts in one privacy-focused
       dashboard.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghostfolio/icon.png
-    kubero.dev/template.installation: 'NestJS/Angular app served on port 3333. Companion
-      services deployed as add-ons: PostgreSQL (primary DB) and a Valkey (Redis-protocol)
-      instance used for caching and the queue. Database migrations run automatically
-      on boot. Rotate ACCESS_TOKEN_SALT and JWT_SECRET_KEY to unique random values
-      (openssl rand -hex 32 each) and rotate the postgres password before exposing
-      publicly. The Valkey add-on runs without a password, so REDIS_PASSWORD is left
-      empty. After first launch, create your account from the start page; the FIRST
-      registered user (or one whose security token you promote) can be granted admin
-      by setting their role to ADMIN in the Postgres _user table. Stock/crypto market
-      data is fetched from external providers (Yahoo Finance by default); configure
-      additional DATA_SOURCE provider API keys via env if you need them.'
-    kubero.dev/template.links: '["https://github.com/ghostfolio/ghostfolio/blob/main/README.md"]'
-    kubero.dev/template.screenshots: '["https://ghostfol.io/assets/cover.png"]'
+    kubero.dev/template.installation: 'Ghostfolio signs in with a security token instead of a password. The first start creates the administrator account before the app is reachable, so nobody else can claim it: open the app, choose Sign in and paste the token from ADMIN_SECURITY_TOKEN (Variables). Sign-up for new users is turned off; turn it on in Admin Control > Settings if you want to invite others (each new user then gets their own token). If you generate a new security token inside Ghostfolio, the old one stops working and ADMIN_SECURITY_TOKEN no longer matches. ACCESS_TOKEN_SALT and JWT_SECRET_KEY are generated once: changing the salt invalidates every security token, changing the JWT key signs everyone out. Market data without paid keys: Yahoo Finance (stocks, ETFs, funds, exchange rates) and CoinGecko (crypto, free public API with rate limits) are on by default, and Manual lets you track any asset with prices you enter yourself. Alpha Vantage, EOD Historical Data, Financial Modeling Prep and CoinGecko Demo/Pro need your own API keys (API_KEY_* in Variables, then add the provider to DATA_SOURCES). PostgreSQL holds all data; Valkey holds the cache and the job queue that gathers prices. Database migrations run on every start. Ghostfolio sends no email.'
+    kubero.dev/template.links: '["https://github.com/ghostfolio/ghostfolio#self-hosting", "https://ghostfol.io/en/faq"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghostfolio/screenshot-overview.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghostfolio/screenshot-analysis.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghostfolio/screenshot-holdings.png"]'
     kubero.dev/template.source: https://github.com/ghostfolio/ghostfolio
     kubero.dev/template.categories: '["finance", "productivity", "data"]'
     kubero.dev/template.title: Ghostfolio
@@ -44,7 +34,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-postgresql'
         spec:
           instances: 1
-          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          imageName: ghcr.io/cloudnative-pg/postgresql:17
           primaryUpdateStrategy: unsupervised
           storage:
             storageClass: smart
@@ -77,7 +67,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: ghostfolio
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -86,7 +76,11 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: ghostfolio
-          password: ghostfolio
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Cache (quotes, portfolio snapshots) and the Bull job queues that gather
+  # market data, both in upstream's compose (redis). The platform injects
+  # REDIS_HOST / REDIS_PORT, the names Ghostfolio reads; Valkey runs without a
+  # password, so REDIS_PASSWORD keeps its empty default.
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -117,30 +111,30 @@ spec:
               cpu: 500m
               memory: 256Mi
   envVars:
-  - name: NODE_ENV
-    value: production
-  - name: DATABASE_URL
-    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?connect_timeout=300&sslmode=disable'
-  - name: POSTGRES_DB
-    value: '$(PGDATABASE)'
-  - name: POSTGRES_USER
-    value: '$(PGUSER)'
-  - name: POSTGRES_PASSWORD
-    value: '$(PGPASSWORD)'
-  - name: REDIS_HOST
-    value: '$(REDISHOST)'
-  - name: REDIS_PORT
-    value: '$(REDISPORT)'
-  - name: REDIS_PASSWORD
-    value: ''
+  # The administrator's security token (Ghostfolio's sign-in credential). The
+  # first start stores only its HMAC (with ACCESS_TOKEN_SALT), as Ghostfolio
+  # does for tokens it issues itself.
+  - name: ADMIN_SECURITY_TOKEN
+    value: '{{STACKBLAZE_GEN_HEX:64}}'
   - name: ACCESS_TOKEN_SALT
     value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: JWT_SECRET_KEY
     value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  - name: DATABASE_URL
+    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?connect_timeout=300&sslmode=disable'
+  - name: ROOT_URL
+    value: '{{STACKBLAZE_APP_URL}}'
   - name: HOST
     value: 0.0.0.0
   - name: PORT
     value: '3333'
+  # Quiet start-up: no npm/Prisma update banners, no Prisma CLI telemetry.
+  - name: NPM_CONFIG_UPDATE_NOTIFIER
+    value: 'false'
+  - name: PRISMA_HIDE_UPDATE_MESSAGE
+    value: 'true'
+  - name: CHECKPOINT_DISABLE
+    value: '1'
   extraVolumes: []
   cronjobs: []
   web:
@@ -153,18 +147,80 @@ spec:
       memory: 512Mi
     limits:
       cpu: '1'
-      memory: 1Gi
+      memory: 1536Mi
   healthcheck:
     enabled: true
+    # Answers 200 only when both PostgreSQL and Valkey respond.
     path: /api/v1/health
     startupSeconds: 600
     timeoutSeconds: 5
     periodSeconds: 10
   image:
     containerPort: '3333'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
+    # Official image (upstream Dockerfile): node 22 slim, USER node (uid 1000),
+    # WORKDIR /ghostfolio/apps/api, CMD /ghostfolio/entrypoint.sh (prisma
+    # migrate deploy, prisma db seed, node main). Nothing is written to disk.
     repository: docker.io/ghostfolio/ghostfolio
-    tag: latest
+    tag: 3.105.0
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -eu
+      cd /ghostfolio/apps/api
+      wait_tcp() {
+        i=0
+        until node -e "require('net').connect(+process.argv[2], process.argv[1]).on('connect', () => process.exit(0)).on('error', () => process.exit(1))" "$1" "$2"; do
+          i=$((i + 1)); [ "$i" -lt 90 ] || { echo "$3 not reachable" >&2; exit 1; }
+          echo "waiting for $3"; sleep 2
+        done
+      }
+      wait_tcp "$PGHOST" "$PGPORT" PostgreSQL
+      wait_tcp "$REDIS_HOST" "$REDIS_PORT" Valkey
+      # Upstream's entrypoint steps; the retries cover a database that accepts
+      # connections before its login works.
+      i=0
+      until npx prisma migrate deploy; do
+        i=$((i + 1)); [ "$i" -lt 10 ] || { echo "migrations failed" >&2; exit 1; }
+        echo "migrations failed, retrying"; sleep 6
+      done
+      npx prisma db seed
+      # First start (no users yet): create the administrator with the token in
+      # ADMIN_SECURITY_TOKEN and turn sign-up off, before the server listens,
+      # so the first visitor can never claim the instance. Mirrors
+      # UserService.createUser (role ADMIN, default account and settings).
+      # Later starts leave users and settings alone.
+      node -e '
+      const { createHmac } = require("node:crypto");
+      const { PrismaClient } = require("@prisma/client");
+      const { PrismaPg } = require("@prisma/adapter-pg");
+      const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
+      (async () => {
+        const users = await prisma.user.count();
+        if (users > 0) { console.log("users exist, admin bootstrap skipped"); return; }
+        const token = process.env.ADMIN_SECURITY_TOKEN || "";
+        if (token.length < 32) throw new Error("ADMIN_SECURITY_TOKEN is missing or too short");
+        const hashed = createHmac("sha512", process.env.ACCESS_TOKEN_SALT).update(token).digest("hex");
+        await prisma.$transaction([
+          prisma.user.create({ data: {
+            provider: "ANONYMOUS", role: "ADMIN", accessToken: hashed,
+            accounts: { create: { currency: "USD", name: "My Account" } },
+            settings: { create: { settings: { currency: "USD" } } },
+          } }),
+          prisma.property.upsert({
+            where: { key: "IS_USER_SIGNUP_ENABLED" },
+            create: { key: "IS_USER_SIGNUP_ENABLED", value: "false" },
+            update: { value: "false" },
+          }),
+        ]);
+        const admin = await prisma.user.findFirst({ where: { accessToken: hashed, role: "ADMIN" } });
+        const signup = await prisma.property.findUnique({ where: { key: "IS_USER_SIGNUP_ENABLED" } });
+        if (!admin || signup?.value !== "false") throw new Error("admin bootstrap did not persist");
+        console.log("administrator created, sign-up turned off");
+      })().then(() => prisma.$disconnect(), async (e) => { console.error(e); await prisma.$disconnect(); process.exit(1); });
+      '
+      exec node main
     run:
       securityContext:
         readOnlyRootFilesystem: false

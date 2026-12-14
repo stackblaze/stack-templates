@@ -8626,31 +8626,37 @@
    "source": "https://github.com/ghostfolio/ghostfolio",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghostfolio/icon.png",
    "website": "https://ghostfol.io",
-   "installation": "NestJS/Angular app served on port 3333. Companion services deployed as add-ons: PostgreSQL (primary DB) and a Valkey (Redis-protocol) instance used for caching and the queue. Database migrations run automatically on boot. Rotate ACCESS_TOKEN_SALT and JWT_SECRET_KEY to unique random values (openssl rand -hex 32 each) and rotate the postgres password before exposing publicly. The Valkey add-on runs without a password, so REDIS_PASSWORD is left empty. After first launch, create your account from the start page; the FIRST registered user (or one whose security token you promote) can be granted admin by setting their role to ADMIN in the Postgres _user table. Stock/crypto market data is fetched from external providers (Yahoo Finance by default); configure additional DATA_SOURCE provider API keys via env if you need them.",
-   "architecture": [],
+   "installation": "Ghostfolio signs in with a security token instead of a password. The first start creates the administrator account before the app is reachable, so nobody else can claim it: open the app, choose Sign in and paste the token from ADMIN_SECURITY_TOKEN (Variables). Sign-up for new users is turned off; turn it on in Admin Control > Settings if you want to invite others (each new user then gets their own token). If you generate a new security token inside Ghostfolio, the old one stops working and ADMIN_SECURITY_TOKEN no longer matches. ACCESS_TOKEN_SALT and JWT_SECRET_KEY are generated once: changing the salt invalidates every security token, changing the JWT key signs everyone out. Market data without paid keys: Yahoo Finance (stocks, ETFs, funds, exchange rates) and CoinGecko (crypto, free public API with rate limits) are on by default, and Manual lets you track any asset with prices you enter yourself. Alpha Vantage, EOD Historical Data, Financial Modeling Prep and CoinGecko Demo/Pro need your own API keys (API_KEY_* in Variables, then add the provider to DATA_SOURCES). PostgreSQL holds all data; Valkey holds the cache and the job queue that gathers prices. Database migrations run on every start. Ghostfolio sends no email.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
    "categories": [
     "finance",
     "productivity",
     "data"
    ],
    "screenshots": [
-    "https://ghostfol.io/assets/cover.png"
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghostfolio/screenshot-overview.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghostfolio/screenshot-analysis.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghostfolio/screenshot-holdings.png"
    ],
    "links": [
-    "https://github.com/ghostfolio/ghostfolio/blob/main/README.md"
+    "https://github.com/ghostfolio/ghostfolio#self-hosting",
+    "https://ghostfol.io/en/faq"
    ],
    "addons": [
     "Cluster",
     "Valkey"
    ],
-   "stars": 5300,
-   "forks": 530,
-   "watchers": 5300,
-   "issues": 0,
-   "last_updated": "2026-06-13T00:00:00Z",
-   "last_pushed": "2026-06-13T00:00:00Z",
-   "created_at": "2020-01-01T00:00:00Z",
-   "size": 0,
+   "stars": 9864,
+   "forks": 1465,
+   "watchers": 34,
+   "issues": 380,
+   "last_updated": "2026-12-13T19:38:56Z",
+   "last_pushed": "2026-12-13T07:58:34Z",
+   "created_at": "2021-04-13T19:51:25Z",
+   "size": 118584,
    "language": "TypeScript",
    "gitops": false,
    "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghostfolio/app.yaml",
