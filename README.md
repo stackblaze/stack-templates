@@ -1849,14 +1849,6 @@ To record a QA pass, edit `qa-status.json` and re-run
       <td align="center">—</td>
     </tr>
     <tr>
-      <td><img src="https://avatars.githubusercontent.com/u/64215741?s=200&amp;v=4" width="32" height="32" alt="planka" title="planka" style="vertical-align:middle;border-radius:4px;" /></td>
-      <td><strong>planka</strong></td>
-      <td align="center"><code>latest</code></td>
-      <td>PostgreSQL (CloudNativePG)</td>
-      <td align="center">No</td>
-      <td align="center">—</td>
-    </tr>
-    <tr>
       <td><img src="https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@1b034abb844fe2bb6ce82bbf34bb651285f059a6/services/plausible/icon.png" width="32" height="32" alt="plausible" title="plausible" style="vertical-align:middle;border-radius:4px;" /></td>
       <td><strong>plausible</strong></td>
       <td align="center"><code>v3.0.1</code></td>
