@@ -1,0 +1,283 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: glitchtip
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: GlitchTip is open-source error tracking that
+      works with the Sentry SDKs. Collect exceptions with stack traces, group them
+      into issues, get alert emails, and watch your sites with uptime monitors.
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/icon.png
+    kubero.dev/template.installation: 'Sign in at your app URL with the email in DJANGO_SUPERUSER_EMAIL
+      (your account email) and the generated password in DJANGO_SUPERUSER_PASSWORD
+      (both under Variables). This admin is created on the first start before the
+      app serves any page, and open sign-up is off (ENABLE_USER_REGISTRATION=false),
+      so nobody else can register or claim the instance. To add people, create their
+      account in the Django admin at /admin/ (Users, Add user; tell them to change the
+      password), then invite them to your organization: with sign-up off GlitchTip
+      only invites existing accounts. After signing in, create an organization and a project,
+      then copy the project''s DSN into any Sentry SDK (Python, JavaScript, PHP, Go,
+      Ruby, .NET, Java and more): errors show up as issues with their stack traces.
+      Invites, password resets and alert emails go through the Email add-on, with
+      links built from GLITCHTIP_DOMAIN (the app URL; set it to your custom domain,
+      add that host to ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS and redeploy if you
+      add one). Uptime monitors and heartbeat checks are included. This is the open-source
+      GlitchTip (MIT) from the official glitchtip/glitchtip image, with no feature
+      limits; a small "Support GlitchTip" banner is upstream''s donation request.
+      The MCP server for AI assistants is off (GLITCHTIP_ENABLE_MCP=false). One process
+      serves the web app and runs the background tasks; events and issues live in
+      PostgreSQL, the task queue and cache in Valkey, and uploaded source maps and
+      debug files on the volume at /code/uploads. Events are kept for 90 days (GLITCHTIP_RETENTION_DAYS).'
+    kubero.dev/template.links: '["https://glitchtip.com/documentation", "https://glitchtip.com/documentation/install",
+      "https://glitchtip.com/sdkdocs"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-issues.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-stacktrace.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-uptime.png"]'
+    kubero.dev/template.source: https://gitlab.com/glitchtip/glitchtip-backend
+    kubero.dev/template.categories: '["development", "monitoring"]'
+    kubero.dev/template.title: GlitchTip
+    kubero.dev/template.website: https://glitchtip.com/
+  labels:
+    manager: kubero
+spec:
+  name: glitchtip
+  deploymentstrategy: docker
+  addons:
+  # Events, issues, projects, users and uptime results (settings.py
+  # DATABASES, DATABASE_HOST/...). Upstream compose: postgres:18 with
+  # max_locks_per_transaction=512 (events are stored in partitioned tables).
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:17
+          primaryUpdateStrategy: unsupervised
+          postgresql:
+            parameters:
+              max_locks_per_transaction: '512'
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: glitchtip
+              owner: glitchtip
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO glitchtip
+              - GRANT CREATE ON SCHEMA public TO glitchtip
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO glitchtip
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: glitchtip
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Task queue (django-vtasks: event ingest, alerts, uptime checks, cleanup)
+  # and cache (settings.py VALKEY_URL / VALKEY_HOST, which falls back to the
+  # injected REDIS_HOST / REDIS_PORT). Upstream compose: valkey/valkey:9.
+  # The platform Valkey has no password.
+  - displayName: Valkey
+    env: []
+    icon: /img/addons/redis.svg
+    id: kubero-operator
+    kind: Valkey
+    resourceDefinitions:
+      Valkey:
+        apiVersion: rds.valkey.buf.red/v1alpha1
+        kind: Valkey
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-valkey'
+        spec:
+          version: '8.0'
+          arch: replica
+          replicas:
+            shards: 1
+            replicasOfShard: 1
+          access:
+            serviceType: ClusterIP
+          storage:
+            capacity: 1Gi
+            storageClassName: fast
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+  # settings.py EMAIL_HOST / EMAIL_PORT / EMAIL_HOST_USER / EMAIL_HOST_PASSWORD
+  # / EMAIL_USE_TLS (Django's SMTP backend) and DEFAULT_FROM_EMAIL: organization
+  # invites, password resets, email confirmation and alert notifications.
+  # Setting any EMAIL_* transport variable turns email on (EMAIL_ENABLED).
+  # Port 587 with STARTTLS, never implicit TLS.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: EMAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: EMAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: EMAIL_HOST_USER
+      value: '$(SMTP_USER)'
+    - name: EMAIL_HOST_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: EMAIL_USE_TLS
+      value: 'true'
+    - name: DEFAULT_FROM_EMAIL
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  envVars:
+  - name: DATABASE_HOST
+    value: '$(PGHOST)'
+  - name: DATABASE_PORT
+    value: '$(PGPORT)'
+  - name: DATABASE_NAME
+    value: '$(PGDATABASE)'
+  - name: DATABASE_USER
+    value: '$(PGUSER)'
+  - name: DATABASE_PASSWORD
+    value: '$(PGPASSWORD)'
+  # Django SECRET_KEY (sessions, tokens, password reset links).
+  - name: SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # The public URL: DSNs, links in emails, the frontend's base URL.
+  - name: GLITCHTIP_DOMAIN
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Only this deployment's host (plus localhost for the in-pod health check).
+  # Add a custom domain here, comma separated.
+  - name: ALLOWED_HOSTS
+    value: '{{STACKBLAZE_APP_HOST}},localhost'
+  - name: CSRF_TRUSTED_ORIGINS
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Private by default: no open sign-up (the admin below exists before the
+  # first request, and upstream only opens sign-up while there are no users)
+  # and only the admin creates organizations. Invited people can still join.
+  - name: ENABLE_USER_REGISTRATION
+    value: 'false'
+  - name: ENABLE_ORGANIZATION_CREATION
+    value: 'false'
+  # Admin created on the first start with Django's createsuperuser
+  # --noinput, before the web server starts. Changing these later has no
+  # effect; change the password in the app.
+  - name: DJANGO_SUPERUSER_EMAIL
+    value: '{{STACKBLAZE_USER_EMAIL:admin@example.com}}'
+  - name: DJANGO_SUPERUSER_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # No AI features: the MCP server for AI assistants stays off (upstream
+  # default, set explicitly).
+  - name: GLITCHTIP_ENABLE_MCP
+    value: 'false'
+  - name: GLITCHTIP_RETENTION_DAYS
+    value: '90'
+  # Uploaded source maps, debug files and their symbolication caches
+  # (default file storage, MEDIA_ROOT relative to /code; the image chowns
+  # /code/uploads to the app user).
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /code/uploads
+    name: '{{STACKBLAZE_APP_NAME}}-uploads'
+    size: 2Gi
+    storageClass: shared
+  cronjobs: []
+  web:
+    replicaCount: 1
+  # GlitchTip 7 runs one process that serves HTTP and consumes the task
+  # queue (bin/start.sh; bin/run-worker.sh refuses to start), so there is
+  # no separate worker.
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 1Gi
+  # In-pod check with upstream's healthcheck.py (GET localhost:8000/_health/),
+  # so ALLOWED_HOSTS stays limited to the app host.
+  healthcheck:
+    enabled: true
+    type: command
+    command: python /code/healthcheck.py
+    startupSeconds: 600
+    timeoutSeconds: 10
+    periodSeconds: 15
+  image:
+    containerPort: '8000'
+    pullPolicy: IfNotPresent
+    # Official image (GlitchTip 7.0.1). Debian slim with Python and sh; runs
+    # as app (uid 5000), Dockerfile USER app:app.
+    repository: docker.io/glitchtip/glitchtip
+    tag: 7.0.1
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -e
+      cd /code
+      # Wait for the database (a fresh CloudNativePG cluster accepts logins
+      # a little after its Service exists), then migrate under upstream's
+      # advisory lock.
+      n=0
+      until python manage.py init_database; do
+        n=$((n+1))
+        if [ "$n" -ge 60 ]; then echo "Database initialization failed" >&2; exit 1; fi
+        echo "Waiting for the database..."
+        sleep 5
+      done
+      # Create the admin before the web server starts, so the instance is
+      # never open for a first sign-up.
+      if ! python manage.py createsuperuser --noinput > /tmp/createsuperuser.log 2>&1; then
+        if grep -q "already" /tmp/createsuperuser.log; then
+          echo "Admin user already exists."
+        else
+          cat /tmp/createsuperuser.log >&2
+          exit 1
+        fi
+      else
+        echo "Admin user created."
+      fi
+      # Initialization is done; upstream's entrypoint then starts granian
+      # (web + task worker + scheduler).
+      export SKIP_INIT=true
+      exec ./bin/start.sh
+    run:
+      securityContext:
+        runAsUser: 5000
+        runAsGroup: 5000
+        readOnlyRootFilesystem: false
