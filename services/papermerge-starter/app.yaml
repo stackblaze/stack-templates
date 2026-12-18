@@ -1,0 +1,123 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: papermerge-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: "Papermerge document management at its smallest: one Papermerge service and PostgreSQL, without the Valkey queue.\nStart here, and move to the full Papermerge template when you add the OCR and indexing workers."
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/papermerge/icon.png
+    kubero.dev/template.installation: "One Papermerge 3.5.3 service with PostgreSQL. The full template adds Valkey, which Papermerge only uses to hand jobs to its separate OCR, indexing and path-template workers; neither template deploys those workers, so this starter leaves Valkey out (Papermerge then skips sending those jobs). Upload, browse, tag and organise PDFs and images; documents are not OCRed, so full-text search only finds titles. Sign in as admin with the password generated in PAPERMERGE__AUTH__PASSWORD (under Variables); the superuser is created on first boot. Documents live on the volume at /db/media. For OCR, deploy the Papermerge template and add the papermerge/ocrworker, i3worker and path-tmpl-worker services."
+    kubero.dev/template.links: '["https://docs.papermerge.io/3.5/setup/docker-compose/",
+      "https://docs.papermerge.io/"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/ciur/papermerge/master/artwork/papermerge3-3.png"]'
+    kubero.dev/template.source: https://github.com/ciur/papermerge
+    kubero.dev/template.categories: '["documentation", "productivity", "storage"]'
+    kubero.dev/template.title: "Papermerge Starter"
+    kubero.dev/template.website: https://papermerge.com
+  labels:
+    manager: kubero
+spec:
+  name: papermerge-starter
+  deploymentstrategy: docker
+  addons:
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: papermerge
+              owner: papermerge
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: papermerge
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  envVars:
+  - name: PAPERMERGE__SECURITY__SECRET_KEY
+    value: '{{STACKBLAZE_GEN_HEX:32}}'
+  - name: PAPERMERGE__AUTH__USERNAME
+    value: admin
+  - name: PAPERMERGE__AUTH__PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: PAPERMERGE__DATABASE__URL
+    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  # Starter: no PAPERMERGE__REDIS__URL. papermerge-core 3.5.3 only sends
+  # worker jobs when it is set (core/utils/decorators.py if_redis_present)
+  # and falls back to a no-op cache (core/cache/__init__.py EmptyClient).
+  - name: PAPERMERGE__MAIN__MEDIA_ROOT
+    value: /db/media
+  - name: PAPERMERGE__OCR__LANG_CODES
+    value: eng,deu
+  - name: PAPERMERGE__OCR__DEFAULT_LANG_CODE
+    value: eng
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /db/media
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 5Gi
+    storageClass: shared
+  cronjobs: []
+  # Starter: the full template has no health check, so the platform probes
+  # `/`, which nginx answers from the static UI before the API is up.
+  # /openapi.json is answered by the FastAPI app itself (after its start-up
+  # migrations), so ready means the API answers.
+  healthcheck:
+    enabled: true
+    path: /openapi.json
+    startupSeconds: 600
+    timeoutSeconds: 5
+    periodSeconds: 10
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  image:
+    containerPort: '80'
+    pullPolicy: IfNotPresent
+    repository: ghcr.io/stackblaze/stack-templates/papermerge
+    tag: 3.5.3
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
