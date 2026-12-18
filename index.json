@@ -8654,6 +8654,57 @@
    ]
   },
   {
+   "name": "Evolution API Starter",
+   "description": "Evolution API for WhatsApp at its smallest: one service and PostgreSQL. Start here, and move to the full Evolution API template when you run many numbers.",
+   "source": "https://github.com/evolution-foundation/evolution-api",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/icon.png",
+   "website": "https://evolutionfoundation.com.br",
+   "installation": "Open your app URL followed by /manager and sign in with the app URL and the global API key generated in AUTHENTICATION_API_KEY (under Variables). Every API call needs that key (or an instance's own token) in the apikey header; without it the API answers 401. Create an instance, then scan its QR code from WhatsApp on your phone (Linked devices) to connect the number. Instances, their settings and the WhatsApp session keys are kept in PostgreSQL and on a volume (/evolution/instances), so a connected number stays connected across redeploys. This starter has no Valkey: session keys are files on that volume and caches are in memory, which suits a few numbers; for Valkey, deploy the Evolution API template. Telemetry is off (TELEMETRY_ENABLED=false). Chatwoot, Typebot, OpenAI, Dify, n8n, Flowise, EvoAI, RabbitMQ, SQS, Kafka, Pusher, websocket events and S3 media storage are off; turn on the ones you use with their *_ENABLED variables and redeploy. This uses the unofficial WhatsApp Web protocol (Baileys): use a number you are allowed to automate and follow WhatsApp's terms. Licence: Apache-2.0 with extra conditions (keep the Evolution API logo and copyright in the manager; say in your product that it uses Evolution API). Available on paid plans. Evolution API 2.3.7.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64/v8"
+   ],
+   "categories": [
+    "communication",
+    "automation",
+    "development"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/screenshot-instances.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/screenshot-qr.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/screenshot-webhook.png"
+   ],
+   "links": [
+    "https://doc.evolution-api.com/v2/en/get-started/introduction"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 10117,
+   "forks": 7460,
+   "watchers": 168,
+   "issues": 266,
+   "last_updated": "2026-11-14T10:20:46Z",
+   "last_pushed": "2026-11-12T14:22:28Z",
+   "created_at": "2023-06-09T10:46:49Z",
+   "size": 14817,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/evolution-api-starter/app.yaml",
+   "status": "active",
+   "license": "Apache License 2.0 with additional conditions",
+   "spdx_id": "NOASSERTION",
+   "dirname": "evolution-api-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/evolution-api-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "fugu",
    "description": "Free, privacy-friendly, simple, open-source and self-hostable product analytics.",
    "source": "https://github.com/shafy/fugu",
@@ -13411,6 +13462,57 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/baserow/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Baserow Starter",
+   "description": "Baserow no-code database at its smallest: one service and Postgres.\nStart here, and move to the full Baserow template when more people work in it.",
+   "source": "https://github.com/baserow/baserow",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/icon.png",
+   "website": "https://baserow.io",
+   "installation": "Baserow at its smallest: one service with Postgres, a data volume and Email. There is no Valkey add-on: the cache, the task queue and real-time collaboration use the Redis built into the Baserow image, inside the same service. That suits a small team; for a separate Valkey, deploy the Baserow template. First start creates the instance admin before the app is reachable, so nobody can claim a fresh instance. Sign in with admin@example.com (BASEROW_ADMIN_EMAIL) and the generated password in BASEROW_ADMIN_PASSWORD (both under Variables), then change the email and password under My settings. Public sign-up is off: invite people to a workspace (invited people can still create their account), or allow sign-up under Admin > Settings. Uploaded files are stored on the data volume. With a custom domain, set BASEROW_PUBLIC_URL to it and redeploy: Baserow serves its API only on that address. Emails (workspace invites, password resets, notifications) go through the StackBlaze Email add-on. This is the free self-hosted edition: Premium and Enterprise features (for example Kanban and Calendar views, the AI assistant) stay locked until you add a Baserow licence under Admin > Licenses; the Enterprise code step for automations is switched off by BASEROW_ENTERPRISE_CODE_RUNNER_DEFAULT_TYPE.",
+   "architecture": [],
+   "categories": [
+    "data",
+    "productivity",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-grid.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-gallery.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-record.png"
+   ],
+   "links": [
+    "https://baserow.io/docs/index",
+    "https://baserow.io/docs/installation/configuration",
+    "https://baserow.io/api-docs"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 6333,
+   "forks": 784,
+   "watchers": 6333,
+   "issues": 1203,
+   "last_updated": "2026-11-14T06:04:02Z",
+   "last_pushed": "2026-11-13T21:58:09Z",
+   "created_at": "2020-07-20T09:32:04Z",
+   "size": 285879,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/baserow-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "baserow-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/baserow-starter/app.yaml"
     }
    ]
   },
