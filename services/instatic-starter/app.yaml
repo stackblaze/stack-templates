@@ -1,0 +1,250 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: instatic-starter
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64"]'
+    kubero.dev/template.description: 'Instatic visual website builder and CMS at its smallest: the same single service and PostgreSQL, sized for one site. Start here, and move to the full Instatic template when more editors work on it.'
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/icon.png
+    kubero.dev/template.installation: 'Instatic Starter: the same Instatic service and PostgreSQL as the Instatic template, with a smaller reserved size (0.05 vCPU, 256 MB) for one site; it can still burst to the same limits. For a larger reserved size, deploy the Instatic template. Open the app URL and sign in at /admin as admin@example.com (INSTATIC_ADMIN_EMAIL) with the password generated in INSTATIC_ADMIN_PASSWORD (both under Variables). The template completes the first-run setup for you on the first start, so nobody else can claim the site; change the email in your profile afterwards. It also publishes a starter home page (the site name and an Open the editor link) so the app URL shows a page right away; edit it on the canvas and publish to replace it. Content lives in PostgreSQL; uploads, fonts, plugin packages and published files persist on the shared volume at /app/uploads. INSTATIC_SECRET_KEY encrypts AI provider keys, plugin secrets and MFA seeds and is generated once: do not change it. The AI assistant is optional and uses your own provider key (Anthropic, OpenAI, OpenRouter, Ollama). Instatic sends no email: add users and set their passwords under Users. It runs as a single replica. Instatic is pre-1.0 (MIT), so read the release notes before you move to a new image tag.'
+    kubero.dev/template.links: '["https://github.com/CoreBunch/Instatic/tree/main/docs", "https://github.com/CoreBunch/Instatic/blob/main/docs/deployment/docker-image.md"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/screenshot-editor.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/screenshot-content.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/screenshot-dashboard.png"]'
+    kubero.dev/template.source: https://github.com/CoreBunch/Instatic
+    kubero.dev/template.categories: '["cms", "development"]'
+    kubero.dev/template.title: Instatic Starter
+    kubero.dev/template.website: https://instatic.com/
+  labels:
+    manager: kubero
+spec:
+  name: instatic-starter
+  deploymentstrategy: docker
+  addons:
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: instatic
+              owner: instatic
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO instatic
+              - GRANT CREATE ON SCHEMA public TO instatic
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO instatic
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: instatic
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  envVars:
+  - name: DATABASE_URL
+    value: 'postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  - name: PORT
+    value: '3001'
+  - name: STATIC_DIR
+    value: /app/dist
+  - name: UPLOADS_DIR
+    value: /app/uploads
+  # Public origin for Instatic's CSRF check (TLS ends at the platform edge).
+  - name: PUBLIC_ORIGIN
+    value: '{{STACKBLAZE_APP_URL}}'
+  # The platform ingress reaches the pod from private addresses; trust its
+  # X-Forwarded-For so audit logs and per-IP login limits see the real client
+  # (without this every visitor shares the ingress IP). Client IP only, not CSRF.
+  - name: TRUSTED_PROXY_CIDRS
+    value: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+  # Base64 AES-256 key: must decode to exactly 32 bytes. 43 alphanumeric
+  # characters decode to 32 bytes (forgiving base64); 44+ would not.
+  - name: INSTATIC_SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:43}}'
+  # Read only by this template's start command, which completes Instatic's
+  # public first-run setup on first boot so no visitor can claim the site.
+  - name: INSTATIC_ADMIN_EMAIL
+    value: admin@example.com
+  - name: INSTATIC_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: INSTATIC_SITE_NAME
+    value: My Instatic site
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /app/uploads
+    name: '{{STACKBLAZE_APP_NAME}}-uploads'
+    size: 5Gi
+    storageClass: shared
+  cronjobs: []
+  # The collaboration relay and render caches live in the process: one replica.
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  # Starter: smaller reserved size (requests) for one site; limits unchanged. On dev Instatic used 113-118 MiB at 7-11m CPU, before and after sign-in and a media upload.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /health
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '3001'
+    pullPolicy: IfNotPresent
+    repository: ghcr.io/corebunch/instatic
+    tag: 0.0.21
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -e
+      # Migrations run at import time and the server exits if Postgres
+      # refuses the connection, which happens when the add-on starts late.
+      bun -e '
+        const net = require("node:net")
+        const host = process.env.PGHOST, port = Number(process.env.PGPORT)
+        for (let i = 0; i < 150; i++) {
+          const up = await new Promise((done) => {
+            const s = net.connect(port, host)
+            s.setTimeout(2000)
+            s.on("connect", () => { s.destroy(); done(true) })
+            s.on("error", () => done(false))
+            s.on("timeout", () => { s.destroy(); done(false) })
+          })
+          if (up) process.exit(0)
+          console.log(`[stackblaze] waiting for ${host}:${port}`)
+          await Bun.sleep(2000)
+        }
+        console.error("[stackblaze] database not reachable")
+        process.exit(1)
+      '
+      # Upstream CMD, in the background so the first-run setup can be claimed.
+      bun run server/index.ts &
+      pid=$!
+      trap 'kill -TERM "$pid" 2>/dev/null' TERM INT
+      bun -e '
+        const base = `http://127.0.0.1:${process.env.PORT || "3001"}`
+        let ready = false
+        for (let i = 0; i < 300 && !ready; i++) {
+          try { ready = (await fetch(`${base}/health`)).ok } catch {}
+          if (!ready) await Bun.sleep(1000)
+        }
+        if (!ready) { console.error("[stackblaze] server did not become healthy"); process.exit(0) }
+        const status = await (await fetch(`${base}/admin/api/cms/setup/status`)).json()
+        if (!status.needsSetup) { console.log("[stackblaze] first-run setup already complete"); process.exit(0) }
+        const email = process.env.INSTATIC_ADMIN_EMAIL, password = process.env.INSTATIC_ADMIN_PASSWORD
+        const res = await fetch(`${base}/admin/api/cms/setup`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ siteName: process.env.INSTATIC_SITE_NAME, email, password, displayName: "Admin" }),
+        })
+        console.log(`[stackblaze] first-run setup: HTTP ${res.status}`)
+        if (res.status !== 201) process.exit(0)
+        // Setup seeds an empty, unpublished Home page, so the site root answers
+        // {"error":"Not found"}. In this same first boot only (we just set the
+        // password, so sign-in succeeds and no failed attempt is ever recorded),
+        // fill Home with a starter page through the editor API and publish it.
+        // Skipped if anything is already published or Home was edited; the
+        // incremental save is seq-checked, so it never overwrites a newer edit.
+        let cookie = ""
+        const api = async (path, method = "GET", body) => {
+          const r = await fetch(base + path, {
+            method,
+            headers: { ...(body ? { "content-type": "application/json" } : {}), ...(cookie ? { cookie } : {}) },
+            body: body ? JSON.stringify(body) : undefined,
+          })
+          for (const c of r.headers.getSetCookie()) if (c.startsWith("instatic_admin_session=")) cookie = c.split(";")[0]
+          const json = await r.json().catch(() => null)
+          if (!r.ok) throw new Error(`${method} ${path}: HTTP ${r.status}`)
+          return json
+        }
+        try {
+          await api("/admin/api/cms/login", "POST", { email, password })
+          try {
+            const pub = await api("/admin/api/cms/publish/status")
+            const { site, seq } = await api("/admin/api/cms/site")
+            const { rows } = await api("/admin/api/cms/pages")
+            const home = rows.length === 1 && rows[0].slug === "index" ? rows[0] : null
+            const tree = home?.cells?.body
+            const root = tree?.nodes?.[tree.rootNodeId]
+            if (pub.hasPublishedVersion || !root || Object.keys(tree.nodes).length !== 1 || root.children.length) {
+              console.log("[stackblaze] starter page: site already has content, skipped")
+            } else {
+              const node = (moduleId, props) => ({
+                id: crypto.randomUUID(), moduleId, props: { htmlAttributes: {}, ...props },
+                breakpointOverrides: {}, children: [], classIds: [], parentId: root.id,
+              })
+              const kids = [
+                node("base.text", { tag: "h1", text: site.name || process.env.INSTATIC_SITE_NAME }),
+                node("base.text", { tag: "p", text: "Your Instatic site is running." }),
+                node("base.link", { href: "/admin", text: "Open the editor", target: "_self" }),
+              ]
+              const nodes = { [root.id]: { ...root, children: kids.map((k) => k.id) } }
+              for (const k of kids) nodes[k.id] = k
+              await api("/admin/api/cms/site-document", "PUT", {
+                mode: "incremental", site,
+                changedPages: [{ id: home.id, title: home.cells.title || "Home", slug: home.slug, nodes, rootNodeId: root.id }],
+                deletedPageIds: [], changedComponents: [], deletedComponentIds: [], changedLayouts: [], deletedLayoutIds: [],
+                baseSeqs: { [home.id]: home.seq ?? 0 }, shellBaseSeq: seq,
+              })
+              await api("/admin/api/cms/auth/step-up", "POST", { password })
+              await api("/admin/api/cms/publish", "POST", {})
+              console.log("[stackblaze] starter page: published Home")
+            }
+          } finally {
+            await api("/admin/api/cms/logout", "POST", {}).catch(() => {})
+          }
+        } catch (e) {
+          console.error(`[stackblaze] starter page not published: ${e.message}`)
+        }
+      ' || true
+      wait "$pid"
+    run:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false

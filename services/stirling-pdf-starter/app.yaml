@@ -1,0 +1,135 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: 'Stirling-PDF tools at their smallest: the same single service, sized for one person. Start here, and move to the full Stirling-PDF template for heavy or frequent conversions.'
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/icon.png
+    kubero.dev/template.installation: 'Stirling-PDF Starter: the same Stirling-PDF service, config volume and Email as the Stirling-PDF template, with a smaller reserved size (0.1 vCPU, 1 GB) for one person; large conversions can still burst to the same limits. For a larger reserved size, deploy the Stirling-PDF template. Sign in as admin (SECURITY_INITIALLOGIN_USERNAME) with the password generated in SECURITY_INITIALLOGIN_PASSWORD (both under Variables). Login is on from the first start, so the tools and the API are not open to the public; the default admin/stirling account is never created. Change the password under Settings > Account (the variable is only used while no account exists). Five wrong passwords lock that account for two hours; a redeploy clears the lock. Add people under Settings > People; with the Email add-on connected, Stirling PDF can email them an invite link. The free self-hosted tier allows up to 5 user accounts; more users, SSO and an external database need a Stirling PDF licence (premium key). Settings, the user database (H2), signing keys and files saved in the app persist on the shared volume at /configs; saved signatures and custom branding at /customFiles. The AI assistant is off; it needs your own model API key. First start takes 1 to 3 minutes while Java and the Office converter warm up.'
+    kubero.dev/template.links: '["https://docs.stirlingpdf.com/", "https://docs.stirlingpdf.com/Configuration/System%20and%20Security/"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-files.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-merge.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-watermark.png"]'
+    kubero.dev/template.source: https://github.com/Stirling-Tools/Stirling-PDF
+    kubero.dev/template.categories: '["productivity", "utilities", "work"]'
+    kubero.dev/template.title: Stirling-PDF Starter
+    kubero.dev/template.website: https://www.stirlingpdf.com
+  labels:
+    manager: kubero
+  name: stirling-pdf-starter
+spec:
+  name: stirling-pdf-starter
+  deploymentstrategy: docker
+  addons:
+  # Platform email (README "Email contract"). Stirling PDF sends user invites
+  # (Settings > People, "send invite by email"), the welcome mail with a
+  # temporary password and password-changed notices through its mail.* block
+  # (ApplicationProperties.Mail, proprietary EmailService). STARTTLS on 587.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: MAIL_ENABLED
+      value: 'true'
+    - name: MAIL_ENABLEINVITES
+      value: 'true'
+    - name: MAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: MAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: MAIL_USERNAME
+      value: '$(SMTP_USER)'
+    - name: MAIL_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: MAIL_FROM
+      value: '$(SMTP_FROM)'
+    - name: MAIL_STARTTLSENABLE
+      value: 'true'
+    resourceDefinitions: {}
+  envVars:
+  # Login on from the first start. With both initial-login values set,
+  # InitialSecuritySetup creates this admin (firstLogin=false) instead of the
+  # well-known admin/stirling account, before the port opens. Only read while
+  # the user table is empty.
+  - name: SECURITY_ENABLELOGIN
+    value: 'true'
+  - name: SECURITY_INITIALLOGIN_USERNAME
+    value: admin
+  - name: SECURITY_INITIALLOGIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Public URL for invite links, share links and the mobile QR upload.
+  - name: SYSTEM_FRONTENDURL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # An empty list means "allow every origin with credentials" (settings
+  # template note), so pin CORS to the app's own URL.
+  - name: SYSTEM_CORSALLOWEDORIGINS
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Telemetry off: no PostHog, no Scarf pixel, no first-launch prompt.
+  - name: SYSTEM_ENABLEANALYTICS
+    value: 'false'
+  - name: SYSTEM_DEFAULTLOCALE
+    value: en-US
+  # The AI assistant runs a model-driven agent (engine/) and needs the
+  # customer's own model API key; keep it off by default.
+  - name: AIENGINE_ENABLED
+    value: 'false'
+  # Files saved in the app (server-side storage, on by default with login)
+  # go next to the database on the persistent volume instead of /storage.
+  - name: STORAGE_LOCAL_BASEPATH
+    value: /configs/storage
+  - name: TZ
+    value: Etc/UTC
+  # settings.yml, the H2 user database, JWT signing keys, backups and saved
+  # files (/configs/storage); the external database is a licensed feature
+  # (DatabaseLicenseGuard), so H2 on the volume is the free-tier store.
+  # The image starts as root, chowns these to uid 1000 and drops privileges
+  # itself, so no runAsUser.
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /configs
+    name: '{{STACKBLAZE_APP_NAME}}-configs'
+    size: 5Gi
+    storageClass: shared
+  # Saved signatures (customFiles/signatures) and custom branding.
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /customFiles
+    name: '{{STACKBLAZE_APP_NAME}}-custom'
+    size: 1Gi
+    storageClass: shared
+  # H2 holds an exclusive file lock on /configs/stirling-pdf-DB-*.mv.db. With
+  # RollingUpdate the new pod crash-loops on "Database may be already in use"
+  # while the old one keeps the lock, so every redeploy hangs (seen on dev).
+  # Stop the old pod first (kubero-server #2297 + the kuberoapp chart).
+  rolloutStrategy: Recreate
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  # Upstream sizes the standard image at 4 GB (docker/README.md): Java plus
+  # Office Convert (replaced LibreOffice in 3.5) for Office/HTML conversions.
+  # Starter: smaller reserved size (requests) for one person; limits unchanged. On dev Stirling-PDF used about 820 MiB after start and 853 MiB peak through image-to-PDF, compress and a Word-to-PDF (Office converter) run, about 20m CPU idle.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 1Gi
+    limits:
+      cpu: '2'
+      memory: 4Gi
+  healthcheck:
+    enabled: true
+    path: /api/v1/info/status
+    startupSeconds: 600
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '8080'
+    pullPolicy: IfNotPresent
+    repository: docker.io/stirlingtools/stirling-pdf
+    tag: 3.6.0
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
