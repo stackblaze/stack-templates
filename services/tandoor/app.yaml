@@ -68,7 +68,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: tandoor
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -77,7 +77,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: tandoor
-          password: tandoor
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
   - name: SECRET_KEY
     value: tandoor-qa-secret-key-change-me-before-production-use-50chars

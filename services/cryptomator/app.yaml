@@ -77,7 +77,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: cryptomator
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -86,7 +86,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: cryptomator
-          password: cryptomator
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
   - name: QUARKUS_HTTP_PORT
     value: '8080'

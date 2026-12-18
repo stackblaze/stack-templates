@@ -87,7 +87,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: zammad
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -96,7 +96,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: zammad
-          password: zammad
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg

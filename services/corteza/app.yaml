@@ -74,7 +74,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: corteza
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -83,7 +83,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: corteza
-          password: corteza
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   web:
     replicaCount: 1
   worker:

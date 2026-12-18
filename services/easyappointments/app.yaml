@@ -61,7 +61,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
         type: Opaque
         stringData:
-          password: easyappointments
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
@@ -69,7 +69,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
         type: Opaque
         stringData:
-          password: easyappointments
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
   - name: BASE_URL
     value: '{{STACKBLAZE_APP_URL}}'

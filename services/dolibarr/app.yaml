@@ -62,7 +62,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-dolibarr-mysql-root'
         type: Opaque
         stringData:
-          password: dolidbpass
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
@@ -70,7 +70,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-dolibarr-mysql-app'
         type: Opaque
         stringData:
-          password: dolidbpass
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
   - name: DOLI_DB_HOST
     value: '$(MYSQL_HOST)'

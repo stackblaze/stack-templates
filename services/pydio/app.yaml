@@ -70,7 +70,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
         type: Opaque
         stringData:
-          password: pydio
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
@@ -78,7 +78,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
         type: Opaque
         stringData:
-          password: pydio
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
   - name: CELLS_BIND
     value: 0.0.0.0:8080
