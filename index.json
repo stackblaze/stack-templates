@@ -2296,6 +2296,61 @@
    ]
   },
   {
+   "name": "Paperless-ngx Starter",
+   "description": "Paperless-ngx document archive at its smallest: one service, PostgreSQL and Valkey.\nStart here, and move to the full Paperless-ngx template when you need Office documents and emails converted.",
+   "source": "https://github.com/paperless-ngx/paperless-ngx",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/icon.png",
+   "website": "https://docs.paperless-ngx.com/",
+   "installation": "Paperless-ngx at its smallest: one service with PostgreSQL, Valkey (the task queue) and Email. It takes PDFs and images (PNG, JPEG, TIFF, GIF, WebP) and OCRs them. Left out: the Gotenberg and Tika companion services, so Word, Excel, PowerPoint, LibreOffice and .eml files are not accepted; for those, deploy the Paperless-ngx template. Sign in at the app URL as admin with the password in PAPERLESS_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, and public sign-up is off). Change the admin email under My Profile so password resets reach you. OCR runs in English by default (set PAPERLESS_OCR_LANGUAGE, and PAPERLESS_OCR_LANGUAGES for extra language packs). Originals and archived PDFs are stored on the shared volume at /usr/src/paperless/media, the search index and classifier at /usr/src/paperless/data. Password resets, workflow emails and \"send document by email\" go through the Email add-on. AI features are off; turn them on in the app settings with your own model provider.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "productivity",
+    "work",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/screenshot-documents.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/screenshot-document.png"
+   ],
+   "links": [
+    "https://docs.paperless-ngx.com/",
+    "https://docs.paperless-ngx.com/configuration/",
+    "https://docs.paperless-ngx.com/setup/#docker"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 49215,
+   "forks": 3520,
+   "watchers": 163,
+   "issues": 4,
+   "last_updated": "2026-12-12T14:31:15Z",
+   "last_pushed": "2026-12-12T12:19:17Z",
+   "created_at": "2022-02-12T21:56:52Z",
+   "size": 241451,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/paperless-ngx-postgresql-starter/app.yaml",
+   "status": "active",
+   "license": "GNU General Public License v3.0",
+   "spdx_id": "GPL-3.0",
+   "dirname": "paperless-ngx-postgresql-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/paperless-ngx-postgresql-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "homebox",
    "description": "Homebox is the inventory and organization system built for the Home User",
    "source": "https://github.com/sysadminsmedia/homebox",
@@ -5431,6 +5486,57 @@
    ]
   },
   {
+   "name": "Nextcloud Starter",
+   "description": "Nextcloud file sync and sharing at its smallest: one service and Postgres.\nStart here, and move to the full Nextcloud template when more people share files.",
+   "source": "https://github.com/nextcloud/server",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/icon.png",
+   "website": "https://nextcloud.com/",
+   "installation": "Nextcloud at its smallest: one service with Postgres, a data volume and Email. Background jobs (cron.php every 5 minutes) run inside the same service instead of a worker, and there is no Valkey: file locking uses the database, the cache is local to the service (APCu) and PHP sessions are files. That suits a few people; for a separate background worker and Valkey for locking, caching and sessions, deploy the Nextcloud template. Nextcloud installs itself on the first start, before the web server is reachable, so there is no setup wizard for a visitor to claim. Sign in with the username admin and the generated password in NEXTCLOUD_ADMIN_PASSWORD (Variables), then change it under Personal settings > Security. Add people under Accounts; there is no public sign-up. Files live on the data volume (/srv/nextcloud/data), the database on Postgres. The app store is switched off, so admins can enable or disable the bundled apps but can't install new PHP apps from the marketplace; Calendar and Contacts are installed on the first start and updated on each redeploy. Mail (password resets, share notifications) goes through the StackBlaze Email add-on. To serve Nextcloud on your own domain as well, add it to TRUSTED_DOMAINS (space separated) and redeploy.",
+   "architecture": [],
+   "categories": [
+    "storage",
+    "work",
+    "collaboration"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/screenshot-files.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/screenshot-folder.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/screenshot-calendar.png"
+   ],
+   "links": [
+    "https://docs.nextcloud.com/server/latest/admin_manual/",
+    "https://docs.nextcloud.com/server/latest/user_manual/",
+    "https://github.com/nextcloud/docker"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 37512,
+   "forks": 5354,
+   "watchers": 37512,
+   "issues": 3938,
+   "last_updated": "2026-11-14T02:29:02Z",
+   "last_pushed": "2026-11-14T03:47:22Z",
+   "created_at": "2016-06-02T07:44:14Z",
+   "size": 7543064,
+   "language": "PHP",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/nextcloud-starter/app.yaml",
+   "status": "active",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
+   "dirname": "nextcloud-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/nextcloud-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "immich",
    "description": "Self-hosted photo and video backup solution with a mobile-first focus.",
    "source": "https://github.com/immich-app/immich",
@@ -6323,6 +6429,60 @@
    ]
   },
   {
+   "name": "OpenProject Starter",
+   "description": "OpenProject project management at its smallest: one service and PostgreSQL. Start here, and move to the full OpenProject template when your team grows.",
+   "source": "https://github.com/opf/openproject",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/icon.png",
+   "website": "https://www.openproject.org/",
+   "installation": "OpenProject Community Edition (GPL-3.0) at its smallest: one service with PostgreSQL, a volume for attachments and Email. The background worker (mail, exports, notifications, scheduled jobs) runs inside the same service instead of its own, and there is no Valkey: the cache lives in the service. That suits a small team; for a separate worker and a shared Valkey cache, deploy the OpenProject template. Sign in at your app URL with the login admin and the password generated in OPENPROJECT_SEED__ADMIN__USER__PASSWORD (under Variables). The first start loads the database and upstream's demo projects, then creates this admin; later starts never change it. Change the admin email (admin@example.net) under My account so notifications reach you. Self-registration is off (OPENPROJECT_SELF__REGISTRATION=0): invite teammates under Administration > Users. Attachments are stored on the volume at /var/openproject/assets. If you add a custom domain, set OPENPROJECT_HOST__NAME to it. Features marked Enterprise add-on need a paid OpenProject Enterprise licence, and real-time collaborative editing of documents is not included. The AI (LLM) features and the MCP server (/mcp) are off; an admin can turn MCP on under Administration. The first start takes a few minutes.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "productivity",
+    "work",
+    "collaboration"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/screenshot-gantt.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/screenshot-board.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/screenshot-work-package.png"
+   ],
+   "links": [
+    "https://www.openproject.org/docs/installation-and-operations/installation/docker/",
+    "https://www.openproject.org/docs/installation-and-operations/configuration/environment/",
+    "https://www.openproject.org/enterprise-edition/"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 18221,
+   "forks": 3934,
+   "watchers": 256,
+   "issues": 342,
+   "last_updated": "2026-12-12T20:47:44Z",
+   "last_pushed": "2026-12-12T20:24:46Z",
+   "created_at": "2012-11-28T09:59:11Z",
+   "size": 3303202,
+   "language": "Ruby",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject-starter/app.yaml",
+   "status": "active",
+   "license": "GNU General Public License v3.0",
+   "spdx_id": "GPL-3.0",
+   "dirname": "openproject-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "matomo",
    "description": "Full-featured PHP analytics platform \u2014 privacy-focused alternative to Google Analytics.",
    "source": "https://github.com/matomo-org/matomo",
@@ -7065,6 +7225,59 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "GlitchTip Starter",
+   "description": "GlitchTip error tracking at its smallest: one service and PostgreSQL. Start here, and move to the full GlitchTip template when event volume grows.",
+   "source": "https://gitlab.com/glitchtip/glitchtip-backend",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/icon.png",
+   "website": "https://glitchtip.com/",
+   "installation": "Sign in at your app URL with the email in DJANGO_SUPERUSER_EMAIL (your account email) and the generated password in DJANGO_SUPERUSER_PASSWORD (both under Variables). This admin is created on the first start before the app serves any page, and open sign-up is off (ENABLE_USER_REGISTRATION=false), so nobody else can register or claim the instance. To add people, create their account in the Django admin at /admin/ (Users, Add user; tell them to change the password), then invite them to your organization: with sign-up off GlitchTip only invites existing accounts. After signing in, create an organization and a project, then copy the project's DSN into any Sentry SDK (Python, JavaScript, PHP, Go, Ruby, .NET, Java and more): errors show up as issues with their stack traces. Invites, password resets and alert emails go through the Email add-on, with links built from GLITCHTIP_DOMAIN (the app URL; set it to your custom domain, add that host to ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS and redeploy if you add one). Uptime monitors and heartbeat checks are included. This is the open-source GlitchTip (MIT) from the official glitchtip/glitchtip image, with no feature limits; a small \"Support GlitchTip\" banner is upstream's donation request. The MCP server for AI assistants is off (GLITCHTIP_ENABLE_MCP=false). One process serves the web app and runs the background tasks; events and issues live in PostgreSQL, and uploaded source maps and debug files on the volume at /code/uploads. Events are kept for 90 days (GLITCHTIP_RETENTION_DAYS). This starter has no Valkey: the task queue and the cache live in PostgreSQL (upstream's database mode), which suits low and moderate event volume; for Valkey as task queue and cache, deploy the GlitchTip template.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "development",
+    "monitoring"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-issues.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-stacktrace.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-uptime.png"
+   ],
+   "links": [
+    "https://glitchtip.com/documentation",
+    "https://glitchtip.com/documentation/install",
+    "https://glitchtip.com/sdkdocs"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 370,
+   "forks": 315,
+   "watchers": 370,
+   "issues": 0,
+   "last_updated": "2026-12-14T10:18:31Z",
+   "last_pushed": "2026-12-14T10:18:31Z",
+   "created_at": "2019-11-20T23:44:54Z",
+   "size": 0,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip-starter/app.yaml",
+   "status": "active",
+   "license": "MIT",
+   "spdx_id": "MIT",
+   "dirname": "glitchtip-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip-starter/app.yaml"
     }
    ]
   },
@@ -9862,6 +10075,57 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "InvenTree Starter",
+   "description": "InvenTree inventory management at its smallest: one service and PostgreSQL. Start here, and move to the full InvenTree template when more people use it.",
+   "source": "https://github.com/inventree/InvenTree",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/icon.png",
+   "website": "https://inventree.org",
+   "installation": "InvenTree at its smallest: one service with PostgreSQL, a volume and Email. The background worker (django-q2: emails, notifications, reports, scheduled jobs) runs inside the same service with one worker process, and there is no Valkey: tasks queue in PostgreSQL and the cache is per process. That suits a small team; for a separate worker and a shared Valkey cache and task broker, deploy the InvenTree template. Sign in at your app URL as admin with the generated password in INVENTREE_ADMIN_PASSWORD (under Variables). The admin account is created on the first start; sign-up is off, so nobody else can create an account until you invite users under Admin Center > Users or turn registration on in System Settings > Login. Password reset and notification emails go through the Email add-on. This is the open-source InvenTree from the official inventree/inventree image (MIT, no feature limits). Static files, uploaded images and attachments live on the volume at /home/inventree/data. Database migrations run on every start. Plugins are off; to use them set INVENTREE_PLUGINS_ENABLED to True and redeploy. To use a custom domain, change INVENTREE_SITE_URL to it.",
+   "architecture": [],
+   "categories": [
+    "erp",
+    "work",
+    "productivity"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-parts.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-build.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-po.png"
+   ],
+   "links": [
+    "https://docs.inventree.org/en/stable/",
+    "https://docs.inventree.org/en/stable/start/config/",
+    "https://docs.inventree.org/en/stable/api/"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 8189,
+   "forks": 1693,
+   "watchers": 75,
+   "issues": 136,
+   "last_updated": "2026-12-14T03:13:47Z",
+   "last_pushed": "2026-12-14T06:14:02Z",
+   "created_at": "2017-03-23T01:44:10Z",
+   "size": 414467,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "inventree-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree-starter/app.yaml"
     }
    ]
   },
