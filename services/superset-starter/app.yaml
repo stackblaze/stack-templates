@@ -1,0 +1,168 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: superset-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: "Apache Superset at its smallest: one Superset service and PostgreSQL, with an on-disk cache instead of Valkey.\nStart here, and move to the full Apache Superset template when you need a shared Redis-compatible cache."
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/superset/icon.png
+    kubero.dev/template.installation: "One Superset 6.1.0 service with PostgreSQL. Charts, dashboard filter state and explore data are cached on the service's own disk (emptied when the service restarts, so the first chart load after a restart is slower); the full template adds Valkey. No Celery worker runs, so alerts, scheduled reports and async SQL Lab queries are not available. Sign in as admin with the password generated in ADMIN_PASSWORD (under Variables). The first start runs migrations and takes several minutes. SUPERSET_SECRET_KEY is generated at deploy and encrypts saved database credentials, so never change it. For more people and heavier dashboards, deploy the Apache Superset template."
+    kubero.dev/template.links: '["https://superset.apache.org/docs/intro"]'
+    kubero.dev/template.screenshots: '["https://superset.apache.org/img/superset-logo-horiz.svg"]'
+    kubero.dev/template.source: https://github.com/apache/superset
+    kubero.dev/template.categories: '["data", "utilities", "work"]'
+    kubero.dev/template.title: "Apache Superset Starter"
+    kubero.dev/template.website: https://superset.apache.org/
+  labels:
+    manager: kubero
+spec:
+  name: superset-starter
+  deploymentstrategy: docker
+  addons:
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: superset
+              owner: superset
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO superset
+              - GRANT CREATE ON SCHEMA public TO superset
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO superset
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: superset
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  envVars:
+  # Signs sessions and encrypts saved database credentials; never change it
+  # after the first start.
+  - name: SUPERSET_SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:48}}'
+  - name: SUPERSET_LOAD_EXAMPLES
+    value: 'no'
+  - name: SUPERSET_ENV
+    value: production
+  - name: FLASK_DEBUG
+    value: 'false'
+  - name: ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: PYTHONPATH
+    value: /app/pythonpath:/app/docker/pythonpath_dev
+  - name: SUPERSET__SQLALCHEMY_DATABASE_URI
+    value: 'postgresql+psycopg2://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  - name: DATABASE_DIALECT
+    value: postgresql
+  - name: DATABASE_HOST
+    value: '$(PGHOST)'
+  - name: DATABASE_PORT
+    value: '$(PGPORT)'
+  - name: DATABASE_DB
+    value: '$(PGDATABASE)'
+  - name: DATABASE_USER
+    value: '$(PGUSER)'
+  - name: DATABASE_PASSWORD
+    value: '$(PGPASSWORD)'
+  extraVolumes: []
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  # Starter: smaller reservation, same limits. Measured ~280 MiB RSS on dev
+  # (6.1.0, after SQL Lab queries and cached chart data).
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: '1'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /login/
+    startupSeconds: 900
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '8088'
+    pullPolicy: IfNotPresent
+    repository: docker.io/apache/superset
+    run:
+      securityContext:
+        runAsNonRoot: false
+        runAsUser: 0
+        readOnlyRootFilesystem: false
+    # Pinned (latest was 6.1.0, same digest, on 2026-12-18).
+    tag: 6.1.0
+    # Starter: no Valkey. The full template points REDIS_HOST at Valkey for
+    # upstream's docker/pythonpath_dev/superset_config.py, but the 6.1.0 image
+    # does not ship /app/docker/pythonpath_dev, so that config never loads
+    # and Superset runs on its defaults (no cache at all). Here
+    # /app/pythonpath/superset_config.py (first on PYTHONPATH) turns on a
+    # FileSystemCache on the container's disk for charts, filter state and
+    # explore form data. Celery is not run in either template.
+    command:
+    - sh
+    - -c
+    - |
+      set -e
+      mkdir -p /app/pythonpath /app/superset_home/cache
+      cat > /app/pythonpath/superset_config.py <<'PY'
+      CACHE_CONFIG = {
+          "CACHE_TYPE": "FileSystemCache",
+          "CACHE_DIR": "/app/superset_home/cache",
+          "CACHE_DEFAULT_TIMEOUT": 300,
+          "CACHE_KEY_PREFIX": "superset_",
+      }
+      DATA_CACHE_CONFIG = CACHE_CONFIG
+      THUMBNAIL_CACHE_CONFIG = CACHE_CONFIG
+      FILTER_STATE_CACHE_CONFIG = CACHE_CONFIG
+      EXPLORE_FORM_DATA_CACHE_CONFIG = CACHE_CONFIG
+      PY
+      /app/docker/docker-bootstrap.sh
+      superset db upgrade
+      superset fab create-admin --username admin --email admin@example.com --password "$ADMIN_PASSWORD" --firstname Superset --lastname Admin || true
+      superset init
+      exec /app/docker/docker-bootstrap.sh app-gunicorn

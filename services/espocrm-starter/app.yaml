@@ -1,0 +1,135 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: espocrm-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: "EspoCRM at its smallest: one EspoCRM service and MariaDB, with EspoCRM's built-in file cache instead of Valkey.\nStart here, and move to the full EspoCRM template when you want a Redis-compatible cache."
+    kubero.dev/template.icon: https://avatars.githubusercontent.com/u/8108711?s=200&v=4
+    kubero.dev/template.installation: "One EspoCRM 10.1.7 service (official espocrm/espocrm image, Apache) with MariaDB; EspoCRM only supports MySQL/MariaDB. The full template adds Valkey as a cache; here EspoCRM uses its own file cache, which is all a small team needs. Sign in as admin with the password generated in ESPOCRM_ADMIN_PASSWORD (under Variables); the admin is created on the first start. Uploads, configuration and logs live on the data volume, customizations and extensions on the custom volumes. Like the full template, this one does not run EspoCRM's scheduled jobs (email fetching, reminders, workflows on a timer); everything you do in the app works without them. Configure outgoing email in Administration > Outbound Emails. For a Valkey cache, deploy the EspoCRM template."
+    kubero.dev/template.links: '["https://docs.espocrm.com/administration/docker/installation/",
+      "https://hub.docker.com/r/espocrm/espocrm"]'
+    kubero.dev/template.screenshots: '["http://www.espocrm.com/images/free-crm-social.jpg"]'
+    kubero.dev/template.source: https://github.com/espocrm/espocrm
+    kubero.dev/template.categories: '["crm", "work", "productivity"]'
+    kubero.dev/template.title: "EspoCRM Starter"
+    kubero.dev/template.website: https://www.espocrm.com
+  labels:
+    manager: kubero
+spec:
+  name: espocrm-starter
+  deploymentstrategy: docker
+  addons:
+  - displayName: MariaDB
+    env: []
+    icon: /img/addons/mysql.svg
+    id: kubero-operator
+    kind: MariaDB
+    resourceDefinitions:
+      MariaDB:
+        apiVersion: k8s.mariadb.com/v1alpha1
+        kind: MariaDB
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mysql'
+        spec:
+          metrics:
+            enabled: true
+          rootPasswordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
+            key: password
+          database: espocrm
+          username: espocrm
+          passwordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+            key: password
+          storage:
+            size: 5Gi
+            storageClassName: fast
+          replicas: 1
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+      rootSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  envVars:
+  - name: ESPOCRM_DATABASE_PLATFORM
+    value: Mysql
+  - name: ESPOCRM_DATABASE_HOST
+    value: '$(MYSQL_HOST)'
+  - name: ESPOCRM_DATABASE_PORT
+    value: '$(MYSQL_PORT)'
+  - name: ESPOCRM_DATABASE_NAME
+    value: '$(MYSQL_DATABASE)'
+  - name: ESPOCRM_DATABASE_USER
+    value: '$(MYSQL_USER)'
+  - name: ESPOCRM_DATABASE_PASSWORD
+    value: '$(MYSQL_PASSWORD)'
+  - name: ESPOCRM_SITE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: ESPOCRM_ADMIN_USERNAME
+    value: admin
+  - name: ESPOCRM_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Starter: no Valkey. EspoCRM's default cache is files in data/cache
+  # (on the data volume); the full template switches it to Redis.
+  - name: ESPOCRM_CONFIG_USE_CACHE
+    value: 'true'
+  # EspoCRM 10 refuses to start with /var/www/html mounted ("LEGACY
+  # INSTALLATION METHOD DETECTED", espocrm-docker 10.1/apache/
+  # docker-entrypoint.sh): it wants data, custom and client/custom mounted
+  # separately, and keeps the application code in the image.
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /var/www/html/data
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 5Gi
+    storageClass: shared
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /var/www/html/custom
+    name: '{{STACKBLAZE_APP_NAME}}-custom'
+    size: 1Gi
+    storageClass: shared
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /var/www/html/client/custom
+    name: '{{STACKBLAZE_APP_NAME}}-client-custom'
+    size: 1Gi
+    storageClass: shared
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  image:
+    containerPort: '80'
+    pullPolicy: IfNotPresent
+    repository: docker.io/espocrm/espocrm
+    # Pinned: the full template follows the floating `apache` tag, which was
+    # 10.1.7-apache (same digest) on 2026-12-18.
+    tag: 10.1.7-apache
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
