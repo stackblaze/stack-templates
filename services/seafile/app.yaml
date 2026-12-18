@@ -10,8 +10,8 @@ metadata:
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/seafile/icon.png
     kubero.dev/template.installation: 'Change SEAFILE_ADMIN_EMAIL and SEAFILE_ADMIN_PASSWORD.
       SEAFILE_SERVER_HOSTNAME must be just the hostname (no https://, e.g. seafile.example.com).
-      DB_ROOT_PASSWD must match the MariaDB root password from the add-on (default:
-      seafile). On first start, Seafile auto-creates its databases (seafile, seahub,
+      DB_ROOT_PASSWD holds the MariaDB root password, generated for each deploy together
+      with the add-on''s root password. On first start, Seafile auto-creates its databases (seafile, seahub,
       ccnet). The seafile-data volume holds all uploaded files. SEAFILE_SERVER_LETSENCRYPT=false
       because TLS is handled by the kubero ingress.'
     kubero.dev/template.links: '["https://manual.seafile.com/"]'
@@ -66,7 +66,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-db-root'
         type: Opaque
         stringData:
-          password: seafile
+          password: '{{STACKBLAZE_GEN_SHARED:SEAFILE_DB_ROOT_PASSWORD:ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
@@ -74,12 +74,12 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-db-app'
         type: Opaque
         stringData:
-          password: seafile
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
   - name: DB_HOST
     value: '$(MYSQL_HOST)'
   - name: DB_ROOT_PASSWD
-    value: seafile
+    value: '{{STACKBLAZE_GEN_SHARED:SEAFILE_DB_ROOT_PASSWORD:ALNUM:24}}'
   - name: TIME_ZONE
     value: Etc/UTC
   - name: SEAFILE_ADMIN_EMAIL

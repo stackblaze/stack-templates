@@ -61,7 +61,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-monica-mysql-root'
         type: Opaque
         stringData:
-          password: monica
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
@@ -69,7 +69,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-monica-mysql-app'
         type: Opaque
         stringData:
-          password: monica
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
   - name: APP_ENV
     value: production

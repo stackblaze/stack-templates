@@ -21,7 +21,7 @@ metadata:
       \ (bigcapital-mysql:3306, app uses MySQL\u2014not Postgres) and Valkey/Redis\
       \ (rfr-bigcapital-valkey-readwrite:6379, no password) used for both cache and\
       \ the BullMQ job queue. BEFORE exposing publicly ROTATE: JWT_SECRET (openssl\
-      \ rand -hex 32) and the MariaDB password (default 'bigcapital'). Set BASE_URL\
+      \ rand -hex 32). The MariaDB password is generated for each deploy. Set BASE_URL\
       \ to your public URL (pre-filled with {{STACKBLAZE_APP_URL}}). After the stack is\
       \ up, browse to the gateway URL and create the first account (no default account\
       \ exists); set SIGNUP_DISABLED=true afterward to lock down registration. Optional\
@@ -80,7 +80,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
         type: Opaque
         stringData:
-          password: bigcapital
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
@@ -88,7 +88,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
         type: Opaque
         stringData:
-          password: bigcapital
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg

@@ -69,7 +69,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: forgejo
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -78,7 +78,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: forgejo
-          password: forgejo
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   cronjobs: []
   deploymentstrategy: docker
   envVars:
@@ -105,7 +105,7 @@ spec:
   - name: FORGEJO__database__USER
     value: forgejo
   - name: FORGEJO__database__PASSWD
-    value: forgejo
+    value: '$(PGPASSWORD)'
   # Built-in SSH server (in-process, runs as the git user — no root sshd).
   # Listens on SSH_LISTEN_PORT inside the pod; SSH_PORT/SSH_DOMAIN are what
   # Forgejo advertises in the ssh:// clone URL. Reached off-cluster through the

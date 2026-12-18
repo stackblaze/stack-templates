@@ -86,7 +86,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: dittofeed
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -95,7 +95,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: dittofeed
-          password: dittofeed
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: ClickHouse
     env: []
     icon: /img/addons/clickhouse.svg
@@ -110,7 +110,7 @@ spec:
         spec:
           configuration:
             users:
-              admin/password: dittofeed
+              admin/password: '{{STACKBLAZE_GEN_SHARED:DITTOFEED_CLICKHOUSE_PASSWORD:ALNUM:24}}'
               admin/networks/ip:
               - 0.0.0.0/0
             clusters:
@@ -173,7 +173,7 @@ spec:
   - name: CLICKHOUSE_USER
     value: admin
   - name: CLICKHOUSE_PASSWORD
-    value: dittofeed
+    value: '{{STACKBLAZE_GEN_SHARED:DITTOFEED_CLICKHOUSE_PASSWORD:ALNUM:24}}'
   - name: CLICKHOUSE_DATABASE
     value: '$(PGDATABASE)'
   # The Temporal companion app below (gRPC). Sibling apps of a catalog group

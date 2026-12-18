@@ -59,7 +59,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: keila
+          password: '{{STACKBLAZE_GEN_SHARED:KEILA_POSTGRES_PASSWORD:ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -68,7 +68,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: keila
+          password: '{{STACKBLAZE_GEN_SHARED:KEILA_POSTGRES_PASSWORD:ALNUM:24}}'
   cronjobs: []
   deploymentstrategy: docker
   envVars:

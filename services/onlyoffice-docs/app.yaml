@@ -71,7 +71,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: onlyoffice
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -80,7 +80,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: onlyoffice
-          password: onlyoffice
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: RabbitMQ
     env: []
     icon: /img/addons/rabbitmq.svg
@@ -106,7 +106,7 @@ spec:
           rabbitmq:
             additionalConfig: |
               default_user = onlyoffice
-              default_pass = onlyoffice
+              default_pass = {{STACKBLAZE_GEN_SHARED:ONLYOFFICE_RABBITMQ_PASSWORD:ALNUM:24}}
               disk_free_limit.absolute = 200MB
   - displayName: Valkey
     env: []
@@ -153,7 +153,7 @@ spec:
   - name: AMQP_TYPE
     value: rabbitmq
   - name: AMQP_URI
-    value: 'amqp://onlyoffice:onlyoffice@{{STACKBLAZE_APP_NAME}}-ncmq:5672'
+    value: 'amqp://onlyoffice:{{STACKBLAZE_GEN_SHARED:ONLYOFFICE_RABBITMQ_PASSWORD:ALNUM:24}}@{{STACKBLAZE_APP_NAME}}-ncmq:5672'
   - name: REDIS_SERVER_HOST
     value: '$(REDISHOST)'
   - name: REDIS_SERVER_PORT

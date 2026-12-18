@@ -82,7 +82,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: lightdash
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -91,7 +91,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: lightdash
-          password: lightdash
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: RustFS
     env: []
     icon: /img/addons/rustfs.svg
@@ -132,7 +132,7 @@ spec:
         type: Opaque
         stringData:
           accesskey: lightdashadmin
-          secretkey: changeme
+          secretkey: '{{STACKBLAZE_GEN_SHARED:LIGHTDASH_S3_SECRET_KEY:ALNUM:24}}'
   envVars:
   - name: LIGHTDASH_SECRET
     value: replace-with-openssl-rand-base64-32
@@ -161,7 +161,7 @@ spec:
   - name: S3_ACCESS_KEY
     value: lightdashadmin
   - name: S3_SECRET_KEY
-    value: changeme
+    value: '{{STACKBLAZE_GEN_SHARED:LIGHTDASH_S3_SECRET_KEY:ALNUM:24}}'
   - name: S3_FORCE_PATH_STYLE
     value: 'true'
   extraVolumes: []

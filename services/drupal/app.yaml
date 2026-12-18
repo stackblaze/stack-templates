@@ -7,15 +7,14 @@ metadata:
     kubero.dev/template.description: Drupal is an open-source content management framework
       for building websites, intranets and digital experiences.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/drupal/icon.png
-    kubero.dev/template.installation: The official drupal image installs interactively
-      via the web setup wizard on first run; complete the wizard at the app URL. On
-      the database step choose PostgreSQL and enter host '{{STACKBLAZE_APP_NAME}}-postgresql' (the ProxySQL pooler, not `-rw`),
-      port 5432, database/user/password 'drupal' (rotate the postgres add-on credentials
-      and the wizard admin password after setup). Drupal writes settings.php and uploaded
-      files under /var/www/html/sites, which is persisted by the drupal-sites volume.
-      For production, increase PHP memory_limit and the app pod size for large sites.
-      No external object store or search engine is required for a base install (add
-      Solr/Search API later if needed).
+    kubero.dev/template.installation: 'The official drupal image installs interactively via the web setup
+      wizard on first run; complete the wizard at the app URL. On the database step choose PostgreSQL and
+      enter host ''{{STACKBLAZE_APP_NAME}}-postgresql'' (the ProxySQL pooler, not `-rw`), port 5432, database
+      and user ''drupal'', and the password from the database''s Access panel (Password, Reveal: it is generated
+      for each deploy); rotate the wizard admin password after setup. Drupal writes settings.php and uploaded
+      files under /var/www/html/sites, which is persisted by the drupal-sites volume. For production, increase
+      PHP memory_limit and the app pod size for large sites. No external object store or search engine is
+      required for a base install (add Solr/Search API later if needed).'
     kubero.dev/template.links: '["https://www.drupal.org/docs/getting-started", "https://github.com/docker-library/docs/blob/master/drupal/README.md"]'
     kubero.dev/template.screenshots: '["https://new.drupal.org/themes/contrib/bluecheese/images/drupal_meta_image.png"]'
     kubero.dev/template.source: https://github.com/drupal/drupal
@@ -70,7 +69,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: drupal
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -79,7 +78,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: drupal
-          password: drupal
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
   - name: DRUPAL_DATABASE_DRIVER
     value: pgsql

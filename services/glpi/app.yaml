@@ -61,7 +61,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
         type: Opaque
         stringData:
-          password: glpi
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
@@ -69,7 +69,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
         type: Opaque
         stringData:
-          password: glpi
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
   - name: GLPI_DB_HOST
     value: '$(MYSQL_HOST)'

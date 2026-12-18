@@ -7,11 +7,11 @@ metadata:
     kubero.dev/template.description: Self-hosted Atuin sync server for encrypted shell
       history backup and sync across machines.
     kubero.dev/template.icon: https://avatars.githubusercontent.com/u/122059230?s=200&v=4
-    kubero.dev/template.installation: ATUIN_OPEN_REGISTRATION is true for first boot
-      so you can run `atuin register` against {{STACKBLAZE_APP_URL}} (include port 8888
-      in sync_address if not using the Kubero ingress URL). Set ATUIN_OPEN_REGISTRATION=false
-      after creating accounts. Rotate the default postgres password (atuin) before
-      production. Server config persists on the /config volume.
+    kubero.dev/template.installation: 'ATUIN_OPEN_REGISTRATION is true for first boot so you can run `atuin
+      register` against {{STACKBLAZE_APP_URL}} (include port 8888 in sync_address if not using the Kubero
+      ingress URL). Set ATUIN_OPEN_REGISTRATION=false after creating accounts. The Postgres password is generated
+      for each deploy (copy it from the database''s Access panel: Password, Reveal). Server config persists
+      on the /config volume.'
     kubero.dev/template.links: '["https://docs.atuin.sh/cli/self-hosting/server-setup/",
       "https://docs.atuin.sh/cli/self-hosting/docker/"]'
     kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/atuinsh/atuin/main/demo.gif"]'
@@ -71,7 +71,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: atuin
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -80,7 +80,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: atuin
-          password: atuin
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   envVars:
   - name: ATUIN_HOST
     value: 0.0.0.0
