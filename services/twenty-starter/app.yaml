@@ -1,0 +1,236 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: twenty-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: "Twenty CRM at its smallest: the Twenty server and its job worker sized for a small team, with PostgreSQL and Valkey.\nStart here, and move to the full Twenty CRM template when more people use it."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/icon.png
+    kubero.dev/template.installation: The same Twenty server, job worker, PostgreSQL
+      and Valkey as the Twenty CRM template, with smaller starting sizes (0.1 vCPU
+      and 1 GB requested per service instead of 0.5 vCPU and 1.5 GB; the 2 vCPU /
+      3 GB limits are unchanged), so it costs less while one team uses it and can
+      be slower under heavy load or imports. Open your app URL and choose Sign up to
+      create the first user and workspace; set IS_SIGN_UP_DISABLED to true afterwards
+      if no one else should sign up. APP_SECRET is generated at deploy; do not change
+      it. All environment variables are described at
+      https://twenty.com/developers/section/self-hosting/self-hosting-var. For more
+      users, deploy the Twenty CRM template.
+    kubero.dev/template.links: '["https://twenty.com/user-guide", "https://twenty.com/developers"]'
+    kubero.dev/template.screenshots: '["https://media.stackblaze.cloud/templates/twenty/demo.mp4", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/dashboard.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-people.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-opportunities.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-tasks.png"]'
+    kubero.dev/template.source: https://github.com/twentyhq/twenty
+    kubero.dev/template.categories: '["productivity", "work" ]'
+    kubero.dev/template.title: "Twenty CRM Starter"
+    kubero.dev/template.website: https://twenty.com/
+  labels:
+    manager: kubero
+spec:
+  name: twenty-starter
+  deploymentstrategy: docker
+  envVars:
+  - name: FRONT_BASE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: SERVER_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: ENABLE_DB_MIGRATIONS
+    value: 'true'
+  - name: CACHE_STORAGE_TYPE
+    value: redis
+  - name: API_RATE_LIMITING_TTL
+    value: '100'
+  - name: API_RATE_LIMITING_LIMIT
+    value: '100'
+  - name: APP_SECRET
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  - name: POSTGRES_ADMIN_PASSWORD
+    value: '$(PGPASSWORD)'
+  - name: PG_DATABASE_URL
+    value: 'postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  - name: IS_SIGN_UP_DISABLED
+    value: 'false'
+  - name: PASSWORD_RESET_TOKEN_EXPIRES_IN
+    value: 5m
+  - name: WORKSPACE_INACTIVE_DAYS_BEFORE_NOTIFICATION
+    value: '365'
+  - name: WORKSPACE_INACTIVE_DAYS_BEFORE_SOFT_DELETION
+    value: '380'
+  - name: WORKSPACE_INACTIVE_DAYS_BEFORE_DELETION
+    value: '400'
+  - name: STORAGE_TYPE
+    value: local
+  - name: SIGN_IN_PREFILLED
+    value: 'false'
+  - name: DEBUG_MODE
+    value: 'false'
+  - name: TELEMETRY_ENABLED
+    value: 'true'
+  - name: NODE_OPTIONS
+    value: --max-old-space-size=1536
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /app/docker-data/
+    name: '{{STACKBLAZE_APP_NAME}}-data-volume'
+    size: 1Gi
+    storageClass: shared
+  cronjobs: []
+  addons:
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: twenty
+              owner: twenty
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO twenty
+              - GRANT CREATE ON SCHEMA public TO twenty
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO twenty
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: twenty
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - displayName: Valkey
+    env: []
+    icon: /img/addons/redis.svg
+    id: kubero-operator
+    kind: Valkey
+    resourceDefinitions:
+      Valkey:
+        apiVersion: rds.valkey.buf.red/v1alpha1
+        kind: Valkey
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-valkey'
+        spec:
+          version: '8.0'
+          arch: replica
+          replicas:
+            shards: 1
+            replicasOfShard: 1
+          access:
+            serviceType: ClusterIP
+          storage:
+            capacity: 1Gi
+            storageClassName: fast
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+  # Platform email. No resources: the platform provisions the sending login
+  # and injects SMTP_*; `env` maps Twenty's own variable names onto it and is
+  # applied ONLY while the Email add-on is live (paid plans). Without it
+  # Twenty stays on its default `logger` driver and simply doesn't send.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: EMAIL_DRIVER
+      value: smtp
+    - name: EMAIL_SMTP_HOST
+      value: '$(SMTP_HOST)'
+    - name: EMAIL_SMTP_PORT
+      value: '$(SMTP_PORT)'
+    - name: EMAIL_SMTP_USER
+      value: '$(SMTP_USER)'
+    - name: EMAIL_SMTP_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: EMAIL_FROM_ADDRESS
+      value: '$(SMTP_FROM)'
+    - name: EMAIL_FROM_NAME
+      value: Twenty
+    resourceDefinitions: {}
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 1
+  image:
+    containerPort: '3000'
+    pullPolicy: IfNotPresent
+    # docker.io so zone nodes mirror through the regional zot
+    # (registry.<region>/v2/docker). Not registry.stackblaze.cloud (sfo, 503).
+    repository: docker.io/twentycrm/twenty
+    tag: v2.16.1
+    # The chart gives web and worker the same command and only sets
+    # PROC_TYPE, so branch on it. Without this the "worker" was a second API
+    # server (the image's default `node dist/main`) and Twenty's BullMQ
+    # queues — invitation emails, workflows, webhooks, sync — were never
+    # consumed. Web goes through the image entrypoint (DB migrations + cron
+    # registration); the worker skips both, as upstream's compose does.
+    command:
+      - sh
+      - -c
+      - >-
+        if [ "$PROC_TYPE" = worker ]; then
+          exec node dist/queue-worker/queue-worker;
+        else
+          exec /app/entrypoint.sh node dist/main;
+        fi
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
+  # Starter size: requests cover one team's use (web and worker each used
+  # about 800-870 MiB on dev), the limits are the full template's, so imports
+  # and migrations can still burst.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 1Gi
+    limits:
+      cpu: '2'
+      memory: 3Gi
+  healthcheck:
+    enabled: true
+    path: /
+    # First-boot migrations exceed 10 min at 1 CPU — the startup probe killed
+    # the web pod at exactly the 600s deadline (QA repro: exit 137). Only the
+    # web container migrates now (see image.command); the worker has no probe
+    # and simply restarts until the schema exists.
+    startupSeconds: 1500
+    timeoutSeconds: 5
+    periodSeconds: 10

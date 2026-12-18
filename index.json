@@ -248,6 +248,58 @@
    ]
   },
   {
+   "name": "Twenty CRM Starter",
+   "description": "Twenty CRM at its smallest: the Twenty server and its job worker sized for a small team, with PostgreSQL and Valkey.\nStart here, and move to the full Twenty CRM template when more people use it.",
+   "source": "https://github.com/twentyhq/twenty",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/icon.png",
+   "website": "https://twenty.com/",
+   "installation": "The same Twenty server, job worker, PostgreSQL and Valkey as the Twenty CRM template, with smaller starting sizes (0.1 vCPU and 1 GB requested per service instead of 0.5 vCPU and 1.5 GB; the 2 vCPU / 3 GB limits are unchanged), so it costs less while one team uses it and can be slower under heavy load or imports. Open your app URL and choose Sign up to create the first user and workspace; set IS_SIGN_UP_DISABLED to true afterwards if no one else should sign up. APP_SECRET is generated at deploy; do not change it. All environment variables are described at https://twenty.com/developers/section/self-hosting/self-hosting-var. For more users, deploy the Twenty CRM template.",
+   "architecture": [],
+   "categories": [
+    "productivity",
+    "work"
+   ],
+   "screenshots": [
+    "https://media.stackblaze.cloud/templates/twenty/demo.mp4",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-people.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-opportunities.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-tasks.png"
+   ],
+   "links": [
+    "https://twenty.com/user-guide",
+    "https://twenty.com/developers"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 45686,
+   "forks": 6373,
+   "watchers": 45686,
+   "issues": 127,
+   "last_updated": "2026-05-11T12:49:22Z",
+   "last_pushed": "2026-05-11T12:49:17Z",
+   "created_at": "2022-12-01T13:04:40Z",
+   "size": 1193726,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/twenty-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "twenty-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/twenty-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "n8n Automation",
    "description": "Automate repetitive work and connect your apps, APIs, and data with visual workflows.\nA powerful alternative to Zapier and Make.",
    "source": "https://github.com/n8n-io/n8n",
