@@ -200,9 +200,16 @@ spec:
   # 0.5 vCPU cap that takes longer than the platform's 90 s start-up default,
   # so the probe restarted it mid-migration (exit 143) until the rollout gave
   # up. Five minutes covers a cold first boot.
+  # Probe n8n's readiness endpoint, not "/": while n8n starts (database
+  # migrations) it serves an "n8n is starting up" page with 200 on every path,
+  # so "/" marked the pod ready while /rest/* still answered 404 and the
+  # owner setup failed. Readiness answers 503 until the database is connected
+  # and migrated. The chart uses this path for the liveness probe too: a
+  # database outage longer than about 9 s restarts n8n, which then waits for
+  # the database under the startup probe.
   healthcheck:
     enabled: true
-    path: /
+    path: /n8n-healthz/readiness
     startupSeconds: 300
     timeoutSeconds: 5
     periodSeconds: 10
