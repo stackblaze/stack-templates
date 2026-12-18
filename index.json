@@ -1640,6 +1640,60 @@
    ]
   },
   {
+   "name": "AFFiNE Starter",
+   "description": "AFFiNE docs, whiteboards and databases at its smallest: the same single service, PostgreSQL and Valkey, sized for a small team. Start here, and move to the full AFFiNE template when more people work in it.",
+   "source": "https://github.com/toeverything/AFFiNE",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/icon.png",
+   "website": "https://affine.pro/",
+   "installation": "AFFiNE Starter: the same AFFiNE service, PostgreSQL, Valkey and Email as the AFFiNE template, with a smaller reserved size (0.05 vCPU, 320 MB) for a small team; it can still burst to the same limits. For a larger reserved size, deploy the AFFiNE template. Sign in at the app URL with admin@example.com and the password in AFFINE_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so the setup page is never public). Change the admin email and password in your account settings, and manage the server at /admin. Public sign-up starts off: invite people to a workspace, or turn sign-up on in Admin → Settings. The new-account invite limits AFFiNE uses against spam on its public cloud are relaxed for this private server, so you can invite your team right away. Self-hosted AFFiNE Community Edition is free with built-in limits per workspace (10 members, 100 MB per file, 100 GB of storage, 30 days of history); a paid AFFiNE self-host Team licence raises them. AI features need your own model provider key, set in Admin → Settings. Invites, magic sign-in links and password resets are sent through the Email add-on. Files and images are stored on the shared volume at /root/.affine (with the server key); full-text search across a workspace runs in the browser (the server indexer is off).",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "work",
+    "collaboration",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-doc.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-kanban.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-edgeless.png"
+   ],
+   "links": [
+    "https://docs.affine.pro/self-host-affine",
+    "https://docs.affine.pro/self-host-affine/install/docker-compose-recommend"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 82777,
+   "forks": 6111,
+   "watchers": 306,
+   "issues": 673,
+   "last_updated": "2026-12-11T20:48:00Z",
+   "last_pushed": "2026-12-11T20:50:01Z",
+   "created_at": "2022-07-31T18:45:21Z",
+   "size": 484799,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "affine-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "postiz",
    "description": "Schedule social media posts on a calendar, preview them per network, and publish to Bluesky, Mastodon, LinkedIn, X and 30 more from one place.",
    "source": "https://github.com/gitroomhq/postiz-app",
