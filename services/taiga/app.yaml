@@ -24,7 +24,8 @@ metadata:
       the postgres password, and the RABBITMQ_PASS. FIRST RUN: exec into taiga-back
       and run `python manage.py migrate` then `python manage.py loaddata initial_project_templates`
       and create a superuser with `python manage.py createsuperuser`. Note EVENTS_PUSH_BACKEND_URL
-      and CELERY_BROKER_URL point at the rabbitmq add-on (amqp://taiga:taiga@taiga-rabbitmq:5672).'
+      and CELERY_BROKER_URL point at the rabbitmq add-on (amqp://taiga:<RABBITMQ_PASS>@taiga-rabbitmq:5672;
+      the RabbitMQ password is generated for each deploy).'
     kubero.dev/template.links: '["https://docs.taiga.io/setup-production.html", "https://github.com/taigaio/taiga-docker"]'
     kubero.dev/template.screenshots: '[]'
     kubero.dev/template.source: https://github.com/taigaio/taiga-back
@@ -83,7 +84,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: taiga
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -92,7 +93,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: taiga
-          password: taiga
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: RabbitMQ
     env: []
     icon: /img/addons/rabbitmq.svg
@@ -118,7 +119,7 @@ spec:
           rabbitmq:
             additionalConfig: 'default_user = taiga
 
-              default_pass = taiga
+              default_pass = {{STACKBLAZE_GEN_SHARED:TAIGA_RABBITMQ_PASSWORD:ALNUM:24}}
 
               '
   envVars:
@@ -143,15 +144,15 @@ spec:
   - name: RABBITMQ_USER
     value: taiga
   - name: RABBITMQ_PASS
-    value: taiga
+    value: '{{STACKBLAZE_GEN_SHARED:TAIGA_RABBITMQ_PASSWORD:ALNUM:24}}'
   - name: CELERY_ENABLED
     value: 'True'
   - name: CELERY_BROKER_URL
-    value: amqp://taiga:taiga@taiga-rabbitmq:5672
+    value: 'amqp://taiga:{{STACKBLAZE_GEN_SHARED:TAIGA_RABBITMQ_PASSWORD:ALNUM:24}}@taiga-rabbitmq:5672'
   - name: EVENTS_PUSH_BACKEND
     value: taiga.events.backends.rabbitmq.EventsPushBackend
   - name: EVENTS_PUSH_BACKEND_URL
-    value: amqp://taiga:taiga@taiga-rabbitmq:5672
+    value: 'amqp://taiga:{{STACKBLAZE_GEN_SHARED:TAIGA_RABBITMQ_PASSWORD:ALNUM:24}}@taiga-rabbitmq:5672'
   - name: ENABLE_TELEMETRY
     value: 'False'
   extraVolumes:

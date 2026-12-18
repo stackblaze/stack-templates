@@ -69,7 +69,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: zulip
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -78,7 +78,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: zulip
-          password: zulip
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -133,7 +133,7 @@ spec:
           rabbitmq:
             additionalConfig: 'default_user = zulip
 
-              default_pass = zulip
+              default_pass = {{STACKBLAZE_GEN_SHARED:ZULIP_RABBITMQ_PASSWORD:ALNUM:24}}
 
               '
   - displayName: Memcached
@@ -192,9 +192,9 @@ spec:
   - name: TRUST_GATEWAY_IP
     value: 'True'
   - name: SECRETS_postgres_password
-    value: zulip
+    value: '$(PGPASSWORD)'
   - name: SECRETS_rabbitmq_password
-    value: zulip
+    value: '{{STACKBLAZE_GEN_SHARED:ZULIP_RABBITMQ_PASSWORD:ALNUM:24}}'
   - name: SECRETS_redis_password
     value: ''
   - name: SECRETS_memcached_password

@@ -78,7 +78,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: langfuse
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -87,7 +87,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: langfuse
-          password: langfuse
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: ClickHouse
     env: []
     icon: /img/addons/clickhouse.svg
@@ -102,7 +102,7 @@ spec:
         spec:
           configuration:
             users:
-              admin/password: langfuse
+              admin/password: '{{STACKBLAZE_GEN_SHARED:LANGFUSE_CLICKHOUSE_PASSWORD:ALNUM:24}}'
               admin/networks/ip:
               - 0.0.0.0/0
             clusters:
@@ -200,7 +200,7 @@ spec:
   - name: CLICKHOUSE_USER
     value: admin
   - name: CLICKHOUSE_PASSWORD
-    value: langfuse
+    value: '{{STACKBLAZE_GEN_SHARED:LANGFUSE_CLICKHOUSE_PASSWORD:ALNUM:24}}'
   - name: CLICKHOUSE_CLUSTER_ENABLED
     value: 'false'
   - name: REDIS_HOST
