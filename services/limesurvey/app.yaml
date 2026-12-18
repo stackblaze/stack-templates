@@ -37,6 +37,10 @@ spec:
             name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
             key: password
           database: limesurvey
+          username: limesurvey
+          passwordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+            key: password
           storage:
             size: 5Gi
             storageClassName: fast
@@ -56,11 +60,21 @@ spec:
         type: Opaque
         stringData:
           password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   cronjobs: []
   deploymentstrategy: docker
   envVars:
   - name: LIMESURVEY_DB_HOST
     value: '$(MYSQL_HOST)'
+  - name: LIMESURVEY_DB_USER
+    value: '$(MYSQL_USER)'
   - name: LIMESURVEY_DB_PASSWORD
     value: '$(MYSQL_PASSWORD)'
   - name: LIMESURVEY_ADMIN_USER
