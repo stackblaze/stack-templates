@@ -67,7 +67,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: gitea
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -76,7 +76,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: gitea
-          password: gitea
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   cronjobs: []
   deploymentstrategy: docker
   envVars:
@@ -91,7 +91,7 @@ spec:
   - name: GITEA__database__USER
     value: gitea
   - name: GITEA__database__PASSWD
-    value: gitea
+    value: '$(PGPASSWORD)'
   # Skip the browser install wizard — DB/server settings come from env above.
   # First registered user becomes the site admin.
   - name: GITEA__security__INSTALL_LOCK

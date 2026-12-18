@@ -55,7 +55,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
         type: Opaque
         stringData:
-          password: root
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   cronjobs: []
   deploymentstrategy: docker
   envVars:
