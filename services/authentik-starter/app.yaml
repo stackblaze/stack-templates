@@ -1,0 +1,237 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: authentik-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: "authentik identity provider at its smallest: the server and its background worker share one service, with PostgreSQL.\nStart here, and move to the full authentik template when sign-in traffic needs a separate worker."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@976bc37eb443becec3d1750c5b832d70f3661789/services/authentik/icon.png
+    kubero.dev/template.installation: "The same authentik 2026.11.0 (open-source edition) as the full template, with the background worker running inside the server's service instead of a service of its own, one web worker process, plus PostgreSQL. Fine for a small team; under heavy sign-in traffic, background tasks (email, blueprints, cleanup) and the web interface compete for the same CPU. Sign in at your app URL as akadmin with the generated password in AUTHENTIK_BOOTSTRAP_PASSWORD (under Variables). The admin account is created on first start, so the initial-setup page is closed. Change the admin email (admin@example.com) to your own under Directory > Users. AUTHENTIK_BOOTSTRAP_TOKEN is an API token for akadmin. LDAP and RADIUS providers need an outpost you run yourself. Enterprise features need a licence and are not included. Uploaded media are on the volume at /data, custom email templates on /templates. Email goes through the Email add-on. For a separate worker service, deploy the authentik template."
+    kubero.dev/template.links: '["https://docs.goauthentik.io/", "https://docs.goauthentik.io/install-config/configuration/", "https://docs.goauthentik.io/add-secure-apps/applications/"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@976bc37eb443becec3d1750c5b832d70f3661789/services/authentik/screenshot-library.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@976bc37eb443becec3d1750c5b832d70f3661789/services/authentik/screenshot-applications.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@976bc37eb443becec3d1750c5b832d70f3661789/services/authentik/screenshot-provider.png"]'
+    kubero.dev/template.source: https://github.com/goauthentik/authentik
+    kubero.dev/template.categories: '["security", "development", "utilities"]'
+    kubero.dev/template.title: "authentik Starter"
+    kubero.dev/template.website: https://goauthentik.io
+  labels:
+    manager: kubero
+spec:
+  name: authentik-starter
+  deploymentstrategy: docker
+  addons:
+  # Everything: users, flows, providers, sessions, the task queue and the
+  # cache. Since 2025.10 authentik needs no Redis (no redis section in
+  # authentik/lib/default.yml at 2026.11.0; upstream compose has only
+  # postgresql, server and worker).
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: authentik
+              owner: authentik
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO authentik
+              - GRANT CREATE ON SCHEMA public TO authentik
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO authentik
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: authentik
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Recovery links, invitations, email verification, notification transports
+  # and the admin "Test email" (authentik/lib/default.yml `email:`). Port 587
+  # with STARTTLS (use_tls), never implicit TLS.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: AUTHENTIK_EMAIL__HOST
+      value: '$(SMTP_HOST)'
+    - name: AUTHENTIK_EMAIL__PORT
+      value: '$(SMTP_PORT)'
+    - name: AUTHENTIK_EMAIL__USERNAME
+      value: '$(SMTP_USER)'
+    - name: AUTHENTIK_EMAIL__PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: AUTHENTIK_EMAIL__USE_TLS
+      value: 'true'
+    - name: AUTHENTIK_EMAIL__USE_SSL
+      value: 'false'
+    - name: AUTHENTIK_EMAIL__FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  envVars:
+  - name: AUTHENTIK_POSTGRESQL__HOST
+    value: '$(PGHOST)'
+  - name: AUTHENTIK_POSTGRESQL__PORT
+    value: '$(PGPORT)'
+  - name: AUTHENTIK_POSTGRESQL__USER
+    value: '$(PGUSER)'
+  - name: AUTHENTIK_POSTGRESQL__PASSWORD
+    value: '$(PGPASSWORD)'
+  - name: AUTHENTIK_POSTGRESQL__NAME
+    value: '$(PGDATABASE)'
+  # Signs cookies and tokens. Upstream: a long random string (its docs
+  # generate 60 characters).
+  - name: AUTHENTIK_SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:60}}'
+  # Required since 2026.11 for an automated install: links in mail, OIDC
+  # issuer URLs, the embedded outpost.
+  - name: AUTHENTIK_WEB__BASE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Automated install (docs: install-config/automated-install): the akadmin
+  # user gets this password and email on the first start, before the setup
+  # flow could be used, so /if/flow/initial-setup/ is never open to visitors.
+  # Only read on the first start; change the password in the app afterwards.
+  - name: AUTHENTIK_BOOTSTRAP_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: AUTHENTIK_BOOTSTRAP_EMAIL
+    value: admin@example.com
+  # Non-expiring API token for akadmin (Authorization: Bearer <token>).
+  - name: AUTHENTIK_BOOTSTRAP_TOKEN
+    value: '{{STACKBLAZE_GEN_ALNUM:60}}'
+  # Telemetry off: error reports to Authentik Security and the anonymous
+  # startup ping.
+  - name: AUTHENTIK_ERROR_REPORTING__ENABLED
+    value: 'false'
+  - name: AUTHENTIK_DISABLE_STARTUP_ANALYTICS
+    value: 'true'
+  # The worker would otherwise try to register this cluster as an outpost
+  # integration through the pod's service account. Outposts on other hosts
+  # can still be added in the Admin interface.
+  - name: AUTHENTIK_OUTPOSTS__DISCOVER
+    value: 'false'
+  # Starter: one web (gunicorn) worker process instead of the default two,
+  # so the server and the background worker fit one small service.
+  - name: AUTHENTIK_WEB__WORKERS
+    value: '1'
+  # Uploaded application icons, brand logos and other media
+  # (storage.file.path ./data; compose mounts ./data:/data).
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /data
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 2Gi
+    storageClass: shared
+  # Custom email templates (email.template_dir; compose mounts
+  # ./custom-templates:/templates).
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /templates
+    name: '{{STACKBLAZE_APP_NAME}}-templates'
+    size: 1Gi
+    storageClass: shared
+  cronjobs: []
+  web:
+    replicaCount: 1
+  # Starter: one service. Upstream runs `server` and `worker` as two
+  # containers of the same image (docker-compose.yml); here the start command
+  # runs both in the web pod (no worker pod), with the same reservation the
+  # full template gives each of its two pods. Measured on dev (2026.11.0,
+  # server + worker, one web worker process): 190-380 MiB, first boot included.
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /-/health/ready/
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '9000'
+    pullPolicy: IfNotPresent
+    # Official image (Debian based, USER 1000). The -distroless tags have no
+    # shell, which the start command below needs.
+    repository: ghcr.io/goauthentik/server
+    tag: 2026.11.0
+    # Starter: `ak worker` and `ak server` in one pod. Each starts its own
+    # HTTP listener (:9000), metrics listener (:9300) and unix sockets in
+    # TMPDIR (src/server/mod.rs socket_path), so the worker gets loopback
+    # ports and its own TMPDIR; the platform probes reach the server only.
+    # The server starts once the worker has applied the default flows. If
+    # either exits, stop the other and exit, so the platform restarts the
+    # pod.
+    command:
+    - /bin/sh
+    - -c
+    - |
+      exec dumb-init -- /bin/sh -c '
+        mkdir -p /dev/shm/worker
+        TMPDIR=/dev/shm/worker AUTHENTIK_LISTEN__HTTP=127.0.0.1:9001 \
+          AUTHENTIK_LISTEN__METRICS=127.0.0.1:9301 ak worker &
+        worker=$!
+        # The worker applies the default blueprints (flows, stages) after
+        # its migrations; start the server once the login flow exists, so
+        # "ready" means you can sign in.
+        until ak shell -c "import sys; from authentik.flows.models import Flow; sys.exit(0 if Flow.objects.filter(slug=\"default-authentication-flow\").exists() else 1)" >/dev/null 2>&1; do
+          kill -0 $worker 2>/dev/null || exit 1
+          echo "waiting for the worker to apply the default flows"
+          sleep 5
+        done
+        ak server &
+        server=$!
+        while kill -0 $worker 2>/dev/null && kill -0 $server 2>/dev/null; do
+          sleep 5
+        done
+        echo "authentik server or worker exited; restarting the pod" >&2
+        kill -TERM $worker $server 2>/dev/null
+        wait
+        exit 1
+      '
+    run:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false

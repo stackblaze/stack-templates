@@ -1,0 +1,310 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: odoo-starter
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Odoo business apps at its smallest: the same Odoo 20 Community and PostgreSQL with a smaller reservation, sized for one person or a very small team.\nStart here, and move to the full Odoo template when more people use it every day."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/icon.png
+    kubero.dev/template.installation: "The same Odoo 20 Community (LGPL-3.0) and PostgreSQL as the full template, started with a smaller reservation (0.1 vCPU and 384 MB instead of 0.25 vCPU and 768 MB; it can still burst to the same 2 vCPU and 2 GB). Fine for one person or a very small team with a few apps installed; pages, reports and imports are slower under load. The first start creates the database (about 1 to 2 minutes). Sign in at the app URL with login admin and the generated ADMIN_PASSWORD variable, then set your own email and password under My Profile, and install apps from the Apps menu. Public sign-up and the database manager are off; ODOO_ADMIN_PASSWD is the master password. The filestore and sessions persist on the volume at /var/lib/odoo. Mail goes through the platform Email add-on. For a team using Odoo all day, deploy the Odoo template."
+    kubero.dev/template.links: '["https://www.odoo.com/documentation/20.0/administration/on_premise.html", "https://github.com/odoo/docker", "https://hub.docker.com/_/odoo"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-crm-pipeline.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-sales-orders.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-invoices.png"]'
+    kubero.dev/template.source: https://github.com/odoo/odoo
+    kubero.dev/template.categories: '["erp", "crm", "e-commerce"]'
+    kubero.dev/template.title: "Odoo Starter"
+    kubero.dev/template.website: https://www.odoo.com
+  labels:
+    manager: kubero
+spec:
+  name: odoo-starter
+  deploymentstrategy: docker
+  addons:
+  # Odoo supports PostgreSQL only (release.py MIN_PG_VERSION = 16). Odoo reads
+  # the injected PGHOST / PGPORT / PGDATABASE itself (odoo/tools/config.py
+  # env_name). It always connects as the database's owner role `odoo`: the
+  # start script takes the role and its password from the app secret
+  # (DB_APP_USER / DB_APP_PASSWORD below), whatever PGUSER the platform
+  # injects. Some deploy paths inject the `postgres` superuser, and Odoo
+  # refuses to run as `postgres`. Odoo never needs the superuser here: the
+  # database is created here instead of by Odoo, so pg_trgm (fuzzy search,
+  # normally created by Odoo's own CREATE DATABASE path) is added at
+  # bootstrap.
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: 'odoo-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: odoo
+              owner: odoo
+              secret:
+                name: 'odoo-postgresql-app'
+              postInitApplicationSQL:
+              - CREATE EXTENSION IF NOT EXISTS pg_trgm
+              - GRANT ALL ON SCHEMA public TO odoo
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: 'odoo-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: 'odoo-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: 'odoo-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: odoo
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Odoo 20 reads every config
+  # option from ODOO_<OPTION> (odoo/tools/config.py), so the SMTP settings are
+  # mapped straight onto the injected contract. smtp_ssl means STARTTLS.
+  # Odoo sends as the acting user (admin@yourcompany.example.com); with
+  # from_filter set to the add-on address (the start script derives it from
+  # ODOO_EMAIL_FROM, which may carry a display name) ir.mail_server rewrites
+  # the sender to "User" <add-on address> (_find_mail_server, step 5).
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: ODOO_SMTP_SERVER
+      value: '$(SMTP_HOST)'
+    - name: ODOO_SMTP_PORT
+      value: '$(SMTP_PORT)'
+    - name: ODOO_SMTP_USER
+      value: '$(SMTP_USER)'
+    - name: ODOO_SMTP_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: ODOO_SMTP_SSL
+      value: 'True'
+    - name: ODOO_EMAIL_FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  envVars:
+  # The owner role of the database and its password, from the add-on's app
+  # secret. The platform names that secret `<instance>-appuser` and renames
+  # the reference with the instance (odoo-postgresql -> odoo-postgresql-x1y2).
+  # The add-on names are literal, not {{STACKBLAZE_APP_NAME}}-based, because
+  # the server checks valueFrom names before it fills placeholders. The start
+  # script connects as this role instead of the injected PGUSER/PGPASSWORD;
+  # optional, so a missing secret falls back to the injected role.
+  - name: DB_APP_USER
+    valueFrom:
+      secretKeyRef:
+        name: odoo-postgresql-appuser
+        key: username
+        optional: true
+  - name: DB_APP_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: odoo-postgresql-appuser
+        key: password
+        optional: true
+  # Password of the `admin` user, set once when the database is created.
+  - name: ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Master password (admin_passwd). The database manager is off anyway.
+  - name: ODOO_ADMIN_PASSWD
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  # No database manager, selector or list: one database ($PGDATABASE).
+  - name: ODOO_LIST_DB
+    value: 'False'
+  # Behind the platform's TLS proxy: honour X-Forwarded-Host/Proto.
+  - name: ODOO_PROXY_MODE
+    value: 'True'
+  - name: ODOO_DISABLE_UPDATE_NOTIFICATION
+    value: 'true'
+  # web.base.url at install (links in mail before the admin's first login).
+  - name: APP_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Filestore (attachments), web sessions and generated assets
+  # (data_dir in the image's /etc/odoo/odoo.conf; Dockerfile VOLUME).
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /var/lib/odoo
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 10Gi
+    storageClass: shared
+  cronjobs: []
+  # Threaded mode (workers = 0): HTTP, the websocket (/websocket on the same
+  # port) and the cron threads run in one process. Scheduled actions use row
+  # locks, but keep a single replica so live chat stays on one bus.
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  # Starter: smaller reservation, same limits. Measured on dev (Odoo 20,
+  # threaded mode): 100-160 MiB RSS with CRM installed and the web client
+  # assets served.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    # A static file, served before Odoo touches the database. /web/health
+    # goes through the registry, which is locked while apps install or
+    # update: installing Sales from the Apps menu blocks it for 30 s or more
+    # and the platform's liveness probe (3 x 3 s) would restart Odoo in the
+    # middle of the install.
+    path: /web/static/img/favicon.ico
+    # The first start creates the database before Odoo listens.
+    startupSeconds: 900
+    timeoutSeconds: 10
+    periodSeconds: 10
+  image:
+    containerPort: '8069'
+    pullPolicy: Always
+    repository: docker.io/library/odoo
+    tag: 20.0-20261203
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -euo pipefail
+      umask 0002
+      export ODOO_RC=/etc/odoo/odoo.conf
+
+      # The Email add-on's SMTP_FROM may be `Name <addr>`; the from filter
+      # needs the bare address.
+      if [ -n "${ODOO_EMAIL_FROM:-}" ]; then
+        export ODOO_FROM_FILTER="$(printf '%s' "$ODOO_EMAIL_FROM" | sed -E 's/.*<([^>]+)>.*/\1/')"
+      fi
+
+      # Connect as the database's owner role from the app secret, never as
+      # the injected superuser (Odoo aborts as `postgres`). DATABASE_URL
+      # carries the injected role, and Odoo does not read it.
+      if [ -n "${DB_APP_USER:-}" ] && [ -n "${DB_APP_PASSWORD:-}" ]; then
+        export PGUSER="$DB_APP_USER" PGPASSWORD="$DB_APP_PASSWORD"
+      fi
+      unset DB_APP_PASSWORD DATABASE_URL
+      if [ "${PGUSER:-}" = "postgres" ]; then
+        echo "no app role: the add-on's appuser secret is missing from DB_APP_USER / DB_APP_PASSWORD" >&2
+        exit 1
+      fi
+
+      sql() { LC_ALL=C.UTF-8 psql -X -v ON_ERROR_STOP=1 -tA -c "$1"; }
+
+      # Wait for a real login (the operator creates the role after the port
+      # opens).
+      i=0
+      until sql 'SELECT 1' >/dev/null 2>&1; do
+        i=$((i + 1))
+        if [ "$i" -ge 120 ]; then echo "PostgreSQL login failed" >&2; exit 1; fi
+        echo "waiting for PostgreSQL"
+        sleep 5
+      done
+
+      param() { sql "SELECT value FROM ir_config_parameter WHERE key = '$1'" 2>/dev/null || true; }
+      RELEASE="$(dpkg-query -W -f '${Version}' odoo)"
+      export RELEASE
+
+      if [ -z "$(sql "SELECT to_regclass('ir_module_module')")" ]; then
+        tables="$(sql "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")"
+        if [ "$tables" != "0" ]; then
+          echo "database $PGDATABASE has $tables tables but no Odoo install: refusing to install over it" >&2
+          exit 1
+        fi
+        echo "creating the Odoo database ($PGDATABASE), release $RELEASE"
+        odoo -i base --stop-after-init --no-http
+      elif [ "$(sql "SELECT state FROM ir_module_module WHERE name = 'base'")" != "installed" ]; then
+        echo "database $PGDATABASE holds an unfinished Odoo install: restore it or start from an empty database" >&2
+        exit 1
+      fi
+
+      # One-time bootstrap: admin password and base URL. Checked by its own
+      # marker, so an interrupted bootstrap is redone on the next start.
+      if [ "$(param stackblaze.bootstrapped)" != "1" ]; then
+        echo "setting the admin password and web.base.url"
+        odoo shell --no-http --log-level=warn <<'PY'
+      import os
+      admin = env.ref('base.user_admin')
+      admin.password = os.environ['ADMIN_PASSWORD']
+      icp = env['ir.config_parameter'].sudo()
+      if os.environ.get('APP_URL'):
+          icp.set_str('web.base.url', os.environ['APP_URL'].rstrip('/'))
+      icp.set_str('stackblaze.release', os.environ['RELEASE'])
+      icp.set_str('stackblaze.bootstrapped', '1')
+      env.cr.commit()
+      PY
+        [ "$(param stackblaze.bootstrapped)" = "1" ] || { echo "bootstrap failed" >&2; exit 1; }
+      fi
+
+      # Public sign-up off, once. auth_signup (pulled in later by Sales,
+      # CRM, Website... through portal) sets invitation_scope = b2c in its
+      # install data, so anyone could create a portal account at
+      # /web/signup. It is installed here first and set to b2b (invitation
+      # only); that install data is noupdate and never runs again (other
+      # installs, -u all). Done once: an admin can open sign-up in Settings.
+      if [ "$(param stackblaze.signup_closed)" != "1" ]; then
+        if [ "$(sql "SELECT state FROM ir_module_module WHERE name = 'auth_signup'")" != "installed" ]; then
+          echo "installing auth_signup"
+          odoo -i auth_signup --stop-after-init --no-http
+        fi
+        echo "closing public sign-up (auth_signup.invitation_scope = b2b)"
+        odoo shell --no-http --log-level=warn <<'PY'
+      icp = env['ir.config_parameter'].sudo()
+      icp.set_str('auth_signup.invitation_scope', 'b2b')
+      icp.set_str('stackblaze.signup_closed', '1')
+      env.cr.commit()
+      PY
+        [ "$(param stackblaze.signup_closed)" = "1" ] || { echo "closing sign-up failed" >&2; exit 1; }
+      fi
+
+      # Module update after an image update (Odoo's own advice when the
+      # source changes).
+      if [ "$(param stackblaze.release)" != "$RELEASE" ]; then
+        echo "image release changed ($(param stackblaze.release) -> $RELEASE): updating modules"
+        odoo -u all --stop-after-init --no-http
+        sql "UPDATE ir_config_parameter SET value = '$RELEASE' WHERE key = 'stackblaze.release'" >/dev/null
+      fi
+
+      # The publisher warranty job sends usage data to Odoo S.A. (mail module).
+      if [ "${ODOO_DISABLE_UPDATE_NOTIFICATION:-true}" = "true" ]; then
+        sql "UPDATE ir_cron c SET active = false FROM ir_model_data d
+             WHERE d.model = 'ir.cron' AND d.module = 'mail'
+               AND d.name = 'ir_cron_module_update_notification'
+               AND c.id = d.res_id AND c.active" >/dev/null 2>&1 || true
+      fi
+
+      exec odoo
+    run:
+      securityContext:
+        # The image's user (odoo, uid 100, gid 101).
+        runAsUser: 100
+        runAsGroup: 101
+        readOnlyRootFilesystem: false
