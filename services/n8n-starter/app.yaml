@@ -1,0 +1,220 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: "n8n workflow automation at its smallest: one n8n service and PostgreSQL.\nStart here, and move to the full n8n template when you need queue workers."
+    kubero.dev/template.icon: https://avatars.githubusercontent.com/u/45487711?s=200&v=4
+    kubero.dev/template.installation: One n8n service in regular mode with PostgreSQL;
+      executions run inside the n8n service itself (no queue, worker or Valkey).
+      With Load demo data enabled, first boot creates owner demo@stackblaze.local /
+      changeme and three sample workflows. Without it, complete the one-time owner
+      setup at your app URL, then sign in. N8N_ENCRYPTION_KEY is generated at deploy;
+      do not change it, or saved credentials can no longer be read. AI Assistant
+      is on without web search or code execution; add an Anthropic, OpenAI, or
+      OpenRouter key in n8n AI settings or set N8N_INSTANCE_AI_MODEL_API_KEY, and
+      set INSTANCE_AI_BRAVE_SEARCH_API_KEY if you want web search. For queue mode
+      with a worker and bundled web search, deploy the n8n Automation template.
+    kubero.dev/template.links: '["https://docs.n8n.io/deploy/host-n8n/configure-n8n/set-up-ai-assistant"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/n8n/screenshot-workflow.png"]'
+    kubero.dev/template.source: https://github.com/n8n-io/n8n
+    kubero.dev/template.categories: '["work", "productivity", "utilities"]'
+    kubero.dev/template.title: "n8n Starter"
+    kubero.dev/template.website: https://n8n.io
+  name: n8n-starter
+spec:
+  addons:
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgres'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: n8n
+              owner: n8n
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgres-app'
+              postInitApplicationSQL:
+              - CREATE EXTENSION IF NOT EXISTS "uuid-ossp"
+              - GRANT ALL ON SCHEMA public TO n8n
+              - GRANT CREATE ON SCHEMA public TO n8n
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO n8n
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgres-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgres-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgres-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: n8n
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (see README "Email contract"). Applied only while the
+  # Email add-on is live (paid plans); without it N8N_SMTP_HOST stays empty
+  # and n8n falls back to invite links instead of invite emails. SES is
+  # STARTTLS on 587, so implicit SSL (n8n's default) is switched off.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: N8N_EMAIL_MODE
+      value: smtp
+    - name: N8N_SMTP_HOST
+      value: '$(SMTP_HOST)'
+    - name: N8N_SMTP_PORT
+      value: '$(SMTP_PORT)'
+    - name: N8N_SMTP_USER
+      value: '$(SMTP_USER)'
+    - name: N8N_SMTP_PASS
+      value: '$(SMTP_PASSWORD)'
+    - name: N8N_SMTP_SENDER
+      value: '$(SMTP_FROM)'
+    - name: N8N_SMTP_SSL
+      value: 'false'
+    - name: N8N_SMTP_STARTTLS
+      value: 'true'
+    resourceDefinitions: {}
+  cronjobs: []
+  deploymentstrategy: docker
+  envVars:
+  - name: DB_TYPE
+    value: postgresdb
+  - name: DB_POSTGRESDB_HOST
+    value: '$(PGHOST)'
+  - name: DB_POSTGRESDB_PORT
+    value: '$(PGPORT)'
+  - name: DB_POSTGRESDB_USER
+    value: '$(PGUSER)'
+  - name: DB_POSTGRESDB_PASSWORD
+    value: '$(PGPASSWORD)'
+  - name: N8N_BASIC_AUTH_ACTIVE
+    value: 'false'
+  - name: WEBHOOK_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: N8N_EDITOR_BASE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: N8N_HOST
+    value: '{{STACKBLAZE_APP_HOST}}'
+  - name: N8N_PORT
+    value: '5678'
+  - name: N8N_PROTOCOL
+    value: https
+  - name: N8N_PROXY_HOPS
+    value: '2'
+  # The editor checks the backend every few seconds at its health endpoint and
+  # wants n8n's JSON there. The StackBlaze edge answers /healthz itself on every
+  # host (plain "OK"), so the editor saw "Offline" and turned autosave off. A
+  # path the edge does not answer gives the editor n8n's own reply.
+  - name: N8N_ENDPOINT_HEALTH
+    value: n8n-healthz
+  - name: N8N_PUSH_BACKEND
+    value: websocket
+  - name: DB_POSTGRESDB_DATABASE
+    value: '$(PGDATABASE)'
+  - name: N8N_ENCRYPTION_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  - name: STACKBLAZE_LOAD_DEMO_DATA
+    value: 'false'
+  - name: STACKBLAZE_DEMO_EMAIL
+    value: demo@stackblaze.local
+  - name: STACKBLAZE_DEMO_PASSWORD
+    value: changeme
+  - name: N8N_ENABLED_MODULES
+    value: instance-ai
+  # The n8n code sandbox (n8n-sandbox-service runner-dind) needs a privileged
+  # Docker-in-Docker container, which the platform does not allow (#136), so
+  # it is not bundled: AI Assistant runs without code execution. This starter
+  # also leaves out the SearXNG companion, so there is no web search unless the
+  # user sets INSTANCE_AI_BRAVE_SEARCH_API_KEY.
+  - name: N8N_INSTANCE_AI_SANDBOX_ENABLED
+    value: 'false'
+  extraVolumes: []
+  image:
+    containerPort: '5678'
+    pullPolicy: IfNotPresent
+    # Pinned, NOT :latest. Upstream re-tagged latest 2.38.7 -> 2.39.5 on
+    # 2026-09-15 and every fresh deploy crash-looped (2.39.x refuses to start
+    # when the auto-generated instance encryption key changes across the
+    # first-boot restart). Bump deliberately; 2.39+ needs a fixed
+    # N8N_ENCRYPTION_KEY first. Pulled through the shared registry like the
+    # other pinned templates (mattermost, twenty).
+    # Referenced as docker.io on purpose: zone nodes mirror docker.io through
+    # the REGIONAL registry (containerd hosts.d -> registry.<region>/v2/docker,
+    # the zot in each services cluster, on-demand sync, Docker Hub fallback),
+    # so each region serves this from its own cache. Not docker.n8n.io (never
+    # mirrored; used 2026-09-15..10-16 as a stopgap) and not
+    # registry.stackblaze.cloud (the old sfo zot, 503 since 2026-09-14 and
+    # retired by #131). Keep the same repository and tag as services/n8n.
+    repository: docker.io/n8nio/n8n
+    tag: '2.38.7'
+    # The bootstrap script is shared with services/n8n (it only starts n8n and
+    # seeds the optional demo data).
+    command:
+    - /bin/sh
+    - -c
+    - "node -e \"fetch(process.argv[1]).then(async r=>{if(!r.ok)process.exit(1);require('fs').writeFileSync(process.argv[2],await r.text())})\"\
+      \ \"https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/n8n/kubero-entrypoint.sh\"\
+      \ /tmp/kubero-entrypoint.sh\nchmod +x /tmp/kubero-entrypoint.sh\nexec /tmp/kubero-entrypoint.sh\n"
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
+  ingress:
+    annotations:
+      nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'
+      nginx.ingress.kubernetes.io/proxy-send-timeout: '3600'
+      nginx.ingress.kubernetes.io/proxy-buffering: 'off'
+  # First boot runs n8n's database migrations before the editor answers; at a
+  # 0.5 vCPU cap that takes longer than the platform's 90 s start-up default,
+  # so the probe restarted it mid-migration (exit 143) until the rollout gave
+  # up. Five minutes covers a cold first boot.
+  # Probe n8n's readiness endpoint, not "/": while n8n starts (database
+  # migrations) it serves an "n8n is starting up" page with 200 on every path,
+  # so "/" marked the pod ready while /rest/* still answered 404 and the
+  # owner setup failed. Readiness answers 503 until the database is connected
+  # and migrated. The chart uses this path for the liveness probe too: a
+  # database outage longer than about 9 s restarts n8n, which then waits for
+  # the database under the startup probe.
+  healthcheck:
+    enabled: true
+    path: /n8n-healthz/readiness
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  name: n8n-starter
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0

@@ -6,7 +6,10 @@ metadata:
     kubero.dev/template.architecture: '[]'
     kubero.dev/template.description: "Close more deals with a modern CRM for contacts, pipelines, tasks, and opportunities.\nA flexible alternative to Salesforce and HubSpot."
     kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/icon.png
-    kubero.dev/template.installation: 'All available environment variables are described
+    kubero.dev/template.installation: 'Open your app URL and choose Sign up to create
+      the first user and workspace; set IS_SIGN_UP_DISABLED to true afterwards if no
+      one else should sign up. APP_SECRET and the Postgres passwords are generated at
+      deploy; do not change APP_SECRET. All available environment variables are described
       here : https://twenty.com/developers/section/self-hosting/self-hosting-var'
     kubero.dev/template.links: '["https://twenty.com/user-guide", "https://twenty.com/developers"]'
     kubero.dev/template.screenshots: '["https://media.stackblaze.cloud/templates/twenty/demo.mp4", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/dashboard.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-people.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-opportunities.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-tasks.png"]'
@@ -33,7 +36,7 @@ spec:
   - name: API_RATE_LIMITING_LIMIT
     value: '100'
   - name: APP_SECRET
-    value: base64:Mnl3bDdlYjY2bzBmcWMzanE3dDhiN3BxY2ZqZzh3bmM=
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
   - name: POSTGRES_ADMIN_PASSWORD
     value: '$(PGPASSWORD)'
   - name: PG_DATABASE_URL
@@ -114,7 +117,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: twenty
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -123,7 +126,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: twenty
-          password: twenty
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg

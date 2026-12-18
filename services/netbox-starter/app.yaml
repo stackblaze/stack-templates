@@ -1,0 +1,291 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: netbox-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: "NetBox at its smallest: the web app and its background worker sized for one team, with PostgreSQL and Valkey.\nStart here, and move to the full NetBox template for more users and API traffic."
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/icon.png
+    kubero.dev/template.installation: 'The smallest NetBox setup: the same web app,
+      background worker, PostgreSQL and Valkey as the NetBox template, with one web
+      process (GRANIAN_WORKERS=1 instead of 2) and smaller starting sizes (0.1 vCPU
+      and 384 MB requested per service instead of 0.2 vCPU and 512 MB; the 2 vCPU /
+      2 GB limit is unchanged), so many users or heavy API use can be slower. For
+      more, deploy the NetBox template. Sign in at your app URL as admin with the generated
+      password in SUPERUSER_PASSWORD (under Variables). The superuser is created on
+      the first start and login is required for every page, so nobody else can use
+      your instance. An API token for admin is created at the same time: send the
+      header Authorization: Bearer nbt_<SUPERUSER_API_KEY>.<SUPERUSER_API_TOKEN>
+      to /api/. Change the admin email (from your account email) under Admin > Users
+      if needed. This is the open-source NetBox from the official netboxcommunity/netbox
+      image, with no feature limits. The web app and a background worker (rq, for
+      custom scripts, event rules, webhooks and housekeeping jobs) run from the same
+      image; data lives in PostgreSQL, the task queue and cache in Valkey, uploaded
+      images and attachments on the volume at /opt/netbox/netbox/media and uploaded
+      custom scripts on the volume at /opt/netbox/netbox/scripts. Mail from NetBox
+      (custom scripts and plugins that send email) goes through the Email add-on;
+      in your scripts use settings.SERVER_EMAIL (set from the add-on) as the sender.
+      Census reporting to NetBox Labs is off.'
+    kubero.dev/template.links: '["https://netboxlabs.com/docs/netbox/", "https://github.com/netbox-community/netbox-docker/wiki",
+      "https://netboxlabs.com/docs/netbox/integrations/rest-api/"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/screenshot-rack.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/screenshot-devices.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/screenshot-prefixes.png"]'
+    kubero.dev/template.source: https://github.com/netbox-community/netbox
+    kubero.dev/template.categories: '["utilities", "work", "development"]'
+    kubero.dev/template.title: NetBox Starter
+    kubero.dev/template.website: https://netbox.dev/
+  labels:
+    manager: kubero
+spec:
+  name: netbox-starter
+  deploymentstrategy: docker
+  addons:
+  # Everything NetBox models (configuration.py DATABASES, DB_*). Upstream
+  # compose: postgres.
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:17
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: netbox
+              owner: netbox
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO netbox
+              - GRANT CREATE ON SCHEMA public TO netbox
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO netbox
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: netbox
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # The rq task queue (REDIS 'tasks', database 0) and the cache (REDIS
+  # 'caching', database 1). Upstream compose runs two Valkey servers; one
+  # instance with two database numbers is what NetBox's docs recommend at
+  # minimum. The platform Valkey has no password.
+  - displayName: Valkey
+    env: []
+    icon: /img/addons/redis.svg
+    id: kubero-operator
+    kind: Valkey
+    resourceDefinitions:
+      Valkey:
+        apiVersion: rds.valkey.buf.red/v1alpha1
+        kind: Valkey
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-valkey'
+        spec:
+          version: '8.0'
+          arch: replica
+          replicas:
+            shards: 1
+            replicasOfShard: 1
+          access:
+            serviceType: ClusterIP
+          storage:
+            capacity: 1Gi
+            storageClassName: fast
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+  # configuration.py EMAIL (EMAIL_SERVER, EMAIL_PORT, ...): Django's mailer,
+  # used by custom scripts, plugins and User.email_user. Port 587 with
+  # STARTTLS (USE_TLS), never implicit TLS.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: EMAIL_SERVER
+      value: '$(SMTP_HOST)'
+    - name: EMAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: EMAIL_USERNAME
+      value: '$(SMTP_USER)'
+    - name: EMAIL_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: EMAIL_USE_TLS
+      value: 'true'
+    - name: EMAIL_USE_SSL
+      value: 'false'
+    - name: EMAIL_FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  envVars:
+  - name: DB_HOST
+    value: '$(PGHOST)'
+  - name: DB_PORT
+    value: '$(PGPORT)'
+  - name: DB_NAME
+    value: '$(PGDATABASE)'
+  - name: DB_USER
+    value: '$(PGUSER)'
+  - name: DB_PASSWORD
+    value: '$(PGPASSWORD)'
+  # The image's entrypoint gives up after 30 s by default; a fresh database
+  # can take longer on a first deploy.
+  - name: MAX_DB_WAIT_TIME
+    value: '300'
+  # REDIS_HOST and REDIS_PORT (tasks) are injected by the Valkey add-on.
+  - name: REDIS_DATABASE
+    value: '0'
+  - name: REDIS_CACHE_HOST
+    value: '$(REDISHOST)'
+  - name: REDIS_CACHE_PORT
+    value: '$(REDISPORT)'
+  - name: REDIS_CACHE_DATABASE
+    value: '1'
+  # Django SECRET_KEY: at least 50 characters (NetBox refuses shorter).
+  - name: SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:60}}'
+  # Peppers hash v2 API tokens; at least 50 characters each.
+  - name: API_TOKEN_PEPPER_1
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # Only this deployment's host is allowed (configuration.py adds localhost
+  # for the health check). Add a custom domain here, space separated.
+  - name: ALLOWED_HOSTS
+    value: '{{STACKBLAZE_APP_HOST}}'
+  - name: CSRF_TRUSTED_ORIGINS
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Superuser created on the first start (docker/super_user.py), only when
+  # no user of that name exists. Changing these later has no effect.
+  - name: SKIP_SUPERUSER
+    value: 'false'
+  - name: SUPERUSER_NAME
+    value: admin
+  - name: SUPERUSER_EMAIL
+    value: '{{STACKBLAZE_USER_EMAIL:admin@example.com}}'
+  - name: SUPERUSER_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # v2 API token for admin: Authorization: Bearer nbt_<KEY>.<TOKEN>
+  # (users/constants.py: key 12 characters, token 40, letters and digits).
+  - name: SUPERUSER_API_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:12}}'
+  - name: SUPERUSER_API_TOKEN
+    value: '{{STACKBLAZE_GEN_ALNUM:40}}'
+  # Telemetry off: the anonymous census report to NetBox Labs.
+  - name: CENSUS_REPORTING_ENABLED
+    value: 'false'
+  - name: MEDIA_ROOT
+    value: /opt/netbox/netbox/media
+  # One web process for the starter (the full template runs two).
+  - name: GRANIAN_WORKERS
+    value: '1'
+  # Uploaded image attachments and files (compose: netbox-media-files).
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /opt/netbox/netbox/media
+    name: '{{STACKBLAZE_APP_NAME}}-media'
+    size: 2Gi
+    storageClass: shared
+  # Custom scripts uploaded in the UI (compose: netbox-scripts-files); the
+  # worker runs them, so it shares this volume.
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /opt/netbox/netbox/scripts
+    name: '{{STACKBLAZE_APP_NAME}}-scripts'
+    size: 1Gi
+    storageClass: shared
+  cronjobs: []
+  web:
+    replicaCount: 1
+  # Upstream compose runs netbox-worker (manage.py rqworker) from the same
+  # image: custom scripts, event rules, webhooks and the daily housekeeping
+  # system job. The worker pod gets PROC_TYPE=worker.
+  worker:
+    replicaCount: 1
+  # Starter size: requests sized to one team (web and worker each, measured on
+  # dev); the limits are the full template's.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  # In-pod check (upstream docker/health.sh, curl to localhost:8080/login/),
+  # so ALLOWED_HOSTS stays limited to the app host. The worker checks that its
+  # rqworker process is PID 1's command.
+  healthcheck:
+    enabled: true
+    type: command
+    command: 'if [ "$PROC_TYPE" = "worker" ]; then grep -q rqworker /proc/1/cmdline; else /opt/netbox/health.sh; fi'
+    startupSeconds: 900
+    timeoutSeconds: 5
+    periodSeconds: 15
+  image:
+    containerPort: '8080'
+    pullPolicy: IfNotPresent
+    # Official image from the NetBox project (netbox-docker 5.1.2, NetBox
+    # v4.7.7). Debian based with bash; runs as netbox (uid 999, gid 0), as
+    # upstream compose does (user: netbox:root).
+    repository: docker.io/netboxcommunity/netbox
+    tag: v4.7.7-5.1.2
+    command:
+    - /bin/bash
+    - -c
+    - |
+      cd /opt/netbox/netbox
+      if [ "$PROC_TYPE" = "worker" ]; then
+        # Wait until the web pod has applied the migrations.
+        until /opt/netbox/venv/bin/python manage.py migrate --check >/dev/null 2>&1; do
+          echo "Waiting for database migrations..."
+          sleep 15
+        done
+        # rq forks a work-horse per job; pooled connections opened in the
+        # parent break in the children ("the connection is lost"), so the
+        # worker uses plain per-job connections.
+        export DB_POOL=False
+        exec /usr/bin/tini -- /opt/netbox/venv/bin/python manage.py rqworker
+      fi
+      exec /usr/bin/tini -- /opt/netbox/docker-entrypoint.sh /opt/netbox/launch-netbox.sh
+    run:
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 0
+        readOnlyRootFilesystem: false
