@@ -6,15 +6,13 @@ metadata:
     kubero.dev/template.architecture: '[]'
     kubero.dev/template.description: "Deliver faster customer support with shared inboxes, assignments, conversations, and team collaboration.\nAn affordable alternative to Zendesk and Help Scout."
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/freescout/icon.png
-    kubero.dev/template.installation: 'Image: nfrastack/freescout (community-maintained,
-      formerly tiredofit). Rotate APP_KEY (base64 of 32 random bytes: `base64:$(openssl
-      rand -base64 32)`), the Postgres password (default ''freescout''), and ADMIN_PASS
-      before exposing publicly. First run auto-installs and seeds the admin user from
-      ADMIN_EMAIL / ADMIN_PASS; change the admin password after first login. DB_TYPE=pgsql
-      points FreeScout at the bundled postgres add-on (host $(PGHOST), the ProxySQL pooler).
-      For inbound/outbound email, configure SMTP/IMAP in the FreeScout settings UI
-      (or via mail env vars) after install. Persistent /data volume holds uploads,
-      installed modules, cache and config.'
+    kubero.dev/template.installation: 'Image: nfrastack/freescout (community-maintained, formerly tiredofit).
+      Rotate APP_KEY (base64 of 32 random bytes: `base64:$(openssl rand -base64 32)`), and ADMIN_PASS before
+      exposing publicly. First run auto-installs and seeds the admin user from ADMIN_EMAIL / ADMIN_PASS; change
+      the admin password after first login. DB_TYPE=pgsql points FreeScout at the bundled postgres add-on
+      (host $(PGHOST), the ProxySQL pooler). For inbound/outbound email, configure SMTP/IMAP in the FreeScout
+      settings UI (or via mail env vars) after install. Persistent /data volume holds uploads, installed modules,
+      cache and config.'
     kubero.dev/template.links: '["https://github.com/freescout-help-desk/freescout/wiki/Installation-Guide",
       "https://github.com/nfrastack/docker-freescout"]'
     kubero.dev/template.screenshots: '["https://freescout.net/wp-content/uploads/2018/12/screenshot-conversation.png"]'
