@@ -8,13 +8,13 @@ metadata:
       that lets you track workouts, nutrition, body weight, and exercises.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wger/icon.png
     kubero.dev/template.installation: 'Single-container Django app served via gunicorn
-      on port 8000. Rotate SECRET_KEY and SIGNING_KEY (each a unique 50-char random
-      string; they MUST differ) and the postgres password before going to production.
+      on port 8000. SECRET_KEY, SIGNING_KEY and the postgres password are generated
+      at deploy.
       Companion services deployed as add-ons: PostgreSQL (primary DB) and a Valkey
       (Redis-protocol) instance used for both the Django cache and the Celery broker/backend.
       Migrations run automatically on boot (DJANGO_PERFORM_MIGRATIONS=True). On first
-      run an admin user ''admin'' (password ''adminadmin'') is created via DJANGO_DB_BOOTSTRAP_USER
-      defaults; change it immediately. Set CSRF_TRUSTED_ORIGINS / SITE_URL to your
+      run an admin user ''admin'' is created; sign in with the password generated in
+      WGER_ADMIN_PASSWORD (under Variables). Set CSRF_TRUSTED_ORIGINS / SITE_URL to your
       real https URL (templated below). Uploaded media and static files persist on
       the mounted volume. Note: the periodic exercise/ingredient sync tasks run via
       Celery against the Valkey add-on; no separate worker pod is templated, so heavy
@@ -77,7 +77,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: wger
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -86,7 +86,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: wger
-          password: wger
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -118,9 +118,14 @@ spec:
               memory: 256Mi
   envVars:
   - name: SECRET_KEY
-    value: replace-with-openssl-rand-hex-32-50chars
+    value: '{{STACKBLAZE_GEN_ALNUM:50}}'
   - name: SIGNING_KEY
-    value: replace-with-different-openssl-rand-hex-32
+    value: '{{STACKBLAZE_GEN_ALNUM:50}}'
+  # wger's bootstrap creates `admin` with the fixed password `adminadmin`
+  # (wger/tasks.py load_admin_fixture; no env setting). The start command
+  # replaces it with this value while it is still the default.
+  - name: WGER_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: DJANGO_DEBUG
     value: 'False'
   - name: DJANGO_DB_ENGINE
@@ -211,14 +216,33 @@ spec:
     command:
     - /bin/bash
     - -ec
-    - "until python3 -c \"import psycopg; psycopg.connect(host='${DJANGO_DB_HOST}',\
-      \ port=int('${DJANGO_DB_PORT}'), user='${DJANGO_DB_USER}', password='${DJANGO_DB_PASSWORD}',\
-      \ dbname='${DJANGO_DB_DATABASE}')\"; do\n  echo 'Waiting for PostgreSQL...'\n\
-      \  sleep 3\ndone\nREDIS_HOST=\"${DJANGO_CACHE_LOCATION#redis://}\"\nREDIS_HOST=\"\
-      ${REDIS_HOST%%/*}\"\nREDIS_HOST=\"${REDIS_HOST%%:*}\"\nREDIS_PORT=\"${DJANGO_CACHE_LOCATION##*:}\"\
-      \nREDIS_PORT=\"${REDIS_PORT%%/*}\"\nuntil (echo >/dev/tcp/\"${REDIS_HOST}\"\
-      /\"${REDIS_PORT}\") 2>/dev/null; do\n  echo 'Waiting for Valkey...'\n  sleep\
-      \ 2\ndone\nexec /home/wger/entrypoint.sh\n"
+    - |
+      until python3 -c "import psycopg; psycopg.connect(host='${DJANGO_DB_HOST}', port=int('${DJANGO_DB_PORT}'), user='${DJANGO_DB_USER}', password='${DJANGO_DB_PASSWORD}', dbname='${DJANGO_DB_DATABASE}')"; do
+        echo 'Waiting for PostgreSQL...'
+        sleep 3
+      done
+      REDIS_HOST="${DJANGO_CACHE_LOCATION#redis://}"
+      REDIS_HOST="${REDIS_HOST%%/*}"
+      REDIS_HOST="${REDIS_HOST%%:*}"
+      REDIS_PORT="${DJANGO_CACHE_LOCATION##*:}"
+      REDIS_PORT="${REDIS_PORT%%/*}"
+      until (echo >/dev/tcp/"${REDIS_HOST}"/"${REDIS_PORT}") 2>/dev/null; do
+        echo 'Waiting for Valkey...'
+        sleep 2
+      done
+      # Bootstrap first (the entrypoint's own bootstrap is then a no-op), and
+      # replace the fixture's admin password while it is still the default.
+      wger bootstrap --no-process-static
+      python3 manage.py shell <<'PY'
+      import os
+      from django.contrib.auth.models import User
+      u = User.objects.filter(username='admin').first()
+      if u and u.check_password('adminadmin'):
+          u.set_password(os.environ['WGER_ADMIN_PASSWORD'])
+          u.save()
+          print('admin password set from WGER_ADMIN_PASSWORD')
+      PY
+      exec /home/wger/entrypoint.sh
     run:
       securityContext:
         readOnlyRootFilesystem: false

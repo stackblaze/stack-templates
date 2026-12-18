@@ -7045,7 +7045,7 @@
    "source": "https://github.com/Attendize/Attendize",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/attendize/icon.png",
    "website": "https://www.attendize.com/",
-   "installation": "Attendize auto-configures on first boot \u2014 no /install wizard. Log in at {{STACKBLAZE_APP_URL}}/login with admin@example.com / changeme (change immediately). Sample organiser and demo events are pre-loaded. A queue worker runs in the background for PDF tickets and email jobs. SMTP is still placeholder (smtp.example.com) \u2014 set MAIL_HOST/MAIL_PORT/MAIL_USERNAME/MAIL_PASSWORD to a real relay for ticket delivery. ROTATE before production: APP_KEY, MariaDB db/user/password (defaults attendize/attendize/attendize). Uses MariaDB (MySQL-only, not Postgres) and Valkey/Redis for queue + cache.",
+   "installation": "Attendize auto-configures on first boot \u2014 no /install wizard. Log in at {{STACKBLAZE_APP_URL}}/login with admin@example.com (ADMIN_EMAIL) and the password generated in ADMIN_PASSWORD (under Variables). Sample organiser and demo events are pre-loaded. A queue worker runs in the background for PDF tickets and email jobs. SMTP is still placeholder (smtp.example.com) \u2014 set MAIL_HOST/MAIL_PORT/MAIL_USERNAME/MAIL_PASSWORD to a real relay for ticket delivery. APP_KEY and the MariaDB passwords are generated at deploy; never change APP_KEY. Uses MariaDB (MySQL-only, not Postgres) and Valkey/Redis for queue + cache.",
    "architecture": [],
    "categories": [
     "e-commerce",
@@ -12603,7 +12603,7 @@
    "source": "https://github.com/wger-project/wger",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/wger/icon.png",
    "website": "https://wger.de",
-   "installation": "Single-container Django app served via gunicorn on port 8000. Rotate SECRET_KEY and SIGNING_KEY (each a unique 50-char random string; they MUST differ) and the postgres password before going to production. Companion services deployed as add-ons: PostgreSQL (primary DB) and a Valkey (Redis-protocol) instance used for both the Django cache and the Celery broker/backend. Migrations run automatically on boot (DJANGO_PERFORM_MIGRATIONS=True). On first run an admin user 'admin' (password 'adminadmin') is created via DJANGO_DB_BOOTSTRAP_USER defaults; change it immediately. Set CSRF_TRUSTED_ORIGINS / SITE_URL to your real https URL (templated below). Uploaded media and static files persist on the mounted volume. Note: the periodic exercise/ingredient sync tasks run via Celery against the Valkey add-on; no separate worker pod is templated, so heavy background sync may be limited.",
+   "installation": "Single-container Django app served via gunicorn on port 8000. SECRET_KEY, SIGNING_KEY and the postgres password are generated at deploy. Companion services deployed as add-ons: PostgreSQL (primary DB) and a Valkey (Redis-protocol) instance used for both the Django cache and the Celery broker/backend. Migrations run automatically on boot (DJANGO_PERFORM_MIGRATIONS=True). On first run an admin user 'admin' is created; sign in with the password generated in WGER_ADMIN_PASSWORD (under Variables). Set CSRF_TRUSTED_ORIGINS / SITE_URL to your real https URL (templated below). Uploaded media and static files persist on the mounted volume. Note: the periodic exercise/ingredient sync tasks run via Celery against the Valkey add-on; no separate worker pod is templated, so heavy background sync may be limited.",
    "architecture": [],
    "categories": [
     "productivity",

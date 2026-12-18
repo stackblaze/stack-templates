@@ -8,12 +8,12 @@ metadata:
       platform (Laravel) for organizing events and selling tickets online.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/attendize/icon.png
     kubero.dev/template.installation: 'Attendize auto-configures on first boot — no
-      /install wizard. Log in at {{STACKBLAZE_APP_URL}}/login with admin@example.com /
-      changeme (change immediately). Sample organiser and demo events are pre-loaded.
+      /install wizard. Log in at {{STACKBLAZE_APP_URL}}/login with admin@example.com
+      (ADMIN_EMAIL) and the password generated in ADMIN_PASSWORD (under Variables). Sample organiser and demo events are pre-loaded.
       A queue worker runs in the background for PDF tickets and email jobs. SMTP is
       still placeholder (smtp.example.com) — set MAIL_HOST/MAIL_PORT/MAIL_USERNAME/MAIL_PASSWORD
-      to a real relay for ticket delivery. ROTATE before production: APP_KEY, MariaDB
-      db/user/password (defaults attendize/attendize/attendize). Uses MariaDB (MySQL-only,
+      to a real relay for ticket delivery. APP_KEY and the MariaDB passwords are generated
+      at deploy; never change APP_KEY. Uses MariaDB (MySQL-only,
       not Postgres) and Valkey/Redis for queue + cache.'
     kubero.dev/template.links: '["https://github.com/Attendize/Attendize/blob/master/docker-compose.yml"]'
     kubero.dev/template.screenshots: '["https://media.stackblaze.cloud/templates/attendize/demo.mp4",
@@ -68,7 +68,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
         type: Opaque
         stringData:
-          password: attendize
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
@@ -76,7 +76,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
         type: Opaque
         stringData:
-          password: attendize
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -113,8 +113,10 @@ spec:
     value: 'false'
   - name: APP_URL
     value: '{{STACKBLAZE_APP_URL}}'
+  # Laravel reads a key without the base64: prefix as raw bytes; AES-256-CBC
+  # needs exactly 32.
   - name: APP_KEY
-    value: base64:NOZophDCMGE4GYrdDTo5Zt6yEKW+ymEHy85Wtk/HU58=
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
   - name: DB_CONNECTION
     value: mysql
   - name: DB_HOST
@@ -158,7 +160,7 @@ spec:
   - name: ADMIN_EMAIL
     value: admin@example.com
   - name: ADMIN_PASSWORD
-    value: changeme
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: ATTENDIZE_AUTO_SETUP
     value: 'true'
   - name: STACKBLAZE_LOAD_DEMO_DATA
