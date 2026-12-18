@@ -6087,6 +6087,60 @@
    ]
   },
   {
+   "name": "Plane Starter",
+   "description": "Plane project management at a lower monthly cost. Five services instead of nine; move to the full Plane template for public Spaces and the /god-mode admin console.",
+   "source": "https://github.com/makeplane/plane",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/af050105511720bddc3c0b909b1725cd93411ce5/services/plane/icon.png",
+   "website": "https://plane.so/",
+   "installation": "Plane Community Edition v1.5.1 from the official makeplane images, as five services (api, worker, web, live and the public plane-proxy) with PostgreSQL, Valkey (cache and job queue), an S3 bucket and Email. Open the URL of the plane-proxy service and sign in with the email in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables on the api service). On the first start the api runs the database migrations and creates this instance admin through Plane's own admin sign-up before it serves anything, so nobody else can claim the instance. Later starts never change the admin or its password. After the first sign-in Plane asks for your name and creates your first workspace. Sign-up is closed: invite people from Workspace settings > Members (invites and sign-in codes are sent through the Email add-on). Compared with the full Plane template, this starter has no public Spaces (/spaces) and no admin console (/god-mode): instance settings come from the variables (ENABLE_* seeded on the first start, EMAIL_* reloaded on every start); the worker also runs the scheduler (Celery beat) for the periodic jobs. Deploy the full Plane template if you need either. Uploads are stored in the S3 bucket add-on and served through the proxy. Community Edition: no LDAP, OIDC or SAML sign-in and none of Plane's paid features. Telemetry is off. The first start takes a few minutes.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "productivity",
+    "work",
+    "collaboration"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@41799124/services/plane/screenshot-board.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@41799124/services/plane/screenshot-item.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@41799124/services/plane/screenshot-page.png"
+   ],
+   "links": [
+    "https://developers.plane.so/self-hosting/overview"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Tenant",
+    "Smtp"
+   ],
+   "stars": 64153,
+   "forks": 6723,
+   "watchers": 192,
+   "issues": 1260,
+   "last_updated": "2026-12-12T11:26:59Z",
+   "last_pushed": "2026-12-12T10:20:23Z",
+   "created_at": "2022-11-19T12:55:01Z",
+   "size": 221611,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plane-starter/app.yaml",
+   "status": "active",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
+   "dirname": "plane-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plane-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "discourse",
    "description": "Open-source community forum: categories, threaded topics, likes, search, trust levels and moderation tools, with email notifications and replies.",
    "source": "https://github.com/discourse/discourse",
@@ -15823,6 +15877,54 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/supabase/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Supabase Starter",
+   "description": "Supabase at a lower monthly cost: database, Auth, instant APIs, Realtime and Storage, managed from Studio. No Edge Functions or image transformations.",
+   "source": "https://github.com/supabase/supabase",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/icon.png",
+   "website": "https://supabase.com/",
+   "installation": "Supabase at a lower monthly cost: the Kong gateway (the public URL), Studio, Auth, PostgREST, Realtime, Storage, postgres-meta and RustFS, with its own PostgreSQL (plus a PgBouncer connection pooler in transaction mode, CloudNativePG's own: PGHOST_POOLER / PGPORT_POOLER, shown in Studio's Connect dialog), a private RustFS S3 server for Storage's files (on a 20 GiB app volume, cluster internal) and the Email add-on. Compared with the full Supabase template, this starter has no Edge Functions, no image transformations (imgproxy) and no read-replica Data API; deploy the full template if you need them. Open the gateway URL and sign in to Studio as DASHBOARD_USERNAME (supabase) with DASHBOARD_PASSWORD, generated per deploy (on the gateway and Studio cards). Every secret is generated per deploy: JWT_SECRET (on every card), the database passwords, the sb_publishable_ / sb_secret_ API keys and the Realtime and pg-meta keys. The legacy anon and service_role keys are signed from JWT_SECRET when the services start; Studio shows them under Project Settings > API Keys. Keep the secret and service_role keys server-side: they bypass Row Level Security. New users confirm their email through the Email add-on (GOTRUE_MAILER_AUTOCONFIRM=false on the Auth card). The GraphQL API (pg_graphql) answers on /graphql/v1 with the same keys as the Data API.",
+   "architecture": [],
+   "categories": [
+    "development",
+    "data"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-table.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-auth.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-storage.png"
+   ],
+   "links": [
+    "https://supabase.com/docs/guides/self-hosting/docker"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 115015,
+   "forks": 15133,
+   "watchers": 818,
+   "issues": 1211,
+   "last_updated": "2026-11-14T17:41:22Z",
+   "last_pushed": "2026-11-14T16:24:53Z",
+   "created_at": "2019-10-12T05:56:49Z",
+   "size": 2521882,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/supabase-starter/app.yaml",
+   "status": "active",
+   "license": "Apache License 2.0",
+   "spdx_id": "Apache-2.0",
+   "dirname": "supabase-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/supabase-starter/app.yaml"
     }
    ]
   },

@@ -1,0 +1,421 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: plane-starter
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: Plane project management at a lower monthly cost.
+      Five services instead of nine; move to the full Plane template for public Spaces
+      and the /god-mode admin console.
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/af050105511720bddc3c0b909b1725cd93411ce5/services/plane/icon.png
+    kubero.dev/template.installation: 'Plane Community Edition v1.5.1 from the official makeplane images, as five services (api, worker, web, live and the public plane-proxy) with PostgreSQL, Valkey (cache and job queue), an S3 bucket and Email. Open the URL of the plane-proxy service and sign in with the email in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables on the api service). On the first start the api runs the database migrations and creates this instance admin through Plane''s own admin sign-up before it serves anything, so nobody else can claim the instance. Later starts never change the admin or its password. After the first sign-in Plane asks for your name and creates your first workspace. Sign-up is closed: invite people from Workspace settings > Members (invites and sign-in codes are sent through the Email add-on). Compared with the full Plane template, this starter has no public Spaces (/spaces) and no admin console (/god-mode): instance settings come from the variables (ENABLE_* seeded on the first start, EMAIL_* reloaded on every start); the worker also runs the scheduler (Celery beat) for the periodic jobs. Deploy the full Plane template if you need either. Uploads are stored in the S3 bucket add-on and served through the proxy. Community Edition: no LDAP, OIDC or SAML sign-in and none of Plane''s paid features. Telemetry is off. The first start takes a few minutes.'
+    kubero.dev/template.links: '["https://developers.plane.so/self-hosting/overview"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@41799124/services/plane/screenshot-board.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@41799124/services/plane/screenshot-item.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@41799124/services/plane/screenshot-page.png"]'
+    kubero.dev/template.source: https://github.com/makeplane/plane
+    kubero.dev/template.categories: '["productivity", "work", "collaboration"]'
+    kubero.dev/template.title: Plane Starter
+    kubero.dev/template.website: https://plane.so/
+  labels:
+    manager: kubero
+spec:
+  name: plane-starter
+  deploymentstrategy: docker
+  # Synthetic monorepo key: the canvas groups siblings by clone_url (+ branch).
+  gitrepo:
+    admin: false
+    clone_url: https://github.com/makeplane/plane.git
+    default_branch: preview
+    private: false
+    ssh_url: ''
+  # Plane Community Edition v1.5.1, official makeplane images only, wired as
+  # upstream's deployments/cli/community/docker-compose.yml.
+  # Dependency check (v1.5.1):
+  # - Database: Postgres (DATABASE_URL, apps/api/plane/settings/common.py).
+  # - Cache: Valkey (REDIS_URL, injected by the add-on).
+  # - Queue: Valkey as the Celery broker. v1.5.1 takes the broker URL from
+  #   AMQP_URL (settings/common.py: CELERY_BROKER_URL = AMQP_URL) and Celery
+  #   picks the transport from the URL scheme, so AMQP_URL=$(REDIS_URL) runs
+  #   Celery on Valkey (the image ships the redis client). Upstream's compose
+  #   uses RabbitMQ, but the RabbitMQ add-on (RabbitmqCluster) is not
+  #   installed on our clusters (ADDON_NOT_INSTALLED on dev, 2026-12-12).
+  # - Volume: none. Uploads go to S3.
+  # - S3: S3 bucket add-on (attachments, covers, avatars), served through the
+  #   proxy at /<bucket>/ (USE_MINIO=1; the proxy dials plane-minio:9000,
+  #   an alias of the bucket add-on's S3 Service).
+  # - SMTP: invites, sign-in codes, notifications (Email add-on env below,
+  #   seeded into the instance configuration on the first api start).
+  addons:
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: plane
+              owner: plane
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO plane
+              - GRANT CREATE ON SCHEMA public TO plane
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO plane
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: plane
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - displayName: Valkey
+    env: []
+    icon: /img/addons/redis.svg
+    id: kubero-operator
+    kind: Valkey
+    resourceDefinitions:
+      Valkey:
+        apiVersion: rds.valkey.buf.red/v1alpha1
+        kind: Valkey
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-valkey'
+        spec:
+          version: '8.0'
+          arch: replica
+          replicas:
+            shards: 1
+            replicasOfShard: 1
+          access:
+            serviceType: ClusterIP
+          storage:
+            capacity: 1Gi
+            storageClassName: fast
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+  # Platform email (README "Email contract"). The starter has no /god-mode,
+  # so the api reloads EMAIL_* into the instance configuration on every start.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: EMAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: EMAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: EMAIL_HOST_USER
+      value: '$(SMTP_USER)'
+    - name: EMAIL_HOST_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: EMAIL_FROM
+      value: '$(SMTP_FROM)'
+    - name: EMAIL_USE_TLS
+      value: '1'
+    - name: EMAIL_USE_SSL
+      value: '0'
+    - name: ENABLE_SMTP
+      value: '1'
+    - name: ENABLE_MAGIC_LINK_LOGIN
+      value: '1'
+    resourceDefinitions: {}
+  # S3 bucket add-on (Tenant). Plane serves files through its proxy at
+  # /<bucket>/, so the in-cluster endpoint is never sent to the browser.
+  - displayName: S3 bucket
+    env: []
+    icon: /img/addons/rustfs.svg
+    id: kubero-operator
+    kind: Tenant
+    resourceDefinitions:
+      Tenant:
+        apiVersion: rustfs.com/v1alpha1
+        kind: Tenant
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-rustfs'
+          annotations:
+            operator.rustfs.com/runtime-default-image-ack: docker.io/rustfs/rustfs:1.0.0-beta.10
+        spec:
+          image: docker.io/rustfs/rustfs:1.0.0-beta.10
+          credsSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
+          pools:
+          - name: pool-0
+            servers: 1
+            persistence:
+              volumesPerServer: 4
+              volumeClaimTemplate:
+                accessModes:
+                - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: 2Gi
+                storageClassName: slow
+      credsSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-rustfs-credentials'
+        type: Opaque
+        stringData:
+          accesskey: plane
+          secretkey: '{{STACKBLAZE_GEN_HEX:32}}'
+  envVars:
+  # Public URL: the proxy's. The primary (api) is not exposed, so the dashboard
+  # fills WEB_URL and CORS_ALLOWED_ORIGINS from the proxy's host after deploy.
+  - name: WEB_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: CORS_ALLOWED_ORIGINS
+    value: '{{STACKBLAZE_APP_URL}}'
+  # The instance admin the api creates on its first start (Plane's admin
+  # sign-up).
+  - name: ADMIN_EMAIL
+    value: admin@example.com
+  - name: ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Seeded into the instance configuration on the first start only.
+  # Sign-up is closed because the URL is public: members join by invite.
+  - name: ENABLE_SIGNUP
+    value: '0'
+  - name: ENABLE_EMAIL_PASSWORD
+    value: '1'
+  - name: DATABASE_URL
+    value: 'postgresql://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  # Celery broker on Valkey (see the dependency check above).
+  - name: AMQP_URL
+    value: '$(REDIS_URL)'
+  - name: SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:50}}'
+  - name: LIVE_SERVER_SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:32}}'
+  - name: USE_MINIO
+    value: '1'
+  - name: MINIO_ENDPOINT_SSL
+    value: '0'
+  - name: AWS_S3_ENDPOINT_URL
+    value: '$(S3_ENDPOINT)'
+  - name: AWS_S3_BUCKET_NAME
+    value: '$(S3_BUCKET)'
+  - name: API_BASE_URL
+    value: http://api:8000
+  - name: FILE_SIZE_LIMIT
+    value: '5242880'
+  - name: GUNICORN_WORKERS
+    value: '2'
+  - name: API_KEY_RATE_LIMIT
+    value: 60/minute
+  extraVolumes: []
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 250m
+      memory: 768Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /
+    startupSeconds: 900
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '8000'
+    pullPolicy: IfNotPresent
+    repository: docker.io/makeplane/plane-backend
+    tag: v1.5.1
+    # Starter: the api does the migrator's job (upstream's migrate, then the
+    # instance admin through Plane's own admin sign-up, which refuses once an
+    # admin exists) before upstream's api entrypoint, so a fresh public deploy
+    # is never open to the first visitor's /god-mode sign-up. A Postgres
+    # advisory lock (on its own connection) lets one pod at a time do it: a
+    # rolling update, such as the public-URL fill right after the first
+    # deploy, overlaps two api pods.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -e
+      python manage.py wait_for_db
+      python manage.py shell -c '
+      import os, sys, time, psycopg
+      from django.core.management import call_command
+      from django.test import Client
+      # Poll, never block: a waiting pg_advisory_lock() is an open transaction,
+      # and a CREATE INDEX CONCURRENTLY in the other pod waits for every open
+      # transaction to end (a deadlock Postgres does not detect).
+      lock = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+      while not lock.execute("SELECT pg_try_advisory_lock(7212026)").fetchone()[0]:
+          print("Waiting for another api pod to finish the migrations")
+          time.sleep(5)
+      call_command("migrate")
+      call_command("register_instance", "stackblaze")
+      from plane.license.models import InstanceAdmin
+      if not InstanceAdmin.objects.exists():
+          r = Client(HTTP_USER_AGENT="plane-api").post("/api/instances/admins/sign-up/", {
+              "email": os.environ["ADMIN_EMAIL"],
+              "password": os.environ["ADMIN_PASSWORD"],
+              "first_name": "Admin",
+              "company_name": "Plane",
+              "is_telemetry_enabled": "False",
+          })
+          loc = r.get("Location", "")
+          print("Instance admin sign-up:", r.status_code, loc.split("?", 1)[1] if "?" in loc else "ok")
+      if not InstanceAdmin.objects.exists():
+          sys.exit("No instance admin: check ADMIN_EMAIL and ADMIN_PASSWORD")
+      print("Instance admin present")
+      lock.close()
+      '
+      # No /god-mode in the starter, so the EMAIL_* variables stay the source of
+      # truth: drop the stored email settings and let upstream's
+      # configure_instance (in the entrypoint below) load them again from the
+      # Email add-on's values, which may only arrive after the first start.
+      if [ -n "${EMAIL_HOST:-}" ]; then
+        # Plane soft-deletes model rows, so remove them in SQL: a soft-deleted
+        # row still holds its unique key and configure_instance would fail.
+        python manage.py shell -c 'from django.db import connection; connection.cursor().execute("DELETE FROM instance_configurations WHERE key LIKE %s", ["EMAIL_%"])'
+      fi
+      exec ./bin/docker-entrypoint-api.sh
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
+  # The api is internal: the proxy below is the group's public entry.
+  exposeInternet: false
+  # Catalog-only (not written to the KuberoApp CR). The dashboard expands these
+  # into sibling apps; add-ons stay on the api.
+  templateServices:
+  - id: worker
+    nameHint: plane-worker
+    exposeInternet: false
+    image:
+      repository: docker.io/makeplane/plane-backend
+      tag: v1.5.1
+      pullPolicy: IfNotPresent
+      containerPort: '8000'
+      # Starter: no separate beat service; the worker embeds Celery beat (-B)
+      # for Plane's periodic jobs (one worker, so one scheduler).
+      command:
+      - /bin/bash
+      - -c
+      - |
+        set -e
+        python manage.py wait_for_db
+        python manage.py wait_for_migrations
+        exec celery -A plane worker -B -l info
+    inheritEnvFrom: primary
+    healthcheck:
+      enabled: false
+  # web is a static build; same-origin URLs.
+  - id: web
+    nameHint: plane-web
+    exposeInternet: false
+    image:
+      repository: docker.io/makeplane/plane-frontend
+      tag: v1.5.1
+      pullPolicy: IfNotPresent
+      containerPort: '3000'
+      # The image's own Caddyfile and start command, with its static-file
+      # rate limit raised from 300 to 6000 requests a minute per client IP.
+      # A first visit loads several hundred JS chunks (v1.5.1 code-splits
+      # every route), so at 300 the browser got 429s on route modules and
+      # showed a blank page on dev (41 x 429 on one sign-in, 2026-12-12).
+      command:
+      - /bin/sh
+      - -c
+      - |
+        sed 's/events 300$/events 6000/' /etc/caddy/Caddyfile > /tmp/Caddyfile
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+    healthcheck:
+      enabled: true
+      path: /
+  - id: live
+    nameHint: plane-live
+    exposeInternet: false
+    inheritEnvFrom: primary
+    image:
+      repository: docker.io/makeplane/plane-live
+      tag: v1.5.1
+      pullPolicy: IfNotPresent
+      containerPort: '3000'
+    healthcheck:
+      enabled: false
+  - id: proxy
+    nameHint: plane-proxy
+    exposeInternet: true
+    publicUrlSource: true
+    # Add-on env only (S3_BUCKET for the Caddyfile), not the api's secrets.
+    usePrimaryAddons: true
+    image:
+      repository: docker.io/makeplane/plane-proxy
+      tag: v1.5.1
+      pullPolicy: IfNotPresent
+      containerPort: '80'
+    envVars:
+    - name: BUCKET_NAME
+      value: '$(S3_BUCKET)'
+    - name: FILE_SIZE_LIMIT
+      value: '5242880'
+    - name: SITE_ADDRESS
+      value: ':80'
+    # Trust X-Forwarded-For only from the platform ingress (upstream's
+    # default trusts any client, which lets callers pick their rate-limit IP).
+    - name: TRUSTED_PROXIES
+      value: private_ranges
+    healthcheck:
+      enabled: true
+      path: /
+  # Short names upstream's proxy Caddyfile.ce dials.
+  templateServiceAliases:
+  - name: api
+    port: 8000
+    targetRole: primary
+  - name: web
+    port: 3000
+    targetRole: web
+  - name: live
+    port: 3000
+    targetRole: live
+  # MinIO in upstream's compose; here the bucket add-on's S3 Service.
+  - name: plane-minio
+    port: 9000
+    externalNameRole: rustfs-io
