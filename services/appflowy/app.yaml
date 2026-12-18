@@ -232,7 +232,7 @@ spec:
       export DATABASE_URL=\"$GOTRUE_DATABASE_URL\"\nexport GOTRUE_JWT_SECRET=\"$APPFLOWY_GOTRUE_JWT_SECRET\"\
       \n\"$GOTRUE_BIN\" &\nfor i in $(seq 1 120); do\n  if curl -fsS \"http://127.0.0.1:${PORT}/health\"\
       \ >/dev/null 2>&1; then\n    break\n  fi\n  sleep 2\ndone\ncurl -fsS \"http://127.0.0.1:${PORT}/health\"\
-      \ >/dev/null\nexec appflowy_cloud\n"
+      \ >/dev/null\n# S3: take the bucket add-on values the platform injects (a dedicated store or\n# a shared gateway). Browsers open presigned links, so they need the public endpoint.\nexport APPFLOWY_S3_MINIO_URL=\"${S3_ENDPOINT:-$APPFLOWY_S3_MINIO_URL}\"\nexport APPFLOWY_S3_ACCESS_KEY=\"${S3_ACCESS_KEY:-$APPFLOWY_S3_ACCESS_KEY}\"\nexport APPFLOWY_S3_SECRET_KEY=\"${S3_SECRET_KEY:-$APPFLOWY_S3_SECRET_KEY}\"\nexport APPFLOWY_S3_BUCKET=\"${S3_BUCKET:-$APPFLOWY_S3_BUCKET}\"\nexport APPFLOWY_S3_PRESIGNED_URL_ENDPOINT=\"${APPFLOWY_S3_PRESIGNED_URL_ENDPOINT:-${S3_PUBLIC_ENDPOINT:-$APPFLOWY_S3_MINIO_URL}}\"\nexec appflowy_cloud\n"
     run:
       securityContext:
         readOnlyRootFilesystem: false
