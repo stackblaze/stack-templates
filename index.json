@@ -52,6 +52,57 @@
    ]
   },
   {
+   "name": "Metabase Starter",
+   "description": "Metabase business intelligence at its smallest: one Metabase service and PostgreSQL, sized for one person or a small team.\nStart here, and move to the full Metabase template when more people run heavier questions.",
+   "source": "https://github.com/metabase/metabase",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f3ef854e5c2c2e94bccc18227bf5c644e6fc2a7e/services/metabase/icon.png",
+   "website": "https://www.metabase.com/",
+   "installation": "The same Metabase as the full template (one Metabase service, PostgreSQL and email), started with a smaller reservation (0.25 vCPU and 1.25 GB instead of 0.5 vCPU and 2 GB, with the Java heap capped at 1 GB; it can still burst to the same 2 vCPU and 4 GB). Fine for one person or a small team; dashboards with many heavy questions are slower to load. Sign in with the email in MB_ADMIN_EMAIL and the password generated in MB_ADMIN_PASSWORD (both under Variables). The template creates this admin on the first start, so the public setup page is never open. The first start takes about 3-4 minutes; later restarts about a minute. The Sample Database is preloaded; add your own databases in Admin > Databases. Saved database credentials are encrypted with MB_ENCRYPTION_SECRET_KEY, so never change or remove that key. Email (invites, password resets, alerts and dashboard subscriptions) goes through the Email add-on. For more people and heavier dashboards, deploy the Metabase template.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "data",
+    "work"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/metabase/screenshot-dashboard.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/metabase/screenshot-question.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/metabase/screenshot-sql.png"
+   ],
+   "links": [
+    "https://www.metabase.com/docs/latest/"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 50315,
+   "forks": 7010,
+   "watchers": 50315,
+   "issues": 4699,
+   "last_updated": "2026-11-13T19:30:23Z",
+   "last_pushed": "2026-11-13T19:36:20Z",
+   "created_at": "2015-02-02T19:25:47Z",
+   "size": 2578918,
+   "language": "Clojure",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/metabase-starter/app.yaml",
+   "status": "active",
+   "license": "AGPL-3.0",
+   "spdx_id": "AGPL-3.0-only",
+   "dirname": "metabase-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/metabase-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "tandoor",
    "description": "Self-hosted Django recipe manager for organizing recipes, meal plans, and shopping lists.",
    "source": "https://github.com/TandoorRecipes/recipes",
@@ -109,7 +160,7 @@
    "source": "https://github.com/twentyhq/twenty",
    "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/icon.png",
    "website": "https://twenty.com/",
-   "installation": "All available environment variables are described here : https://twenty.com/developers/section/self-hosting/self-hosting-var",
+   "installation": "Open your app URL and choose Sign up to create the first user and workspace; set IS_SIGN_UP_DISABLED to true afterwards if no one else should sign up. APP_SECRET and the Postgres passwords are generated at deploy; do not change APP_SECRET. All available environment variables are described here : https://twenty.com/developers/section/self-hosting/self-hosting-var",
    "architecture": [],
    "categories": [
     "productivity",
@@ -152,6 +203,58 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/twenty/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Twenty CRM Starter",
+   "description": "Twenty CRM at its smallest: the Twenty server and its job worker sized for a small team, with PostgreSQL and Valkey.\nStart here, and move to the full Twenty CRM template when more people use it.",
+   "source": "https://github.com/twentyhq/twenty",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/icon.png",
+   "website": "https://twenty.com/",
+   "installation": "The same Twenty server, job worker, PostgreSQL and Valkey as the Twenty CRM template, with smaller starting sizes (0.1 vCPU and 1 GB requested per service instead of 0.5 vCPU and 1.5 GB; the 2 vCPU / 3 GB limits are unchanged), so it costs less while one team uses it and can be slower under heavy load or imports. Open your app URL and choose Sign up to create the first user and workspace; set IS_SIGN_UP_DISABLED to true afterwards if no one else should sign up. APP_SECRET is generated at deploy; do not change it. All environment variables are described at https://twenty.com/developers/section/self-hosting/self-hosting-var. For more users, deploy the Twenty CRM template.",
+   "architecture": [],
+   "categories": [
+    "productivity",
+    "work"
+   ],
+   "screenshots": [
+    "https://media.stackblaze.cloud/templates/twenty/demo.mp4",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-people.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-opportunities.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-tasks.png"
+   ],
+   "links": [
+    "https://twenty.com/user-guide",
+    "https://twenty.com/developers"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 45686,
+   "forks": 6373,
+   "watchers": 45686,
+   "issues": 127,
+   "last_updated": "2026-05-11T12:49:22Z",
+   "last_pushed": "2026-05-11T12:49:17Z",
+   "created_at": "2022-12-01T13:04:40Z",
+   "size": 1193726,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/twenty-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "twenty-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/twenty-starter/app.yaml"
     }
    ]
   },
@@ -199,6 +302,52 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/n8n/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "n8n Starter",
+   "description": "n8n workflow automation at its smallest: one n8n service and PostgreSQL.\nStart here, and move to the full n8n template when you need queue workers.",
+   "source": "https://github.com/n8n-io/n8n",
+   "icon": "https://avatars.githubusercontent.com/u/45487711?s=200&v=4",
+   "website": "https://n8n.io",
+   "installation": "One n8n service in regular mode with PostgreSQL; executions run inside the n8n service itself (no queue, worker or Valkey). With Load demo data enabled, first boot creates owner demo@stackblaze.local / changeme and three sample workflows. Without it, complete the one-time owner setup at your app URL, then sign in. N8N_ENCRYPTION_KEY is generated at deploy; do not change it, or saved credentials can no longer be read. AI Assistant is on without web search or code execution; add an Anthropic, OpenAI, or OpenRouter key in n8n AI settings or set N8N_INSTANCE_AI_MODEL_API_KEY, and set INSTANCE_AI_BRAVE_SEARCH_API_KEY if you want web search. For queue mode with a worker and bundled web search, deploy the n8n Automation template.",
+   "architecture": [],
+   "categories": [
+    "work",
+    "productivity",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/n8n/screenshot-workflow.png"
+   ],
+   "links": [],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 187423,
+   "forks": 57530,
+   "watchers": 187423,
+   "issues": 1470,
+   "last_updated": "2026-05-11T12:49:35Z",
+   "last_pushed": "2026-05-11T12:48:59Z",
+   "created_at": "2019-06-22T09:24:21Z",
+   "size": 503550,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/n8n-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "n8n-starter",
+   "supportsDemoData": true,
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/n8n-starter/app.yaml"
     }
    ]
   },
@@ -441,6 +590,52 @@
    ]
   },
   {
+   "name": "Ghost Starter",
+   "description": "Ghost publishing at its smallest: the same single service and MariaDB, sized for one site with a small team. Start here, and move to the full Ghost template when traffic grows.",
+   "source": "https://github.com/TryGhost/Ghost",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/icon.png",
+   "website": "https://ghost.org/",
+   "installation": "Ghost Starter: the same Ghost service and MariaDB as the Ghost template, with a smaller reserved size (0.05 vCPU, 320 MB) for one site with a small team; it can still burst to the same limits under load. For a larger reserved size, deploy the Ghost template. Sign in at /ghost with the email in GHOST_ADMIN_EMAIL and the password generated in GHOST_ADMIN_PASSWORD (both under Variables). The template creates this owner on the first start while Ghost only listens on 127.0.0.1, so the public setup page is never open. The first start sets up the database and takes about 2 minutes. After signing in, change the owner email in your profile to a real address you read, then set security__staffDeviceVerification to true: Ghost then emails a sign-in code for every new device. The database is MariaDB with a pinned utf8mb4 collation. Ghost officially supports only MySQL 8 in production; this template is tested on MariaDB for new installs and upgrades; take a backup before you move to a newer Ghost image. Images and themes are kept on the content volume. The Email add-on sends staff invites, password resets and member sign-in links. Newsletters (bulk email) need a Mailgun account, set in Settings > Newsletters; the Email add-on does not send them. Network (ActivityPub) is off: it needs Ghost's separate ActivityPub service. If you add a custom domain, set url to it.",
+   "architecture": [],
+   "categories": [
+    "cms",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-site.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-editor.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-posts.png"
+   ],
+   "links": [],
+   "addons": [
+    "MariaDB",
+    "Smtp"
+   ],
+   "stars": 56020,
+   "forks": 12090,
+   "watchers": 56020,
+   "issues": 331,
+   "last_updated": "2026-12-11T18:23:07Z",
+   "last_pushed": "2026-12-12T02:57:40Z",
+   "created_at": "2013-05-04T11:09:13Z",
+   "size": 665472,
+   "language": "JavaScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghost-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "ghost-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghost-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "changedetection",
    "description": "A self-hosted free open source website change detection, monitor and notification service.",
    "source": "https://github.com/dgtlmoon/changedetection.io",
@@ -624,6 +819,59 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Directus Starter",
+   "description": "Directus at its smallest: one Directus service and PostgreSQL, no Valkey.\nStart here, and move to the full Directus template when you need more than one instance.",
+   "source": "https://github.com/directus/directus",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/icon.png",
+   "website": "https://directus.com/",
+   "installation": "The smallest Directus setup: one Directus service (0.1 vCPU and 256 MB requested instead of 0.25 vCPU and 512 MB; the 1 vCPU / 2 GB limit is unchanged) and PostgreSQL, without Valkey. The data cache, rate limiters, WebSocket message bus and scheduled-job locks live in the service's memory instead (Directus's own defaults), so the cache empties on every restart and the app runs as one instance. For Valkey and room to scale out, deploy the Directus template. Open the app URL and sign in to the Data Studio as admin@example.com (ADMIN_EMAIL) with the password generated in ADMIN_PASSWORD (both under Variables). Change the email to your own in your user profile so password resets reach you. The first start installs the system tables and can take a minute. Uploads and extensions persist on shared volumes (/directus/uploads, /directus/extensions). Mail (invites, password resets, flows) goes through the platform Email add-on (EMAIL_SMTP_* are mapped from it). SECRET signs sessions and tokens and is generated once; do not change it. Without a license key Directus runs on its free Core tier (3 Studio users, 25 collections, 5 flows, no custom permission rules or SSO; see directus.com/license). On first sign-in the Studio asks for a license key and a project owner: Skip and Remind Later keep the Core tier.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "cms",
+    "database",
+    "api"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-posts.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-post-editor.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-data-model.png"
+   ],
+   "links": [
+    "https://directus.com/docs",
+    "https://directus.com/docs/configuration/general"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 38711,
+   "forks": 4994,
+   "watchers": 38711,
+   "issues": 363,
+   "last_updated": "2026-11-13T15:27:54Z",
+   "last_pushed": "2026-11-13T17:35:32Z",
+   "created_at": "2012-12-12T01:35:36Z",
+   "size": 456612,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "directus-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus-starter/app.yaml"
     }
    ]
   },
@@ -1339,6 +1587,57 @@
    ]
   },
   {
+   "name": "Stirling-PDF Starter",
+   "description": "Stirling-PDF tools at their smallest: the same single service, sized for one person. Start here, and move to the full Stirling-PDF template for heavy or frequent conversions.",
+   "source": "https://github.com/Stirling-Tools/Stirling-PDF",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/icon.png",
+   "website": "https://www.stirlingpdf.com",
+   "installation": "Stirling-PDF Starter: the same Stirling-PDF service, config volume and Email as the Stirling-PDF template, with a smaller reserved size (0.1 vCPU, 1 GB) for one person; large conversions can still burst to the same limits. For a larger reserved size, deploy the Stirling-PDF template. Sign in as admin (SECURITY_INITIALLOGIN_USERNAME) with the password generated in SECURITY_INITIALLOGIN_PASSWORD (both under Variables). Login is on from the first start, so the tools and the API are not open to the public; the default admin/stirling account is never created. Change the password under Settings > Account (the variable is only used while no account exists). Five wrong passwords lock that account for two hours; a redeploy clears the lock. Add people under Settings > People; with the Email add-on connected, Stirling PDF can email them an invite link. The free self-hosted tier allows up to 5 user accounts; more users, SSO and an external database need a Stirling PDF licence (premium key). Settings, the user database (H2), signing keys and files saved in the app persist on the shared volume at /configs; saved signatures and custom branding at /customFiles. The AI assistant is off; it needs your own model API key. First start takes 1 to 3 minutes while Java and the Office converter warm up.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "productivity",
+    "utilities",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-files.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-merge.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-watermark.png"
+   ],
+   "links": [
+    "https://docs.stirlingpdf.com/"
+   ],
+   "addons": [
+    "Smtp"
+   ],
+   "stars": 98767,
+   "forks": 9263,
+   "watchers": 98767,
+   "issues": 483,
+   "last_updated": "2026-12-13T21:51:45Z",
+   "last_pushed": "2026-12-13T15:32:34Z",
+   "created_at": "2023-01-27T18:22:42Z",
+   "size": 740738,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/stirling-pdf-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "stirling-pdf-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/stirling-pdf-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "sterlingpdf",
    "description": "Stirling PDF is a hosted web application that allows you to perform various operations on PDF files, such as splitting and adding images.",
    "source": "https://github.com/Frooodle/Stirling-PDF",
@@ -1539,6 +1838,60 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "AFFiNE Starter",
+   "description": "AFFiNE docs, whiteboards and databases at its smallest: the same single service, PostgreSQL and Valkey, sized for a small team. Start here, and move to the full AFFiNE template when more people work in it.",
+   "source": "https://github.com/toeverything/AFFiNE",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/icon.png",
+   "website": "https://affine.pro/",
+   "installation": "AFFiNE Starter: the same AFFiNE service, PostgreSQL, Valkey and Email as the AFFiNE template, with a smaller reserved size (0.05 vCPU, 320 MB) for a small team; it can still burst to the same limits. For a larger reserved size, deploy the AFFiNE template. Sign in at the app URL with admin@example.com and the password in AFFINE_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so the setup page is never public). Change the admin email and password in your account settings, and manage the server at /admin. Public sign-up starts off: invite people to a workspace, or turn sign-up on in Admin \u2192 Settings. The new-account invite limits AFFiNE uses against spam on its public cloud are relaxed for this private server, so you can invite your team right away. Self-hosted AFFiNE Community Edition is free with built-in limits per workspace (10 members, 100 MB per file, 100 GB of storage, 30 days of history); a paid AFFiNE self-host Team licence raises them. AI features need your own model provider key, set in Admin \u2192 Settings. Invites, magic sign-in links and password resets are sent through the Email add-on. Files and images are stored on the shared volume at /root/.affine (with the server key); full-text search across a workspace runs in the browser (the server indexer is off).",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "work",
+    "collaboration",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-doc.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-kanban.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-edgeless.png"
+   ],
+   "links": [
+    "https://docs.affine.pro/self-host-affine",
+    "https://docs.affine.pro/self-host-affine/install/docker-compose-recommend"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 82777,
+   "forks": 6111,
+   "watchers": 306,
+   "issues": 673,
+   "last_updated": "2026-12-11T20:48:00Z",
+   "last_pushed": "2026-12-11T20:50:01Z",
+   "created_at": "2022-07-31T18:45:21Z",
+   "size": 484799,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "affine-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine-starter/app.yaml"
     }
    ]
   },
@@ -2044,6 +2397,61 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/paperless-ngx-postgresql/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Paperless-ngx Starter",
+   "description": "Paperless-ngx document archive at its smallest: one service, PostgreSQL and Valkey.\nStart here, and move to the full Paperless-ngx template when you need Office documents and emails converted.",
+   "source": "https://github.com/paperless-ngx/paperless-ngx",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/icon.png",
+   "website": "https://docs.paperless-ngx.com/",
+   "installation": "Paperless-ngx at its smallest: one service with PostgreSQL, Valkey (the task queue) and Email. It takes PDFs and images (PNG, JPEG, TIFF, GIF, WebP) and OCRs them. Left out: the Gotenberg and Tika companion services, so Word, Excel, PowerPoint, LibreOffice and .eml files are not accepted; for those, deploy the Paperless-ngx template. Sign in at the app URL as admin with the password in PAPERLESS_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, and public sign-up is off). Change the admin email under My Profile so password resets reach you. OCR runs in English by default (set PAPERLESS_OCR_LANGUAGE, and PAPERLESS_OCR_LANGUAGES for extra language packs). Originals and archived PDFs are stored on the shared volume at /usr/src/paperless/media, the search index and classifier at /usr/src/paperless/data. Password resets, workflow emails and \"send document by email\" go through the Email add-on. AI features are off; turn them on in the app settings with your own model provider.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "productivity",
+    "work",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/screenshot-documents.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/screenshot-document.png"
+   ],
+   "links": [
+    "https://docs.paperless-ngx.com/",
+    "https://docs.paperless-ngx.com/configuration/",
+    "https://docs.paperless-ngx.com/setup/#docker"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 49215,
+   "forks": 3520,
+   "watchers": 163,
+   "issues": 4,
+   "last_updated": "2026-12-12T14:31:15Z",
+   "last_pushed": "2026-12-12T12:19:17Z",
+   "created_at": "2022-02-12T21:56:52Z",
+   "size": 241451,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/paperless-ngx-postgresql-starter/app.yaml",
+   "status": "active",
+   "license": "GNU General Public License v3.0",
+   "spdx_id": "GPL-3.0",
+   "dirname": "paperless-ngx-postgresql-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/paperless-ngx-postgresql-starter/app.yaml"
     }
    ]
   },
@@ -5141,6 +5549,57 @@
    ]
   },
   {
+   "name": "Nextcloud Starter",
+   "description": "Nextcloud file sync and sharing at its smallest: one service and Postgres.\nStart here, and move to the full Nextcloud template when more people share files.",
+   "source": "https://github.com/nextcloud/server",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/icon.png",
+   "website": "https://nextcloud.com/",
+   "installation": "Nextcloud at its smallest: one service with Postgres, a data volume and Email. Background jobs (cron.php every 5 minutes) run inside the same service instead of a worker, and there is no Valkey: file locking uses the database, the cache is local to the service (APCu) and PHP sessions are files. That suits a few people; for a separate background worker and Valkey for locking, caching and sessions, deploy the Nextcloud template. Nextcloud installs itself on the first start, before the web server is reachable, so there is no setup wizard for a visitor to claim. Sign in with the username admin and the generated password in NEXTCLOUD_ADMIN_PASSWORD (Variables), then change it under Personal settings > Security. Add people under Accounts; there is no public sign-up. Files live on the data volume (/srv/nextcloud/data), the database on Postgres. The app store is switched off, so admins can enable or disable the bundled apps but can't install new PHP apps from the marketplace; Calendar and Contacts are installed on the first start and updated on each redeploy. Mail (password resets, share notifications) goes through the StackBlaze Email add-on. To serve Nextcloud on your own domain as well, add it to TRUSTED_DOMAINS (space separated) and redeploy.",
+   "architecture": [],
+   "categories": [
+    "storage",
+    "work",
+    "collaboration"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/screenshot-files.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/screenshot-folder.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f68651e75a07f3ca2a779d821cbc24188889e404/services/nextcloud/screenshot-calendar.png"
+   ],
+   "links": [
+    "https://docs.nextcloud.com/server/latest/admin_manual/",
+    "https://docs.nextcloud.com/server/latest/user_manual/",
+    "https://github.com/nextcloud/docker"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 37512,
+   "forks": 5354,
+   "watchers": 37512,
+   "issues": 3938,
+   "last_updated": "2026-11-14T02:29:02Z",
+   "last_pushed": "2026-11-14T03:47:22Z",
+   "created_at": "2016-06-02T07:44:14Z",
+   "size": 7543064,
+   "language": "PHP",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/nextcloud-starter/app.yaml",
+   "status": "active",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
+   "dirname": "nextcloud-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/nextcloud-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "immich",
    "description": "Self-hosted photo and video backup solution with a mobile-first focus.",
    "source": "https://github.com/immich-app/immich",
@@ -5328,6 +5787,60 @@
    ]
   },
   {
+   "name": "Chatwoot Starter",
+   "description": "Chatwoot customer support at its smallest: Rails and the Sidekiq worker share one service, with PostgreSQL and Valkey.\nStart here, and move to the full Chatwoot template when your team's volume needs a separate worker.",
+   "source": "https://github.com/chatwoot/chatwoot",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@59942969b534f4de6df6313e53a02b7222202457/services/chatwoot/icon.png",
+   "website": "https://www.chatwoot.com/",
+   "installation": "The same Chatwoot v4.19.1 as the full template, with the background worker (Sidekiq) running inside the web service instead of a service of its own, plus PostgreSQL and Valkey (Chatwoot needs Redis for its queue and live updates). Fine for a small team; under heavy traffic, message delivery and the web app compete for the same CPU, and a restart of the service restarts both. Open the app URL and complete the one-time setup (name, company, email, password): that creates the first account and its super admin. Public sign-up stays off (ENABLE_ACCOUNT_SIGNUP=false); invite agents from Settings > Agents. Mail goes through the platform Email add-on. Uploads persist on the volume at /app/storage. SECRET_KEY_BASE and the ACTIVE_RECORD_ENCRYPTION_* keys are generated once at deploy; do not change them after data exists. For a separate worker service, deploy the Chatwoot template.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "communication",
+    "work",
+    "helpdesk"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/chatwoot/screenshot-conversation.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/chatwoot/screenshot-contacts.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/chatwoot/screenshot-inbox-widget.png"
+   ],
+   "links": [
+    "https://www.chatwoot.com/docs/self-hosted",
+    "https://www.chatwoot.com/docs/self-hosted/configuration/environment-variables"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 39786,
+   "forks": 9667,
+   "watchers": 293,
+   "issues": 1599,
+   "last_updated": "2026-11-13T14:37:26Z",
+   "last_pushed": "2026-11-13T13:03:19Z",
+   "created_at": "2019-08-14T06:50:51Z",
+   "size": 307764,
+   "language": "Ruby",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/chatwoot-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "chatwoot-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/chatwoot-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "typebot",
    "description": "Build chatbots and conversational forms in a visual editor, then publish them as a link, an embed or a chat bubble. Results, file uploads and email sign-in included.",
    "source": "https://github.com/baptisteArno/typebot.io",
@@ -5486,6 +5999,60 @@
    ]
   },
   {
+   "name": "Plane Starter",
+   "description": "Plane project management at a lower monthly cost. Five services instead of nine; move to the full Plane template for public Spaces and the /god-mode admin console.",
+   "source": "https://github.com/makeplane/plane",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/af050105511720bddc3c0b909b1725cd93411ce5/services/plane/icon.png",
+   "website": "https://plane.so/",
+   "installation": "Plane Community Edition v1.5.1 from the official makeplane images, as five services (api, worker, web, live and the public plane-proxy) with PostgreSQL, Valkey (cache and job queue), an S3 bucket and Email. Open the URL of the plane-proxy service and sign in with the email in ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables on the api service). On the first start the api runs the database migrations and creates this instance admin through Plane's own admin sign-up before it serves anything, so nobody else can claim the instance. Later starts never change the admin or its password. After the first sign-in Plane asks for your name and creates your first workspace. Sign-up is closed: invite people from Workspace settings > Members (invites and sign-in codes are sent through the Email add-on). Compared with the full Plane template, this starter has no public Spaces (/spaces) and no admin console (/god-mode): instance settings come from the variables (ENABLE_* seeded on the first start, EMAIL_* reloaded on every start); the worker also runs the scheduler (Celery beat) for the periodic jobs. Deploy the full Plane template if you need either. Uploads are stored in the S3 bucket add-on and served through the proxy. Community Edition: no LDAP, OIDC or SAML sign-in and none of Plane's paid features. Telemetry is off. The first start takes a few minutes.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "productivity",
+    "work",
+    "collaboration"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@41799124/services/plane/screenshot-board.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@41799124/services/plane/screenshot-item.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@41799124/services/plane/screenshot-page.png"
+   ],
+   "links": [
+    "https://developers.plane.so/self-hosting/overview"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Tenant",
+    "Smtp"
+   ],
+   "stars": 64153,
+   "forks": 6723,
+   "watchers": 192,
+   "issues": 1260,
+   "last_updated": "2026-12-12T11:26:59Z",
+   "last_pushed": "2026-12-12T10:20:23Z",
+   "created_at": "2022-11-19T12:55:01Z",
+   "size": 221611,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plane-starter/app.yaml",
+   "status": "active",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
+   "dirname": "plane-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/plane-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "discourse",
    "description": "Open-source community forum: categories, threaded topics, likes, search, trust levels and moderation tools, with email notifications and replies.",
    "source": "https://github.com/discourse/discourse",
@@ -5534,6 +6101,57 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Discourse Starter",
+   "description": "Discourse at its smallest: one forum service with PostgreSQL and Valkey, backups kept on the app volume.\nStart here, and move to the full Discourse template for off-volume S3 backups and more room.",
+   "source": "https://github.com/discourse/discourse",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/icon.png",
+   "website": "https://www.discourse.org/",
+   "installation": "The smallest Discourse setup: one service (web, Sidekiq background jobs and nginx in one container) requesting 0.1 vCPU and 1.25 GB instead of 0.5 vCPU and 1.5 GB (the 2 vCPU / 3 GB limit is unchanged), PostgreSQL and Valkey; it has no S3 bucket. The first start creates the forum administrator before the site is reachable, so nobody else can claim it. Sign in with the username in ADMIN_USERNAME (forumadmin) and the generated password in ADMIN_PASSWORD (Variables); a short setup wizard (forum name, sign-up rules) follows. ADMIN_EMAIL starts as admin@example.com: set it to your own address in Variables and redeploy, and the start script moves the admin account to it (Discourse otherwise asks staff to confirm an email change from the old address). Mail (sign-up confirmation, password resets, notifications, digests) goes through the platform Email add-on; the sender is the add-on address. The first start runs the database migrations and compiles assets (3 to 6 minutes); later starts take about 2 minutes. Uploads and logs persist on the shared volume at /shared. Automatic backups (the database plus uploads) run daily and stay on the app volume under /shared/backups; the newest 7 are kept (DISCOURSE_BACKUP_FREQUENCY and DISCOURSE_MAXIMUM_BACKUPS in Variables). Download them from Admin > Backups and keep a copy elsewhere, because a backup on the same volume does not survive losing the volume; to restore one, first turn on allow restore in Admin > Settings. Background jobs (Sidekiq) run inside the same container. DISCOURSE_SECRET_KEY_BASE is generated once; changing it signs everyone out. Custom domain: set DISCOURSE_HOSTNAME to the bare host name and redeploy. Plugins need a custom image (Discourse builds plugins into the image). For backups stored off the app volume in an S3 bucket, deploy the Discourse template.",
+   "architecture": [],
+   "categories": [
+    "communication",
+    "social",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-latest.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-topic.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-categories.png"
+   ],
+   "links": [
+    "https://meta.discourse.org/",
+    "https://github.com/discourse/discourse_docker"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 48188,
+   "forks": 9065,
+   "watchers": 872,
+   "issues": 347,
+   "last_updated": "2026-12-11T20:50:49Z",
+   "last_pushed": "2026-12-11T21:08:01Z",
+   "created_at": "2013-01-12T00:25:55Z",
+   "size": 1331100,
+   "language": "Ruby",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse-starter/app.yaml",
+   "status": "active",
+   "license": "GNU General Public License v2.0",
+   "spdx_id": "GPL-2.0",
+   "dirname": "discourse-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse-starter/app.yaml"
     }
    ]
   },
@@ -5685,6 +6303,59 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/linkwarden/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Linkwarden Starter",
+   "description": "Linkwarden bookmark manager at its smallest: the same single service and PostgreSQL, sized for one person. Start here, and move to the full Linkwarden template when more people save links.",
+   "source": "https://github.com/linkwarden/linkwarden",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/icon.png",
+   "website": "https://linkwarden.app/",
+   "installation": "Linkwarden Starter: the same Linkwarden service, PostgreSQL and Email as the Linkwarden template, with a smaller reserved size (0.05 vCPU, 576 MB) for one person; archiving a page can still burst to the same limits. For a larger reserved size, deploy the Linkwarden template. The first start creates the first user before the app is reachable, so nobody else can claim it: sign in with the username admin and the generated password in LINKWARDEN_ADMIN_PASSWORD (Variables). This account is the administrator (user 1). Public sign-up is off (NEXT_PUBLIC_DISABLE_REGISTRATION=true): add people from the Admin page in the user menu, or set the variable to false and redeploy to open sign-up. The admin email starts as admin@example.com: change it to your own address in Settings > Account (Linkwarden emails a code to confirm it). Email verification codes and password resets are sent through the Email add-on. Every saved link is archived in the background (screenshot, PDF, single-file HTML and readable text) by the built-in worker and headless browser; archives and uploads are kept on the shared volume at /data/data. Search runs in PostgreSQL across names, URLs, descriptions, tags and page text (upstream's optional Meilisearch index is not included). AI tagging is off: it needs your own model provider key (for example OPENAI_API_KEY and OPENAI_MODEL in Variables) and is then turned on per user in Settings > Preferences. NEXTAUTH_SECRET is generated once; changing it signs everyone out. Custom domain: change NEXTAUTH_URL and BASE_URL in Variables and redeploy.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "utilities",
+    "work",
+    "documentation"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-links.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-readable.png"
+   ],
+   "links": [
+    "https://docs.linkwarden.app/",
+    "https://docs.linkwarden.app/self-hosting/environment-variables"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 20689,
+   "forks": 923,
+   "watchers": 48,
+   "issues": 353,
+   "last_updated": "2026-12-13T20:56:37Z",
+   "last_pushed": "2026-12-13T07:33:55Z",
+   "created_at": "2022-04-09T07:53:01Z",
+   "size": 44222,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/linkwarden-starter/app.yaml",
+   "status": "active",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
+   "dirname": "linkwarden-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/linkwarden-starter/app.yaml"
     }
    ]
   },
@@ -5924,6 +6595,60 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "OpenProject Starter",
+   "description": "OpenProject project management at its smallest: one service and PostgreSQL. Start here, and move to the full OpenProject template when your team grows.",
+   "source": "https://github.com/opf/openproject",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/icon.png",
+   "website": "https://www.openproject.org/",
+   "installation": "OpenProject Community Edition (GPL-3.0) at its smallest: one service with PostgreSQL, a volume for attachments and Email. The background worker (mail, exports, notifications, scheduled jobs) runs inside the same service instead of its own, and there is no Valkey: the cache lives in the service. That suits a small team; for a separate worker and a shared Valkey cache, deploy the OpenProject template. Sign in at your app URL with the login admin and the password generated in OPENPROJECT_SEED__ADMIN__USER__PASSWORD (under Variables). The first start loads the database and upstream's demo projects, then creates this admin; later starts never change it. Change the admin email (admin@example.net) under My account so notifications reach you. Self-registration is off (OPENPROJECT_SELF__REGISTRATION=0): invite teammates under Administration > Users. Attachments are stored on the volume at /var/openproject/assets. If you add a custom domain, set OPENPROJECT_HOST__NAME to it. Features marked Enterprise add-on need a paid OpenProject Enterprise licence, and real-time collaborative editing of documents is not included. The AI (LLM) features and the MCP server (/mcp) are off; an admin can turn MCP on under Administration. The first start takes a few minutes.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "productivity",
+    "work",
+    "collaboration"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/screenshot-gantt.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/screenshot-board.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/screenshot-work-package.png"
+   ],
+   "links": [
+    "https://www.openproject.org/docs/installation-and-operations/installation/docker/",
+    "https://www.openproject.org/docs/installation-and-operations/configuration/environment/",
+    "https://www.openproject.org/enterprise-edition/"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 18221,
+   "forks": 3934,
+   "watchers": 256,
+   "issues": 342,
+   "last_updated": "2026-12-12T20:47:44Z",
+   "last_pushed": "2026-12-12T20:24:46Z",
+   "created_at": "2012-11-28T09:59:11Z",
+   "size": 3303202,
+   "language": "Ruby",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject-starter/app.yaml",
+   "status": "active",
+   "license": "GNU General Public License v3.0",
+   "spdx_id": "GPL-3.0",
+   "dirname": "openproject-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject-starter/app.yaml"
     }
    ]
   },
@@ -6411,6 +7136,58 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/netbox/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "NetBox Starter",
+   "description": "NetBox at its smallest: the web app and its background worker sized for one team, with PostgreSQL and Valkey.\nStart here, and move to the full NetBox template for more users and API traffic.",
+   "source": "https://github.com/netbox-community/netbox",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/icon.png",
+   "website": "https://netbox.dev/",
+   "installation": "The smallest NetBox setup: the same web app, background worker, PostgreSQL and Valkey as the NetBox template, with one web process (GRANIAN_WORKERS=1 instead of 2) and smaller starting sizes (0.1 vCPU and 384 MB requested per service instead of 0.2 vCPU and 512 MB; the 2 vCPU / 2 GB limit is unchanged), so many users or heavy API use can be slower. For more, deploy the NetBox template. Sign in at your app URL as admin with the generated password in SUPERUSER_PASSWORD (under Variables). The superuser is created on the first start and login is required for every page, so nobody else can use your instance. An API token for admin is created at the same time: send the header Authorization: Bearer nbt_<SUPERUSER_API_KEY>.<SUPERUSER_API_TOKEN> to /api/. Change the admin email (from your account email) under Admin > Users if needed. This is the open-source NetBox from the official netboxcommunity/netbox image, with no feature limits. The web app and a background worker (rq, for custom scripts, event rules, webhooks and housekeeping jobs) run from the same image; data lives in PostgreSQL, the task queue and cache in Valkey, uploaded images and attachments on the volume at /opt/netbox/netbox/media and uploaded custom scripts on the volume at /opt/netbox/netbox/scripts. Mail from NetBox (custom scripts and plugins that send email) goes through the Email add-on; in your scripts use settings.SERVER_EMAIL (set from the add-on) as the sender. Census reporting to NetBox Labs is off.",
+   "architecture": [],
+   "categories": [
+    "utilities",
+    "work",
+    "development"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/screenshot-rack.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/screenshot-devices.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/screenshot-prefixes.png"
+   ],
+   "links": [
+    "https://netboxlabs.com/docs/netbox/",
+    "https://github.com/netbox-community/netbox-docker/wiki",
+    "https://netboxlabs.com/docs/netbox/integrations/rest-api/"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 22090,
+   "forks": 3229,
+   "watchers": 412,
+   "issues": 256,
+   "last_updated": "2026-12-14T04:23:54Z",
+   "last_pushed": "2026-12-12T05:01:58Z",
+   "created_at": "2016-02-29T14:15:46Z",
+   "size": 241599,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/netbox-starter/app.yaml",
+   "status": "active",
+   "license": "Apache License 2.0",
+   "spdx_id": "Apache-2.0",
+   "dirname": "netbox-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/netbox-starter/app.yaml"
     }
    ]
   },
@@ -7310,6 +8087,57 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/convex/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Convex Starter",
+   "description": "Self-hosted Convex at its smallest: the Convex backend and PostgreSQL, managed from the Convex CLI without the hosted dashboard.\nStart here, and move to the full Convex template when you want the dashboard as a service.",
+   "source": "https://github.com/get-convex/convex-backend",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0a917a57/services/convex/icon.png",
+   "website": "https://www.convex.dev",
+   "installation": "The self-hosted Convex backend (official image ghcr.io/convex/convex-backend, release 4133a70 of 2026-11-30) with PostgreSQL for your data and a volume for files and pushed code. The full template also runs the convex-dashboard service; this starter leaves it out, so you manage your deployment from the Convex CLI (npx convex deploy, npx convex dev, npx convex run, npx convex logs, npx convex data, npx convex export). Licence: FSL-1.1-Apache-2.0: you may run it for your own apps, but not to offer a competing Convex service. INSTANCE_SECRET is generated at deploy. To get your admin key, open the service, go to Scheduled tasks and run admin-key (or run stackblaze cron run admin-key); the key is printed in the task's log. Keep it secret. To push functions, set CONVEX_SELF_HOSTED_URL to the app URL and CONVEX_SELF_HOSTED_ADMIN_KEY to the key in .env.local, then run npx convex deploy. Your app's client connects to the same URL, and HTTP actions are served under its /http path. The backend starts with a smaller reservation (0.1 vCPU and 256 MB instead of 0.25 vCPU and 512 MB; same 2 vCPU and 2 GB limits). For the hosted dashboard, deploy the Convex template.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "development",
+    "data"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0a917a57/services/convex/screenshot-data.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0a917a57/services/convex/screenshot-query.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@0a917a57/services/convex/screenshot-schema.png"
+   ],
+   "links": [
+    "https://docs.convex.dev/self-hosting",
+    "https://github.com/get-convex/convex-backend/blob/main/self-hosted/README.md"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 12853,
+   "forks": 875,
+   "watchers": 48,
+   "issues": 307,
+   "last_updated": "2026-12-12T17:24:50Z",
+   "last_pushed": "2026-12-12T19:16:20Z",
+   "created_at": "2024-03-08T07:23:15Z",
+   "size": 218645,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/convex-starter/app.yaml",
+   "status": "active",
+   "license": "FSL-1.1-Apache-2.0",
+   "spdx_id": "NOASSERTION",
+   "dirname": "convex-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/convex-starter/app.yaml"
     }
    ]
   },
@@ -8921,6 +9749,57 @@
    ]
   },
   {
+   "name": "InvenTree Starter",
+   "description": "InvenTree inventory management at its smallest: one service and PostgreSQL. Start here, and move to the full InvenTree template when more people use it.",
+   "source": "https://github.com/inventree/InvenTree",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/icon.png",
+   "website": "https://inventree.org",
+   "installation": "InvenTree at its smallest: one service with PostgreSQL, a volume and Email. The background worker (django-q2: emails, notifications, reports, scheduled jobs) runs inside the same service with one worker process, and there is no Valkey: tasks queue in PostgreSQL and the cache is per process. That suits a small team; for a separate worker and a shared Valkey cache and task broker, deploy the InvenTree template. Sign in at your app URL as admin with the generated password in INVENTREE_ADMIN_PASSWORD (under Variables). The admin account is created on the first start; sign-up is off, so nobody else can create an account until you invite users under Admin Center > Users or turn registration on in System Settings > Login. Password reset and notification emails go through the Email add-on. This is the open-source InvenTree from the official inventree/inventree image (MIT, no feature limits). Static files, uploaded images and attachments live on the volume at /home/inventree/data. Database migrations run on every start. Plugins are off; to use them set INVENTREE_PLUGINS_ENABLED to True and redeploy. To use a custom domain, change INVENTREE_SITE_URL to it.",
+   "architecture": [],
+   "categories": [
+    "erp",
+    "work",
+    "productivity"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-parts.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-build.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-po.png"
+   ],
+   "links": [
+    "https://docs.inventree.org/en/stable/",
+    "https://docs.inventree.org/en/stable/start/config/",
+    "https://docs.inventree.org/en/stable/api/"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 8189,
+   "forks": 1693,
+   "watchers": 75,
+   "issues": 136,
+   "last_updated": "2026-12-14T03:13:47Z",
+   "last_pushed": "2026-12-14T06:14:02Z",
+   "created_at": "2017-03-23T01:44:10Z",
+   "size": 414467,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "inventree-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/inventree-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "iomad",
    "description": "IOMAD is a multi-tenant Moodle distribution that turns Moodle into a SaaS e-learning platform for managing multiple companies, departments and clients.",
    "source": "https://github.com/iomad/iomad",
@@ -10104,6 +10983,60 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Odoo Starter",
+   "description": "Odoo business apps at its smallest: the same Odoo 20 Community and PostgreSQL with a smaller reservation, sized for one person or a very small team.\nStart here, and move to the full Odoo template when more people use it every day.",
+   "source": "https://github.com/odoo/odoo",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/icon.png",
+   "website": "https://www.odoo.com",
+   "installation": "The same Odoo 20 Community (LGPL-3.0) and PostgreSQL as the full template, started with a smaller reservation (0.1 vCPU and 384 MB instead of 0.25 vCPU and 768 MB; it can still burst to the same 2 vCPU and 2 GB). Fine for one person or a very small team with a few apps installed; pages, reports and imports are slower under load. The first start creates the database (about 1 to 2 minutes). Sign in at the app URL with login admin and the generated ADMIN_PASSWORD variable, then set your own email and password under My Profile, and install apps from the Apps menu. Public sign-up and the database manager are off; ODOO_ADMIN_PASSWD is the master password. The filestore and sessions persist on the volume at /var/lib/odoo. Mail goes through the platform Email add-on. For a team using Odoo all day, deploy the Odoo template.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "erp",
+    "crm",
+    "e-commerce"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-crm-pipeline.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-sales-orders.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6cd68634/services/odoo/screenshot-invoices.png"
+   ],
+   "links": [
+    "https://www.odoo.com/documentation/20.0/administration/on_premise.html",
+    "https://github.com/odoo/docker",
+    "https://hub.docker.com/_/odoo"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 56443,
+   "forks": 34555,
+   "watchers": 1530,
+   "issues": 11693,
+   "last_updated": "2026-12-11T20:27:17Z",
+   "last_pushed": "2026-12-11T20:52:28Z",
+   "created_at": "2014-05-13T15:38:58Z",
+   "size": 18858012,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo-starter/app.yaml",
+   "status": "active",
+   "license": "GNU Lesser General Public License v3.0",
+   "spdx_id": "LGPL-3.0",
+   "dirname": "odoo-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/odoo-starter/app.yaml"
     }
    ]
   },
@@ -11965,6 +12898,56 @@
    ]
   },
   {
+   "name": "Temporal Starter",
+   "description": "Temporal workflow engine at its smallest: the same single service and PostgreSQL, sized for development and light workloads. Start here, and move to the full Temporal template for production load.",
+   "source": "https://github.com/temporalio/temporal",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/icon.png",
+   "website": "https://temporal.io",
+   "installation": "Temporal Starter: the same Temporal service (all roles, Web UI and login proxy in one container) and PostgreSQL as the Temporal template, with a smaller reserved size (0.1 vCPU, 224 MB) for development and light workloads; it can still burst to the same limits. For a larger reserved size, deploy the Temporal template. Open the app URL and sign in to the Temporal Web UI with the user in UI_BASIC_AUTH_USER (admin) and the password generated in UI_BASIC_AUTH_PASSWORD (both under Variables). The first start creates the database schema and the `default` namespace (72h retention) and takes 1-2 minutes. CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233, which is private to your project: deploy your workers as apps in the same project and set their Temporal address to `<this app name>-kuberoapp:7233` (namespace `default`). The gRPC port is not published on the internet, so workers running outside StackBlaze (your laptop, another cloud) cannot connect: the public URL serves only the Web UI, over HTTPS. The server has no authentication of its own, so anything that can reach 7233 can run and change workflows; only apps in this project can. Single node: the server (all roles), the Web UI and the login proxy run in one container on the Postgres add-on (default store and visibility, SQL visibility, no Elasticsearch). For SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL, ...); the basic-auth login stays in front. SENDING EMAIL FROM WORKERS: the project includes the Email add-on, an SMTP relay. Temporal itself sends no mail; the add-on is for your worker apps, for example to send notification emails from activities. To give a worker the credentials, open the Email add-on in this project, go to Connected apps and switch your worker app on (on the project canvas, then Deploy changes): the worker restarts with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM in its environment (the Temporal app has them too, under Variables). Read those variables in your code instead of copying the values, which change if the Email add-on is reconfigured. Connect on SMTP_PORT (587) with STARTTLS and send from the SMTP_FROM address; the relay rejects other senders.",
+   "architecture": [],
+   "categories": [
+    "development",
+    "automation"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflows.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow-failed.png"
+   ],
+   "links": [
+    "https://docs.temporal.io/",
+    "https://docs.temporal.io/self-hosted-guide",
+    "https://docs.temporal.io/develop"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 25020,
+   "forks": 2211,
+   "watchers": 126,
+   "issues": 1082,
+   "last_updated": "2026-12-11T20:15:48Z",
+   "last_pushed": "2026-12-11T20:42:35Z",
+   "created_at": "2019-10-16T22:15:35Z",
+   "size": 186162,
+   "language": "Go",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "temporal-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "totaljs-flow",
    "description": "Open-source visual flow-based programming editor for building real-time data-processing and integration pipelines with drag-and-drop components.",
    "source": "https://github.com/totaljs/flow",
@@ -12996,6 +13979,57 @@
    ]
   },
   {
+   "name": "authentik Starter",
+   "description": "authentik identity provider at its smallest: the server and its background worker share one service, with PostgreSQL.\nStart here, and move to the full authentik template when sign-in traffic needs a separate worker.",
+   "source": "https://github.com/goauthentik/authentik",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@976bc37eb443becec3d1750c5b832d70f3661789/services/authentik/icon.png",
+   "website": "https://goauthentik.io",
+   "installation": "The same authentik 2026.11.0 (open-source edition) as the full template, with the background worker running inside the server's service instead of a service of its own, one web worker process, plus PostgreSQL. Fine for a small team; under heavy sign-in traffic, background tasks (email, blueprints, cleanup) and the web interface compete for the same CPU. Sign in at your app URL as akadmin with the generated password in AUTHENTIK_BOOTSTRAP_PASSWORD (under Variables). The admin account is created on first start, so the initial-setup page is closed. Change the admin email (admin@example.com) to your own under Directory > Users. AUTHENTIK_BOOTSTRAP_TOKEN is an API token for akadmin. LDAP and RADIUS providers need an outpost you run yourself. Enterprise features need a licence and are not included. Uploaded media are on the volume at /data, custom email templates on /templates. Email goes through the Email add-on. For a separate worker service, deploy the authentik template.",
+   "architecture": [],
+   "categories": [
+    "security",
+    "development",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@976bc37eb443becec3d1750c5b832d70f3661789/services/authentik/screenshot-library.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@976bc37eb443becec3d1750c5b832d70f3661789/services/authentik/screenshot-applications.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@976bc37eb443becec3d1750c5b832d70f3661789/services/authentik/screenshot-provider.png"
+   ],
+   "links": [
+    "https://docs.goauthentik.io/",
+    "https://docs.goauthentik.io/install-config/configuration/",
+    "https://docs.goauthentik.io/add-secure-apps/applications/"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 26654,
+   "forks": 2174,
+   "watchers": 83,
+   "issues": 977,
+   "last_updated": "2026-12-12T12:22:33Z",
+   "last_pushed": "2026-12-12T12:07:34Z",
+   "created_at": "2019-12-30T09:19:48Z",
+   "size": 814423,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authentik-starter/app.yaml",
+   "status": "active",
+   "license": "MIT",
+   "spdx_id": "MIT",
+   "dirname": "authentik-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authentik-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "keycloak",
    "description": "Open source identity and access management. Single sign-on for your apps over OpenID Connect and SAML, user federation with LDAP and Active Directory, social login, multi-factor authentication and an admin console for realms, clients and users.",
    "source": "https://github.com/keycloak/keycloak",
@@ -13139,6 +14173,57 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/baserow/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Baserow Starter",
+   "description": "Baserow no-code database at its smallest: one service and Postgres.\nStart here, and move to the full Baserow template when more people work in it.",
+   "source": "https://github.com/baserow/baserow",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/icon.png",
+   "website": "https://baserow.io",
+   "installation": "Baserow at its smallest: one service with Postgres, a data volume and Email. There is no Valkey add-on: the cache, the task queue and real-time collaboration use the Redis built into the Baserow image, inside the same service. That suits a small team; for a separate Valkey, deploy the Baserow template. First start creates the instance admin before the app is reachable, so nobody can claim a fresh instance. Sign in with admin@example.com (BASEROW_ADMIN_EMAIL) and the generated password in BASEROW_ADMIN_PASSWORD (both under Variables), then change the email and password under My settings. Public sign-up is off: invite people to a workspace (invited people can still create their account), or allow sign-up under Admin > Settings. Uploaded files are stored on the data volume. With a custom domain, set BASEROW_PUBLIC_URL to it and redeploy: Baserow serves its API only on that address. Emails (workspace invites, password resets, notifications) go through the StackBlaze Email add-on. This is the free self-hosted edition: Premium and Enterprise features (for example Kanban and Calendar views, the AI assistant) stay locked until you add a Baserow licence under Admin > Licenses; the Enterprise code step for automations is switched off by BASEROW_ENTERPRISE_CODE_RUNNER_DEFAULT_TYPE.",
+   "architecture": [],
+   "categories": [
+    "data",
+    "productivity",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-grid.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-gallery.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-record.png"
+   ],
+   "links": [
+    "https://baserow.io/docs/index",
+    "https://baserow.io/docs/installation/configuration",
+    "https://baserow.io/api-docs"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 6333,
+   "forks": 784,
+   "watchers": 6333,
+   "issues": 1203,
+   "last_updated": "2026-11-14T06:04:02Z",
+   "last_pushed": "2026-11-13T21:58:09Z",
+   "created_at": "2020-07-20T09:32:04Z",
+   "size": 285879,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/baserow-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "baserow-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/baserow-starter/app.yaml"
     }
    ]
   },
@@ -14047,6 +15132,56 @@
    ]
   },
   {
+   "name": "Medusa Commerce Starter",
+   "description": "Medusa Commerce at its smallest: the Medusa server and admin with PostgreSQL, no Valkey.\nStart here, and move to the full Medusa Commerce template for a live store.",
+   "source": "https://github.com/medusajs/medusa",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/icon.png",
+   "website": "https://medusajs.com",
+   "installation": "The smallest Medusa setup, for trying Medusa and building a store: the same server, admin and PostgreSQL as the Medusa Commerce template, but without Valkey and with a smaller starting size (0.1 vCPU and 384 MB requested instead of 0.25 vCPU and 768 MB; the 2 vCPU / 2 GB limit is unchanged). Without Valkey, Medusa uses its built-in in-memory modules for admin sessions, the event bus, the workflow engine, the cache and locking: every restart or redeploy signs admins out and drops events and workflow steps that were still in flight, and it runs as one instance only. Upstream recommends the Redis modules for production, so deploy the Medusa Commerce template before taking real orders. Builds on deploy: StackBlaze publishes no Medusa image. Your project builds the Medusa 2.23.2 server from upstream's starter (medusajs/dtc-starter, pinned commit) with the Dockerfile in this template's folder (stackblaze/stack-templates, services/medusa/image), so the first deploy takes about 8 minutes (about 6 for the build). Changing a variable rebuilds the image too: about 6 minutes on a cold build node, about 1 minute warm; restarts and scaling reuse the built image. Deploys the Medusa 2 server with its admin dashboard (the app URL opens /app), the Store API and Postgres. The first start runs the migrations, seeds upstream's starter store (a Europe region, a warehouse, shipping options, four sample products and a publishable API key) and creates the admin user before the app is reachable. Sign in with admin@example.com (MEDUSA_ADMIN_EMAIL) and the generated password in MEDUSA_ADMIN_PASSWORD (Variables). To use your own address, invite it under Settings > Users (copy the invite link), accept it, then delete the first user. There is no storefront in this template: build one from upstream's starter (github.com/medusajs/dtc-starter, apps/storefront) with the publishable key from Settings > Publishable API Keys, and add its URL to STORE_CORS and AUTH_CORS. Product images upload to the data volume and are served from /static. Medusa sends no email on its own (no notification provider sends mail in this build), so the sign-in page's Reset password link sends nothing: keep MEDUSA_ADMIN_PASSWORD safe, and share admin invites by their link. Sending email needs a notification provider and subscribers in your own build. Licence: Medusa is MIT except its Enterprise materials (RBAC roles, SSO/OIDC), which ship inside Medusa's npm packages: your build fetches them from npm, and they stay inert without a Medusa licence key. The template runs without them.",
+   "architecture": [],
+   "categories": [
+    "e-commerce",
+    "development",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-orders.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-order.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-product.png"
+   ],
+   "links": [
+    "https://docs.medusajs.com/learn/deployment/general",
+    "https://docs.medusajs.com/",
+    "https://github.com/medusajs/dtc-starter"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 37679,
+   "forks": 5622,
+   "watchers": 37679,
+   "issues": 153,
+   "last_updated": "2026-12-11T23:19:21Z",
+   "last_pushed": "2026-12-11T20:25:46Z",
+   "created_at": "2020-01-18T13:39:04Z",
+   "size": 0,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa-starter/app.yaml",
+   "status": "active",
+   "license": "MIT",
+   "spdx_id": "MIT",
+   "dirname": "medusa-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "Supabase",
    "description": "The open-source Postgres development platform: database, Auth, instant APIs, Realtime, Storage and Edge Functions, managed from Studio.",
    "source": "https://github.com/supabase/supabase",
@@ -14091,6 +15226,54 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/supabase/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Supabase Starter",
+   "description": "Supabase at a lower monthly cost: database, Auth, instant APIs, Realtime and Storage, managed from Studio. No Edge Functions or image transformations.",
+   "source": "https://github.com/supabase/supabase",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/icon.png",
+   "website": "https://supabase.com/",
+   "installation": "Supabase at a lower monthly cost: the Kong gateway (the public URL), Studio, Auth, PostgREST, Realtime, Storage, postgres-meta and RustFS, with its own PostgreSQL (plus a PgBouncer connection pooler in transaction mode, CloudNativePG's own: PGHOST_POOLER / PGPORT_POOLER, shown in Studio's Connect dialog), a private RustFS S3 server for Storage's files (on a 20 GiB app volume, cluster internal) and the Email add-on. Compared with the full Supabase template, this starter has no Edge Functions, no image transformations (imgproxy) and no read-replica Data API; deploy the full template if you need them. Open the gateway URL and sign in to Studio as DASHBOARD_USERNAME (supabase) with DASHBOARD_PASSWORD, generated per deploy (on the gateway and Studio cards). Every secret is generated per deploy: JWT_SECRET (on every card), the database passwords, the sb_publishable_ / sb_secret_ API keys and the Realtime and pg-meta keys. The legacy anon and service_role keys are signed from JWT_SECRET when the services start; Studio shows them under Project Settings > API Keys. Keep the secret and service_role keys server-side: they bypass Row Level Security. New users confirm their email through the Email add-on (GOTRUE_MAILER_AUTOCONFIRM=false on the Auth card). The GraphQL API (pg_graphql) answers on /graphql/v1 with the same keys as the Data API.",
+   "architecture": [],
+   "categories": [
+    "development",
+    "data"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-table.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-auth.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-storage.png"
+   ],
+   "links": [
+    "https://supabase.com/docs/guides/self-hosting/docker"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 115015,
+   "forks": 15133,
+   "watchers": 818,
+   "issues": 1211,
+   "last_updated": "2026-11-14T17:41:22Z",
+   "last_pushed": "2026-11-14T16:24:53Z",
+   "created_at": "2019-10-12T05:56:49Z",
+   "size": 2521882,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/supabase-starter/app.yaml",
+   "status": "active",
+   "license": "Apache License 2.0",
+   "spdx_id": "Apache-2.0",
+   "dirname": "supabase-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/supabase-starter/app.yaml"
     }
    ]
   },
@@ -14189,6 +15372,56 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Instatic Starter",
+   "description": "Instatic visual website builder and CMS at its smallest: the same single service and PostgreSQL, sized for one site. Start here, and move to the full Instatic template when more editors work on it.",
+   "source": "https://github.com/CoreBunch/Instatic",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/icon.png",
+   "website": "https://instatic.com/",
+   "installation": "Instatic Starter: the same Instatic service and PostgreSQL as the Instatic template, with a smaller reserved size (0.05 vCPU, 256 MB) for one site; it can still burst to the same limits. For a larger reserved size, deploy the Instatic template. Open the app URL and sign in at /admin as admin@example.com (INSTATIC_ADMIN_EMAIL) with the password generated in INSTATIC_ADMIN_PASSWORD (both under Variables). The template completes the first-run setup for you on the first start, so nobody else can claim the site; change the email in your profile afterwards. It also publishes a starter home page (the site name and an Open the editor link) so the app URL shows a page right away; edit it on the canvas and publish to replace it. Content lives in PostgreSQL; uploads, fonts, plugin packages and published files persist on the shared volume at /app/uploads. INSTATIC_SECRET_KEY encrypts AI provider keys, plugin secrets and MFA seeds and is generated once: do not change it. The AI assistant is optional and uses your own provider key (Anthropic, OpenAI, OpenRouter, Ollama). Instatic sends no email: add users and set their passwords under Users. It runs as a single replica. Instatic is pre-1.0 (MIT), so read the release notes before you move to a new image tag.",
+   "architecture": [
+    "linux/amd64"
+   ],
+   "categories": [
+    "cms",
+    "development"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/screenshot-editor.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/screenshot-content.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/screenshot-dashboard.png"
+   ],
+   "links": [
+    "https://github.com/CoreBunch/Instatic/tree/main/docs",
+    "https://github.com/CoreBunch/Instatic/blob/main/docs/deployment/docker-image.md"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 9113,
+   "forks": 873,
+   "watchers": 9113,
+   "issues": 213,
+   "last_updated": "2026-11-13T16:26:44Z",
+   "last_pushed": "2026-11-13T11:58:54Z",
+   "created_at": "2026-04-30T15:48:54Z",
+   "size": 195149,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic-starter/app.yaml",
+   "status": "active",
+   "license": "MIT",
+   "spdx_id": "MIT",
+   "dirname": "instatic-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic-starter/app.yaml"
     }
    ]
   },
@@ -14673,6 +15906,59 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "GlitchTip Starter",
+   "description": "GlitchTip error tracking at its smallest: one service and PostgreSQL. Start here, and move to the full GlitchTip template when event volume grows.",
+   "source": "https://gitlab.com/glitchtip/glitchtip-backend",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/icon.png",
+   "website": "https://glitchtip.com/",
+   "installation": "Sign in at your app URL with the email in DJANGO_SUPERUSER_EMAIL (your account email) and the generated password in DJANGO_SUPERUSER_PASSWORD (both under Variables). This admin is created on the first start before the app serves any page, and open sign-up is off (ENABLE_USER_REGISTRATION=false), so nobody else can register or claim the instance. To add people, create their account in the Django admin at /admin/ (Users, Add user; tell them to change the password), then invite them to your organization: with sign-up off GlitchTip only invites existing accounts. After signing in, create an organization and a project, then copy the project's DSN into any Sentry SDK (Python, JavaScript, PHP, Go, Ruby, .NET, Java and more): errors show up as issues with their stack traces. Invites, password resets and alert emails go through the Email add-on, with links built from GLITCHTIP_DOMAIN (the app URL; set it to your custom domain, add that host to ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS and redeploy if you add one). Uptime monitors and heartbeat checks are included. This is the open-source GlitchTip (MIT) from the official glitchtip/glitchtip image, with no feature limits; a small \"Support GlitchTip\" banner is upstream's donation request. The MCP server for AI assistants is off (GLITCHTIP_ENABLE_MCP=false). One process serves the web app and runs the background tasks; events and issues live in PostgreSQL, and uploaded source maps and debug files on the volume at /code/uploads. Events are kept for 90 days (GLITCHTIP_RETENTION_DAYS). This starter has no Valkey: the task queue and the cache live in PostgreSQL (upstream's database mode), which suits low and moderate event volume; for Valkey as task queue and cache, deploy the GlitchTip template.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "development",
+    "monitoring"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-issues.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-stacktrace.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096650a6c51da35c27a4294c500395445c182c7/services/glitchtip/screenshot-uptime.png"
+   ],
+   "links": [
+    "https://glitchtip.com/documentation",
+    "https://glitchtip.com/documentation/install",
+    "https://glitchtip.com/sdkdocs"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 370,
+   "forks": 315,
+   "watchers": 370,
+   "issues": 0,
+   "last_updated": "2026-12-14T10:18:31Z",
+   "last_pushed": "2026-12-14T10:18:31Z",
+   "created_at": "2019-11-20T23:44:54Z",
+   "size": 0,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip-starter/app.yaml",
+   "status": "active",
+   "license": "MIT",
+   "spdx_id": "MIT",
+   "dirname": "glitchtip-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/glitchtip-starter/app.yaml"
     }
    ]
   },

@@ -1,0 +1,251 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: directus-starter
+  annotations:
+    kubero.dev/template.architecture: '["linux/amd64", "linux/arm64"]'
+    kubero.dev/template.description: "Directus at its smallest: one Directus service and PostgreSQL, no Valkey.\nStart here, and move to the full Directus template when you need more than one instance."
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/icon.png
+    kubero.dev/template.installation: 'The smallest Directus setup: one Directus service
+      (0.1 vCPU and 256 MB requested instead of 0.25 vCPU and 512 MB; the 1 vCPU /
+      2 GB limit is unchanged) and PostgreSQL, without Valkey. The data cache, rate limiters,
+      WebSocket message bus and scheduled-job locks live in the service''s memory
+      instead (Directus''s own defaults), so the cache empties on every restart and
+      the app runs as one instance. For Valkey and room to scale out, deploy the
+      Directus template. Open the app URL and sign in to the Data Studio
+      as admin@example.com (ADMIN_EMAIL) with the password generated in ADMIN_PASSWORD
+      (both under Variables). Change the email to your own in your user profile so
+      password resets reach you. The first start installs the system tables and can
+      take a minute. Uploads and extensions persist on shared volumes (/directus/uploads,
+      /directus/extensions). Mail (invites, password resets,
+      flows) goes through the platform Email add-on (EMAIL_SMTP_* are mapped from it).
+      SECRET signs sessions and tokens and is generated once; do not change it. Without
+      a license key Directus runs on its free Core tier (3 Studio users, 25 collections,
+      5 flows, no custom permission rules or SSO; see directus.com/license). On first
+      sign-in the Studio asks for a license key and a project owner: Skip and Remind
+      Later keep the Core tier.'
+    kubero.dev/template.links: '["https://directus.com/docs", "https://directus.com/docs/configuration/general"]'
+    kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-posts.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-post-editor.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-data-model.png"]'
+    kubero.dev/template.source: https://github.com/directus/directus
+    kubero.dev/template.categories: '["cms", "database", "api"]'
+    kubero.dev/template.title: Directus Starter
+    kubero.dev/template.website: https://directus.com/
+  labels:
+    manager: kubero
+spec:
+  name: directus-starter
+  deploymentstrategy: docker
+  addons:
+  # Postgres. Directus reads DB_CLIENT/DB_HOST/... (docs: configuration/database);
+  # they are built from the injected PG* contract below.
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: directus
+              owner: directus
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO directus
+              - GRANT CREATE ON SCHEMA public TO directus
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO directus
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: directus
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Platform email (README "Email contract"). Directus's mailer
+  # (api/src/mailer.ts) reads EMAIL_TRANSPORT and EMAIL_SMTP_*; used for user
+  # invites, password resets and the flows "Send Email" operation. The relay
+  # is STARTTLS on 587, so EMAIL_SMTP_SECURE stays false. Directus sends as
+  # { name: <project name>, address: EMAIL_FROM }, so EMAIL_FROM must be a
+  # bare address: the start command strips a display name from SMTP_FROM.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: EMAIL_TRANSPORT
+      value: smtp
+    - name: EMAIL_SMTP_HOST
+      value: '$(SMTP_HOST)'
+    - name: EMAIL_SMTP_PORT
+      value: '$(SMTP_PORT)'
+    - name: EMAIL_SMTP_USER
+      value: '$(SMTP_USER)'
+    - name: EMAIL_SMTP_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: EMAIL_SMTP_SECURE
+      value: 'false'
+    - name: EMAIL_FROM
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  envVars:
+  # Signs access/refresh tokens and sessions. Must be >= 32 bytes
+  # (api/src/app.ts warns below that).
+  - name: SECRET
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # Used for password-reset and invite links, OAuth redirects and licensing.
+  - name: PUBLIC_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # First admin, created by `directus bootstrap` on the first start only
+  # (api/src/utils/create-admin.ts).
+  - name: ADMIN_EMAIL
+    value: admin@example.com
+  - name: ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: DB_CLIENT
+    value: pg
+  - name: DB_HOST
+    value: '$(PGHOST)'
+  - name: DB_PORT
+    value: '$(PGPORT)'
+  - name: DB_DATABASE
+    value: '$(PGDATABASE)'
+  - name: DB_USER
+    value: '$(PGUSER)'
+  - name: DB_PASSWORD
+    value: '$(PGPASSWORD)'
+  # No Valkey in this starter: the cache, rate limiters and scheduled-job
+  # sync use Directus's in-memory stores (one instance only).
+  - name: CACHE_ENABLED
+    value: 'true'
+  - name: CACHE_STORE
+    value: memory
+  - name: CACHE_AUTO_PURGE
+    value: 'true'
+  # The per-IP API limiter stays off (upstream default; the Studio bursts
+  # requests). The registration, email and MCP limiters are on by default and
+  # use this store.
+  - name: RATE_LIMITER_STORE
+    value: memory
+  - name: SYNCHRONIZATION_STORE
+    value: memory
+  # Realtime (REST/GraphQL subscriptions) and collaborative editing.
+  - name: WEBSOCKETS_ENABLED
+    value: 'true'
+  # TLS ends at the platform ingress; trust its X-Forwarded-* headers so
+  # rate limits and activity logs see the client IP, and cookies are Secure.
+  - name: IP_TRUST_PROXY
+    value: 'true'
+  - name: SESSION_COOKIE_SECURE
+    value: 'true'
+  - name: REFRESH_TOKEN_COOKIE_SECURE
+    value: 'true'
+  # Usage reports. Honoured with a license; the Core tier always reports
+  # (docs: licensing/telemetry).
+  - name: TELEMETRY
+    value: 'false'
+  - name: PROJECT_NAME
+    value: Directus
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /directus/uploads
+    name: '{{STACKBLAZE_APP_NAME}}-uploads'
+    size: 5Gi
+    storageClass: shared
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /directus/extensions
+    name: '{{STACKBLAZE_APP_NAME}}-extensions'
+    size: 1Gi
+    storageClass: shared
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  # Starter size: requests sized to one small team (about 190 MiB used on
+  # dev); the limits are the full template's.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 2Gi
+  healthcheck:
+    enabled: true
+    path: /server/ping
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  image:
+    containerPort: '8055'
+    pullPolicy: Always
+    repository: docker.io/directus/directus
+    tag: 12.6.1
+    command:
+    - /bin/sh
+    - -c
+    - |
+      set -e
+      # Directus sends as { name: <project name>, address: EMAIL_FROM }; a
+      # display name inside the address would be mangled, so keep the address.
+      case "${EMAIL_FROM:-}" in
+        *"<"*)
+          EMAIL_FROM=$(printf '%s' "$EMAIL_FROM" | sed 's/.*<//; s/>.*//')
+          export EMAIL_FROM
+          ;;
+      esac
+      # On a fresh deploy the add-ons can come up after the app; bootstrap
+      # then exits on ECONNREFUSED and the pod restarts. Wait for it.
+      for target in "$PGHOST:$PGPORT"; do
+        i=0
+        until nc -z -w 2 "${target%:*}" "${target##*:}"; do
+          i=$((i + 1))
+          if [ "$i" -ge 150 ]; then echo "$target not reachable" >&2; exit 1; fi
+          echo "waiting for $target"
+          sleep 2
+        done
+      done
+      # Upstream CMD: bootstrap (install or migrate, first admin), then pm2.
+      exec node docker-entrypoint.cjs
+    run:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false
