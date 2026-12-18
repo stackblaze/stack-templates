@@ -5735,6 +5735,59 @@
    ]
   },
   {
+   "name": "Linkwarden Starter",
+   "description": "Linkwarden bookmark manager at its smallest: the same single service and PostgreSQL, sized for one person. Start here, and move to the full Linkwarden template when more people save links.",
+   "source": "https://github.com/linkwarden/linkwarden",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/icon.png",
+   "website": "https://linkwarden.app/",
+   "installation": "Linkwarden Starter: the same Linkwarden service, PostgreSQL and Email as the Linkwarden template, with a smaller reserved size (0.05 vCPU, 576 MB) for one person; archiving a page can still burst to the same limits. For a larger reserved size, deploy the Linkwarden template. The first start creates the first user before the app is reachable, so nobody else can claim it: sign in with the username admin and the generated password in LINKWARDEN_ADMIN_PASSWORD (Variables). This account is the administrator (user 1). Public sign-up is off (NEXT_PUBLIC_DISABLE_REGISTRATION=true): add people from the Admin page in the user menu, or set the variable to false and redeploy to open sign-up. The admin email starts as admin@example.com: change it to your own address in Settings > Account (Linkwarden emails a code to confirm it). Email verification codes and password resets are sent through the Email add-on. Every saved link is archived in the background (screenshot, PDF, single-file HTML and readable text) by the built-in worker and headless browser; archives and uploads are kept on the shared volume at /data/data. Search runs in PostgreSQL across names, URLs, descriptions, tags and page text (upstream's optional Meilisearch index is not included). AI tagging is off: it needs your own model provider key (for example OPENAI_API_KEY and OPENAI_MODEL in Variables) and is then turned on per user in Settings > Preferences. NEXTAUTH_SECRET is generated once; changing it signs everyone out. Custom domain: change NEXTAUTH_URL and BASE_URL in Variables and redeploy.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "utilities",
+    "work",
+    "documentation"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-links.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-readable.png"
+   ],
+   "links": [
+    "https://docs.linkwarden.app/",
+    "https://docs.linkwarden.app/self-hosting/environment-variables"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 20689,
+   "forks": 923,
+   "watchers": 48,
+   "issues": 353,
+   "last_updated": "2026-12-13T20:56:37Z",
+   "last_pushed": "2026-12-13T07:33:55Z",
+   "created_at": "2022-04-09T07:53:01Z",
+   "size": 44222,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/linkwarden-starter/app.yaml",
+   "status": "active",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
+   "dirname": "linkwarden-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/linkwarden-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "it-tools",
    "description": "Collection of handy online tools for developers, with great UX.",
    "source": "https://github.com/CorentinTh/it-tools",
