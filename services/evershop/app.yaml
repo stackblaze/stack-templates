@@ -6,8 +6,9 @@ metadata:
     kubero.dev/template.description: Ecommerce platform with essential commerce features
       Built with React, modular and fully customizable
     kubero.dev/template.icon: https://avatars.githubusercontent.com/u/83757778?s=200&v=4
-    kubero.dev/template.installation: Set ADMIN_PASSWORD before first boot. Demo catalog
-      is seeded automatically on first start.
+    kubero.dev/template.installation: Sign in to the admin at /admin with the email in
+      ADMIN_EMAIL and the password generated in ADMIN_PASSWORD (both under Variables).
+      Demo catalog is seeded automatically on first start.
     kubero.dev/template.links: '[]'
     kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/evershopcommerce/evershop/dev/.github/images/banner.png"]'
     kubero.dev/template.source: https://github.com/evershopcommerce/evershop
@@ -65,7 +66,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -74,7 +75,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: evershop
-          password: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   cronjobs: []
   deploymentstrategy: docker
   envVars:
@@ -93,7 +94,8 @@ spec:
   - name: ADMIN_EMAIL
     value: admin@evershop.local
   - name: ADMIN_PASSWORD
-    value: Evershop1!
+    # EverShop requires a letter and a digit; the leading Sb1 makes that certain.
+    value: 'Sb1{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: ADMIN_NAME
     value: Admin
   - name: SUPPRESS_NO_CONFIG_WARNING
@@ -123,6 +125,8 @@ spec:
     pullPolicy: Always
     repository: docker.io/evershop/evershop
     tag: latest
+    # The admin user is created with the evershop CLI directly: `npm run`
+    # echoes the command line, which put ADMIN_PASSWORD in the logs.
     command:
     - sh
     - -c
@@ -131,8 +135,8 @@ spec:
       \ p.query('SELECT 1').then(()=>process.exit(0)).catch(()=>process.exit(1))\"\
       \ && break\n  sleep 5\ndone\nnpm run start &\nfor i in $(seq 1 120); do\n  wget\
       \ -q -O /dev/null http://127.0.0.1:3000/api/graphql && break\n  sleep 5\ndone\n\
-      npm run user:create -- --email \"$ADMIN_EMAIL\" --password \"$ADMIN_PASSWORD\"\
-      \ --name \"$ADMIN_NAME\" || true\nnpm run seed -- --all || true\nwait\n"
+      ./node_modules/.bin/evershop user:create --email \"$ADMIN_EMAIL\" --password\
+      \ \"$ADMIN_PASSWORD\" --name \"$ADMIN_NAME\" > /dev/null 2>&1 || true\nnpm run seed -- --all || true\nwait\n"
     run:
       securityContext:
         readOnlyRootFilesystem: false

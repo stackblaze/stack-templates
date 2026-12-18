@@ -8,8 +8,9 @@ metadata:
       \ \u2014 enterprise-ready business intelligence."
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/superset/icon.png
     kubero.dev/template.installation: First boot runs migrations and init automatically
-      (several minutes). Change SUPERSET_SECRET_KEY and ADMIN_PASSWORD before production
-      use.
+      (several minutes). Sign in as admin with the password generated in ADMIN_PASSWORD
+      (under Variables). SUPERSET_SECRET_KEY is generated at deploy and encrypts saved
+      database credentials; never change it after the first start.
     kubero.dev/template.links: '["https://superset.apache.org/docs/intro"]'
     kubero.dev/template.screenshots: '["https://superset.apache.org/img/superset-logo-horiz.svg"]'
     kubero.dev/template.source: https://github.com/apache/superset
@@ -68,7 +69,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: postgres
-          password: superset
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
       appUserSecret:
         apiVersion: v1
         kind: Secret
@@ -77,7 +78,7 @@ spec:
         type: kubernetes.io/basic-auth
         stringData:
           username: superset
-          password: superset
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -109,7 +110,7 @@ spec:
               memory: 256Mi
   envVars:
   - name: SUPERSET_SECRET_KEY
-    value: change-me-before-production-use-openssl-rand-base64-42
+    value: '{{STACKBLAZE_GEN_ALNUM:48}}'
   - name: SUPERSET_LOAD_EXAMPLES
     value: 'no'
   - name: SUPERSET_ENV
@@ -117,7 +118,7 @@ spec:
   - name: FLASK_DEBUG
     value: 'false'
   - name: ADMIN_PASSWORD
-    value: superset
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: PYTHONPATH
     value: /app/pythonpath:/app/docker/pythonpath_dev
   - name: SUPERSET__SQLALCHEMY_DATABASE_URI
