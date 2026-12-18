@@ -7,16 +7,13 @@ metadata:
     kubero.dev/template.description: Open-source, AI-native Human Capital Management
       (HCM) platform for HR processes, built on the SuiteCRM core with full data ownership.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/minthcm/icon.png
-    kubero.dev/template.installation: MintHCM requires a companion Elasticsearch 7.10+
-      service for search/indexing (not an operator add-on here) - deploy one and point
-      ELASTICSEARCH_HOST/PORT at it, or the app boots but search features stay disabled.
-      The bundled MariaDB add-on holds all relational data; its password is generated
-      for each deploy. On first run the
-      entrypoint installs the schema using MINT_USER (admin), MINT_PASS (generated for each deploy;
-      see Variables) and MINT_URL ({{STACKBLAZE_APP_URL}}) - sign in as admin with that password.
-      Set INSTALL_DEMO_DATA=yes only for evaluation. First boot clones the app and
-      runs MintCLI install (several minutes). Persistent state lives under /var/www/html
-      (.initialized marker) and /var/spool/cron/crontabs (scheduled jobs).
+    kubero.dev/template.installation: MintHCM installs itself on first boot (several
+      minutes; the app answers once the install has finished). Sign in as admin (MINT_USER)
+      with the password generated in MINT_PASS (under Variables). Bundled - MariaDB, where
+      the installer creates the minthcm database with the instance's root account, and
+      OpenSearch 1.3 for search, which answers as Elasticsearch 7.10.2 as MintHCM requires.
+      The persistent volume (/var/www/data) keeps uploads and an archive of the installed
+      app, saved when the app changes (every 15 minutes and on shutdown); restarts unpack it. Set INSTALL_DEMO_DATA=yes before the first deploy only for evaluation.
     kubero.dev/template.links: '["https://minthcm.org/support/deploy-minthcm-on-docker/",
       "https://github.com/minthcm/minthcm"]'
     kubero.dev/template.screenshots: '["https://minthcm.org/wp-content/uploads/2023/11/5.jpg"]'
@@ -47,7 +44,9 @@ spec:
           rootPasswordSecretKeyRef:
             name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
             key: password
-          database: minthcm
+          # An app user, but no database: MintHCM's installer refuses a database
+          # that already exists and creates its own (as root, below). The platform
+          # wires MYSQL_* to this user's Secret, so it has to exist.
           username: minthcm
           passwordSecretKeyRef:
             name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
@@ -70,7 +69,7 @@ spec:
           name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
         type: Opaque
         stringData:
-          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+          password: '{{STACKBLAZE_GEN_SHARED:MINTHCM_DB_ROOT_PASSWORD:ALNUM:24}}'
       appSecret:
         apiVersion: v1
         kind: Secret
@@ -79,17 +78,57 @@ spec:
         type: Opaque
         stringData:
           password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Search: MintHCM needs Elasticsearch 7.10+ (its installer refuses to run
+  # without it). OpenSearch 1.3 is the Apache-2.0 fork of 7.10 and answers as
+  # 7.10.2 with the compatibility override below.
+  - displayName: OpenSearch
+    env: []
+    icon: /img/addons/opensearch.svg
+    id: kubero-operator
+    kind: KuberoOpenSearch
+    resourceDefinitions:
+      KuberoOpenSearch:
+        apiVersion: application.kubero.dev/v1alpha1
+        kind: KuberoOpenSearch
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-opensearch'
+        spec:
+          opensearch:
+            clusterName: '{{STACKBLAZE_APP_NAME}}-opensearch'
+            masterService: '{{STACKBLAZE_APP_NAME}}-opensearch'
+            image:
+              tag: 1.3.20
+            singleNode: true
+            replicas: 1
+            persistence:
+              enabled: true
+              storageClass: smart
+              size: 5Gi
+            securityConfig:
+              enabled: false
+            config:
+              opensearch.yml: 'cluster.name: {{STACKBLAZE_APP_NAME}}-opensearch
+
+                network.host: 0.0.0.0
+
+                discovery.type: single-node
+
+                plugins.security.disabled: true
+
+                compatibility.override_main_response_version: true
+
+                '
   envVars:
   - name: DB_HOST
     value: '$(MYSQL_HOST)'
   - name: DB_PORT
     value: '$(MYSQL_PORT)'
   - name: DB_NAME
-    value: '$(MYSQL_DATABASE)'
+    value: minthcm
   - name: DB_USER
-    value: '$(MYSQL_USER)'
+    value: root
   - name: DB_PASS
-    value: '$(MYSQL_PASSWORD)'
+    value: '{{STACKBLAZE_GEN_SHARED:MINTHCM_DB_ROOT_PASSWORD:ALNUM:24}}'
   - name: MINT_URL
     value: '{{STACKBLAZE_APP_URL}}'
   - name: MINT_USER
@@ -97,13 +136,13 @@ spec:
   - name: MINT_PASS
     value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: ELASTICSEARCH_HOST
-    value: '{{STACKBLAZE_APP_NAME}}-elasticsearch'
+    value: '{{STACKBLAZE_APP_NAME}}-opensearch'
   - name: ELASTICSEARCH_PORT
     value: '9200'
   - name: ELASTICSEARCH_USERNAME
     value: elastic
   - name: ELASTICSEARCH_PASSWORD
-    value: changeme
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: INSTALL_DEMO_DATA
     value: 'no'
   - name: SSL
@@ -114,7 +153,7 @@ spec:
   - accessModes:
     - ReadWriteMany
     emptyDir: false
-    mountPath: /var/www/html
+    mountPath: /var/www/data
     name: '{{STACKBLAZE_APP_NAME}}-data'
     size: 5Gi
     storageClass: shared
@@ -151,7 +190,97 @@ spec:
     command:
     - bash
     - -c
-    - /usr/local/bin/start.sh; exec tail -f /dev/null
+    - |
+      # MintHCM start, replacing the image's start.sh. The app runs from the pod's
+      # own disk (/var/www/MintHCM): the persistent volume is a network filesystem,
+      # far too slow for MintHCM's ~40k PHP files. The volume (/var/www/data) keeps
+      # the uploads and one archive of the installed app, refreshed when the app
+      # changes (every 15 minutes, and on shutdown), which later starts unpack.
+      APP=/var/www/MintHCM
+      DATA=/var/www/data
+      ARCHIVE=$DATA/minthcm-app.tar.gz
+      VERSION=4.3.7
+      mkdir -p "$DATA/upload"
+      save_app() {
+        if [ -f "$ARCHIVE" ] && [ -z "$(find "$APP" -newer "$ARCHIVE" -type f \
+            -not -path "$APP/legacy/cache/*" -not -path "$APP/api/cache/*" \
+            -not -name '*.log' -print -quit)" ]; then
+          return 0
+        fi
+        tar -C "$APP" --exclude='./legacy/cache/*' --exclude='./api/cache/*' \
+          -czf "$ARCHIVE.tmp" . && mv -f "$ARCHIVE.tmp" "$ARCHIVE" && echo "MintHCM app archive saved"
+      }
+      link_uploads() {
+        if [ -d "$APP/legacy/upload" ] && [ ! -L "$APP/legacy/upload" ]; then
+          cp -a "$APP/legacy/upload/." "$DATA/upload/"
+          rm -rf "$APP/legacy/upload"
+        fi
+        ln -sfn "$DATA/upload" "$APP/legacy/upload"
+        chown -R www-data:www-data "$DATA/upload"
+      }
+      if [ -f "$DATA/.installed" ] && [ -f "$ARCHIVE" ]; then
+        echo "MintHCM: restoring the installed app"
+        find "$APP" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+        tar -C "$APP" -xzf "$ARCHIVE" || { echo "MintHCM: archive unreadable"; sleep 30; exit 1; }
+        link_uploads
+      else
+        echo "MintHCM $VERSION: installing"
+        find "$APP" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+        # A database left by an interrupted attempt is dropped; one that already
+        # holds MintHCM users is never touched.
+        cat > /tmp/db-reset.php <<'PHP'
+      <?php
+      mysqli_report(MYSQLI_REPORT_OFF);
+      for ($i = 0; $i < 60; $i++) {
+        $c = @new mysqli(getenv('DB_HOST'), getenv('DB_USER'), getenv('DB_PASS'), '', (int)getenv('DB_PORT'));
+        if (!$c->connect_errno) break;
+        sleep(5);
+      }
+      if ($c->connect_errno) { fwrite(STDERR, "database not reachable\n"); exit(1); }
+      $db = $c->real_escape_string(getenv('DB_NAME'));
+      $r = $c->query("SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='$db'");
+      if ((int)$r->fetch_row()[0] === 0) exit(0);
+      $r = $c->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$db' AND table_name='users'");
+      if ((int)$r->fetch_row()[0] > 0) {
+        $u = $c->query("SELECT COUNT(*) FROM `$db`.`users`");
+        if ($u && (int)$u->fetch_row()[0] > 0) {
+          fwrite(STDERR, "database $db already holds MintHCM users; not reinstalling over it\n");
+          exit(3);
+        }
+      }
+      $c->query("DROP DATABASE `$db`");
+      echo "dropped the incomplete database $db\n";
+      PHP
+        php /tmp/db-reset.php || { echo "MintHCM install stopped"; sleep 30; exit 1; }
+        rm -rf /tmp/mint-src
+        git -c advice.detachedHead=false clone -q --depth 1 --branch "$VERSION" \
+          https://github.com/minthcm/minthcm.git /tmp/mint-src || { sleep 30; exit 1; }
+        cp -R /tmp/mint-src/* "$APP"/
+        rm -rf /tmp/mint-src
+        link_uploads
+        php /var/www/script/generate_config.php
+        chown -R www-data:www-data "$APP"
+        chmod -R 755 "$APP"
+        if su -s /bin/bash -c "php $APP/MintCLI install < $APP/configMint4" www-data; then
+          rm -f "$APP/configMint4"
+          printf '*    *    *    *    *     cd /var/www/MintHCM/legacy; php -f cron.php > /dev/null 2>&1\n' > /var/spool/cron/crontabs/www-data
+          save_app && touch "$DATA/.installed"
+          echo "MintHCM installation completed"
+        else
+          rm -f "$APP/configMint4"
+          echo "MintHCM installation failed; retrying on the next start"
+          sleep 30
+          exit 1
+        fi
+      fi
+      service cron start
+      service apache2 start
+      trap 'save_app; exit 0' TERM INT
+      while true; do
+        sleep 900 &
+        wait $!
+        save_app
+      done
     run:
       securityContext:
         readOnlyRootFilesystem: false
