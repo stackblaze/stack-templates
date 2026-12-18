@@ -248,6 +248,58 @@
    ]
   },
   {
+   "name": "Twenty CRM Starter",
+   "description": "Twenty CRM at its smallest: the Twenty server and its job worker sized for a small team, with PostgreSQL and Valkey.\nStart here, and move to the full Twenty CRM template when more people use it.",
+   "source": "https://github.com/twentyhq/twenty",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/icon.png",
+   "website": "https://twenty.com/",
+   "installation": "The same Twenty server, job worker, PostgreSQL and Valkey as the Twenty CRM template, with smaller starting sizes (0.1 vCPU and 1 GB requested per service instead of 0.5 vCPU and 1.5 GB; the 2 vCPU / 3 GB limits are unchanged), so it costs less while one team uses it and can be slower under heavy load or imports. Open your app URL and choose Sign up to create the first user and workspace; set IS_SIGN_UP_DISABLED to true afterwards if no one else should sign up. APP_SECRET is generated at deploy; do not change it. All environment variables are described at https://twenty.com/developers/section/self-hosting/self-hosting-var. For more users, deploy the Twenty CRM template.",
+   "architecture": [],
+   "categories": [
+    "productivity",
+    "work"
+   ],
+   "screenshots": [
+    "https://media.stackblaze.cloud/templates/twenty/demo.mp4",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-people.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-opportunities.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@54dbcb3cf1eb0643ab8ec7b9297ceabcd652f694/services/twenty/screenshot-tasks.png"
+   ],
+   "links": [
+    "https://twenty.com/user-guide",
+    "https://twenty.com/developers"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 45686,
+   "forks": 6373,
+   "watchers": 45686,
+   "issues": 127,
+   "last_updated": "2026-05-11T12:49:22Z",
+   "last_pushed": "2026-05-11T12:49:17Z",
+   "created_at": "2022-12-01T13:04:40Z",
+   "size": 1193726,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/twenty-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "twenty-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/twenty-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "n8n Automation",
    "description": "Automate repetitive work and connect your apps, APIs, and data with visual workflows.\nA powerful alternative to Zapier and Make.",
    "source": "https://github.com/n8n-io/n8n",
@@ -716,6 +768,59 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Directus Starter",
+   "description": "Directus at its smallest: one Directus service and PostgreSQL, no Valkey.\nStart here, and move to the full Directus template when you need more than one instance.",
+   "source": "https://github.com/directus/directus",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/icon.png",
+   "website": "https://directus.com/",
+   "installation": "The smallest Directus setup: one Directus service (0.1 vCPU and 256 MB requested instead of 0.25 vCPU and 512 MB; the 1 vCPU / 2 GB limit is unchanged) and PostgreSQL, without Valkey. The data cache, rate limiters, WebSocket message bus and scheduled-job locks live in the service's memory instead (Directus's own defaults), so the cache empties on every restart and the app runs as one instance. For Valkey and room to scale out, deploy the Directus template. Open the app URL and sign in to the Data Studio as admin@example.com (ADMIN_EMAIL) with the password generated in ADMIN_PASSWORD (both under Variables). Change the email to your own in your user profile so password resets reach you. The first start installs the system tables and can take a minute. Uploads and extensions persist on shared volumes (/directus/uploads, /directus/extensions). Mail (invites, password resets, flows) goes through the platform Email add-on (EMAIL_SMTP_* are mapped from it). SECRET signs sessions and tokens and is generated once; do not change it. Without a license key Directus runs on its free Core tier (3 Studio users, 25 collections, 5 flows, no custom permission rules or SSO; see directus.com/license). On first sign-in the Studio asks for a license key and a project owner: Skip and Remind Later keep the Core tier.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "cms",
+    "database",
+    "api"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-posts.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-post-editor.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-data-model.png"
+   ],
+   "links": [
+    "https://directus.com/docs",
+    "https://directus.com/docs/configuration/general"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 38711,
+   "forks": 4994,
+   "watchers": 38711,
+   "issues": 363,
+   "last_updated": "2026-11-13T15:27:54Z",
+   "last_pushed": "2026-11-13T17:35:32Z",
+   "created_at": "2012-12-12T01:35:36Z",
+   "size": 456612,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "directus-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus-starter/app.yaml"
     }
    ]
   },
@@ -5630,6 +5735,57 @@
    ]
   },
   {
+   "name": "Discourse Starter",
+   "description": "Discourse at its smallest: one forum service with PostgreSQL and Valkey, backups kept on the app volume.\nStart here, and move to the full Discourse template for off-volume S3 backups and more room.",
+   "source": "https://github.com/discourse/discourse",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/icon.png",
+   "website": "https://www.discourse.org/",
+   "installation": "The smallest Discourse setup: one service (web, Sidekiq background jobs and nginx in one container) requesting 0.1 vCPU and 1.25 GB instead of 0.5 vCPU and 1.5 GB (the 2 vCPU / 3 GB limit is unchanged), PostgreSQL and Valkey; it has no S3 bucket. The first start creates the forum administrator before the site is reachable, so nobody else can claim it. Sign in with the username in ADMIN_USERNAME (forumadmin) and the generated password in ADMIN_PASSWORD (Variables); a short setup wizard (forum name, sign-up rules) follows. ADMIN_EMAIL starts as admin@example.com: set it to your own address in Variables and redeploy, and the start script moves the admin account to it (Discourse otherwise asks staff to confirm an email change from the old address). Mail (sign-up confirmation, password resets, notifications, digests) goes through the platform Email add-on; the sender is the add-on address. The first start runs the database migrations and compiles assets (3 to 6 minutes); later starts take about 2 minutes. Uploads and logs persist on the shared volume at /shared. Automatic backups (the database plus uploads) run daily and stay on the app volume under /shared/backups; the newest 7 are kept (DISCOURSE_BACKUP_FREQUENCY and DISCOURSE_MAXIMUM_BACKUPS in Variables). Download them from Admin > Backups and keep a copy elsewhere, because a backup on the same volume does not survive losing the volume; to restore one, first turn on allow restore in Admin > Settings. Background jobs (Sidekiq) run inside the same container. DISCOURSE_SECRET_KEY_BASE is generated once; changing it signs everyone out. Custom domain: set DISCOURSE_HOSTNAME to the bare host name and redeploy. Plugins need a custom image (Discourse builds plugins into the image). For backups stored off the app volume in an S3 bucket, deploy the Discourse template.",
+   "architecture": [],
+   "categories": [
+    "communication",
+    "social",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-latest.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-topic.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6a7abaf9/services/discourse/screenshot-categories.png"
+   ],
+   "links": [
+    "https://meta.discourse.org/",
+    "https://github.com/discourse/discourse_docker"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 48188,
+   "forks": 9065,
+   "watchers": 872,
+   "issues": 347,
+   "last_updated": "2026-12-11T20:50:49Z",
+   "last_pushed": "2026-12-11T21:08:01Z",
+   "created_at": "2013-01-12T00:25:55Z",
+   "size": 1331100,
+   "language": "Ruby",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse-starter/app.yaml",
+   "status": "active",
+   "license": "GNU General Public License v2.0",
+   "spdx_id": "GPL-2.0",
+   "dirname": "discourse-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/discourse-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "infisical",
    "description": "Open-source secrets manager: store, version and sync app secrets across projects and environments, with machine identities for CI and servers, an internal PKI and audit logs.",
    "source": "https://github.com/Infisical/infisical",
@@ -6610,6 +6766,58 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/netbox/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "NetBox Starter",
+   "description": "NetBox at its smallest: the web app and its background worker sized for one team, with PostgreSQL and Valkey.\nStart here, and move to the full NetBox template for more users and API traffic.",
+   "source": "https://github.com/netbox-community/netbox",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/icon.png",
+   "website": "https://netbox.dev/",
+   "installation": "The smallest NetBox setup: the same web app, background worker, PostgreSQL and Valkey as the NetBox template, with one web process (GRANIAN_WORKERS=1 instead of 2) and smaller starting sizes (0.1 vCPU and 384 MB requested per service instead of 0.2 vCPU and 512 MB; the 2 vCPU / 2 GB limit is unchanged), so many users or heavy API use can be slower. For more, deploy the NetBox template. Sign in at your app URL as admin with the generated password in SUPERUSER_PASSWORD (under Variables). The superuser is created on the first start and login is required for every page, so nobody else can use your instance. An API token for admin is created at the same time: send the header Authorization: Bearer nbt_<SUPERUSER_API_KEY>.<SUPERUSER_API_TOKEN> to /api/. Change the admin email (from your account email) under Admin > Users if needed. This is the open-source NetBox from the official netboxcommunity/netbox image, with no feature limits. The web app and a background worker (rq, for custom scripts, event rules, webhooks and housekeeping jobs) run from the same image; data lives in PostgreSQL, the task queue and cache in Valkey, uploaded images and attachments on the volume at /opt/netbox/netbox/media and uploaded custom scripts on the volume at /opt/netbox/netbox/scripts. Mail from NetBox (custom scripts and plugins that send email) goes through the Email add-on; in your scripts use settings.SERVER_EMAIL (set from the add-on) as the sender. Census reporting to NetBox Labs is off.",
+   "architecture": [],
+   "categories": [
+    "utilities",
+    "work",
+    "development"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/screenshot-rack.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/screenshot-devices.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3799d0be05c74232a365726da005ac43fffbf7ee/services/netbox/screenshot-prefixes.png"
+   ],
+   "links": [
+    "https://netboxlabs.com/docs/netbox/",
+    "https://github.com/netbox-community/netbox-docker/wiki",
+    "https://netboxlabs.com/docs/netbox/integrations/rest-api/"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 22090,
+   "forks": 3229,
+   "watchers": 412,
+   "issues": 256,
+   "last_updated": "2026-12-14T04:23:54Z",
+   "last_pushed": "2026-12-12T05:01:58Z",
+   "created_at": "2016-02-29T14:15:46Z",
+   "size": 241599,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/netbox-starter/app.yaml",
+   "status": "active",
+   "license": "Apache License 2.0",
+   "spdx_id": "Apache-2.0",
+   "dirname": "netbox-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/netbox-starter/app.yaml"
     }
    ]
   },
@@ -14361,6 +14569,56 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Medusa Commerce Starter",
+   "description": "Medusa Commerce at its smallest: the Medusa server and admin with PostgreSQL, no Valkey.\nStart here, and move to the full Medusa Commerce template for a live store.",
+   "source": "https://github.com/medusajs/medusa",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/icon.png",
+   "website": "https://medusajs.com",
+   "installation": "The smallest Medusa setup, for trying Medusa and building a store: the same server, admin and PostgreSQL as the Medusa Commerce template, but without Valkey and with a smaller starting size (0.1 vCPU and 384 MB requested instead of 0.25 vCPU and 768 MB; the 2 vCPU / 2 GB limit is unchanged). Without Valkey, Medusa uses its built-in in-memory modules for admin sessions, the event bus, the workflow engine, the cache and locking: every restart or redeploy signs admins out and drops events and workflow steps that were still in flight, and it runs as one instance only. Upstream recommends the Redis modules for production, so deploy the Medusa Commerce template before taking real orders. Builds on deploy: StackBlaze publishes no Medusa image. Your project builds the Medusa 2.23.2 server from upstream's starter (medusajs/dtc-starter, pinned commit) with the Dockerfile in this template's folder (stackblaze/stack-templates, services/medusa/image), so the first deploy takes about 8 minutes (about 6 for the build). Changing a variable rebuilds the image too: about 6 minutes on a cold build node, about 1 minute warm; restarts and scaling reuse the built image. Deploys the Medusa 2 server with its admin dashboard (the app URL opens /app), the Store API and Postgres. The first start runs the migrations, seeds upstream's starter store (a Europe region, a warehouse, shipping options, four sample products and a publishable API key) and creates the admin user before the app is reachable. Sign in with admin@example.com (MEDUSA_ADMIN_EMAIL) and the generated password in MEDUSA_ADMIN_PASSWORD (Variables). To use your own address, invite it under Settings > Users (copy the invite link), accept it, then delete the first user. There is no storefront in this template: build one from upstream's starter (github.com/medusajs/dtc-starter, apps/storefront) with the publishable key from Settings > Publishable API Keys, and add its URL to STORE_CORS and AUTH_CORS. Product images upload to the data volume and are served from /static. Medusa sends no email on its own (no notification provider sends mail in this build), so the sign-in page's Reset password link sends nothing: keep MEDUSA_ADMIN_PASSWORD safe, and share admin invites by their link. Sending email needs a notification provider and subscribers in your own build. Licence: Medusa is MIT except its Enterprise materials (RBAC roles, SSO/OIDC), which ship inside Medusa's npm packages: your build fetches them from npm, and they stay inert without a Medusa licence key. The template runs without them.",
+   "architecture": [],
+   "categories": [
+    "e-commerce",
+    "development",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-orders.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-order.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-product.png"
+   ],
+   "links": [
+    "https://docs.medusajs.com/learn/deployment/general",
+    "https://docs.medusajs.com/",
+    "https://github.com/medusajs/dtc-starter"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 37679,
+   "forks": 5622,
+   "watchers": 37679,
+   "issues": 153,
+   "last_updated": "2026-12-11T23:19:21Z",
+   "last_pushed": "2026-12-11T20:25:46Z",
+   "created_at": "2020-01-18T13:39:04Z",
+   "size": 0,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa-starter/app.yaml",
+   "status": "active",
+   "license": "MIT",
+   "spdx_id": "MIT",
+   "dirname": "medusa-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa-starter/app.yaml"
     }
    ]
   },
