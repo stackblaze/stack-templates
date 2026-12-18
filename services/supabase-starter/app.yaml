@@ -1,0 +1,1599 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: supabase-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: 'Supabase at a lower monthly cost: database, Auth, instant APIs, Realtime
+      and Storage, managed from Studio. No Edge Functions or image transformations.'
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/icon.png
+    kubero.dev/template.installation: 'Supabase at a lower monthly cost: the Kong gateway (the public URL),
+      Studio, Auth, PostgREST, Realtime, Storage, postgres-meta and RustFS, with its own PostgreSQL (plus
+      a PgBouncer connection pooler in transaction mode, CloudNativePG''s own: PGHOST_POOLER / PGPORT_POOLER,
+      shown in Studio''s Connect dialog), a private RustFS S3 server for Storage''s files (on a 20 GiB app
+      volume, cluster internal) and the Email add-on. Compared with the full Supabase template, this starter
+      has no Edge Functions, no image transformations (imgproxy) and no read-replica Data API; deploy the
+      full template if you need them. Open the gateway URL and sign in to Studio as DASHBOARD_USERNAME (supabase)
+      with DASHBOARD_PASSWORD, generated per deploy (on the gateway and Studio cards). Every secret is generated
+      per deploy: JWT_SECRET (on every card), the database passwords, the sb_publishable_ / sb_secret_ API
+      keys and the Realtime and pg-meta keys. The legacy anon and service_role keys are signed from JWT_SECRET
+      when the services start; Studio shows them under Project Settings > API Keys. Keep the secret and service_role
+      keys server-side: they bypass Row Level Security. New users confirm their email through the Email add-on
+      (GOTRUE_MAILER_AUTOCONFIRM=false on the Auth card). The GraphQL API (pg_graphql) answers on /graphql/v1
+      with the same keys as the Data API.'
+    kubero.dev/template.links: '["https://supabase.com/docs/guides/self-hosting/docker"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-table.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-auth.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@268692363407166c1de7320910eee41a92ca474e/services/supabase/screenshot-storage.png"]'
+    kubero.dev/template.source: https://github.com/supabase/supabase
+    kubero.dev/template.categories: '["development", "data"]'
+    kubero.dev/template.title: Supabase Starter
+    kubero.dev/template.website: https://supabase.com/
+  labels:
+    manager: kubero
+spec:
+  name: supabase-starter
+  # Restores triggered from Supabase Studio (its app token) replace the live
+  # database, like the Supabase platform: the group stops, pg_restore runs
+  # over it, the group starts again. Everyone else (dashboard, API) keeps the
+  # platform's restore-into-a-new-database. Read from the catalog only
+  # (kubero-server #2356).
+  # A dashboard restore copy of the database mirrors this one (image, database,
+  # owner, the role/schema init SQL, fresh passwords) and keeps the dump's
+  # owners and grants, so the group still works after a cutover onto it
+  # (kubero-server #2398). Read from the catalog only.
+  backups:
+    restore: in-place
+    copy: mirror-source
+  deploymentstrategy: docker
+  ingress:
+    annotations:
+      # ingress-nginx defaults to 1m, which rejects Studio's 6 MB upload
+      # chunks. Storage's own FILE_SIZE_LIMIT (50 MiB) stays the real cap.
+      nginx.ingress.kubernetes.io/proxy-body-size: 64m
+  gitrepo:
+    admin: false
+    clone_url: https://github.com/supabase/supabase.git
+    default_branch: master
+    private: false
+    ssh_url: ''
+  addons:
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+          annotations:
+            # Communal zones: kubero-server runs its Supabase init as the zone
+            # superuser and injects SUPABASE_DB_*_USER next to PG*. Dedicated
+            # zones run postInitApplicationSQL below.
+            kubero.dev/supabase-init: "true"
+        spec:
+          instances: 1
+          # CloudNativePG's PostgreSQL 16 (bookworm) plus wal2json for Realtime and
+          # pg_graphql for the GraphQL API (postgres-image/).
+          imageName: ghcr.io/stackblaze/stack-templates/supabase-postgres:16.16-wal2json-graphql-cf67271
+          primaryUpdateStrategy: unsupervised
+          postgresql:
+            parameters:
+              # Realtime's Postgres Changes decode the WAL with wal2json; its
+              # Broadcast from Database (realtime.send / realtime.messages)
+              # replicates with pgoutput.
+              output_plugin_libraries: wal2json,pgoutput
+          storage:
+            storageClass: smart
+            size: 8Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: supabase
+              owner: supabase
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              # Dedicated zones. The same per-tenant login users the communal init
+              # creates (kubero-server supabase-communal-init.ts, generated for
+              # owner "supabase" and this deployment's generated password), run in the supabase database. CNPG
+              # executes this over a plain connection, so no psql meta-commands.
+              # Named dollar quotes only ($do$, $fn$): the platform turns "$$" into "$"
+              # in add-on definitions (reported 2026-11-14).
+              postInitApplicationSQL:
+              - |
+                -- Shared, passwordless labels. Server-wide, like every Postgres role, and safe
+                -- to share: what they may touch is granted per database.
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'postgres') THEN CREATE ROLE postgres NOLOGIN; END IF; END $do$;
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN NOINHERIT; END IF; END $do$;
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN NOINHERIT; END IF; END $do$;
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN NOINHERIT BYPASSRLS; END IF; END $do$;
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'supabase_realtime_admin') THEN CREATE ROLE supabase_realtime_admin NOLOGIN NOINHERIT; END IF; END $do$;
+                -- Realtime's tenant migrations revoke from it (upstream's Studio role).
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'dashboard_user') THEN CREATE ROLE dashboard_user NOLOGIN NOINHERIT; END IF; END $do$;
+                ALTER ROLE anon SET statement_timeout = '3s';
+                ALTER ROLE authenticated SET statement_timeout = '8s';
+
+                -- This tenant's login users, all on the tenant Secret password.
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'supabase_admin') THEN CREATE ROLE "supabase_admin" LOGIN; END IF; END $do$;
+                -- REPLICATION: Realtime's Postgres Changes read the WAL through a logical replication slot.
+                ALTER ROLE "supabase_admin" WITH LOGIN INHERIT BYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE REPLICATION PASSWORD '{{STACKBLAZE_GEN_SHARED:SB_DB_PASSWORD:ALNUM:32}}';
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'supabase_auth') THEN CREATE ROLE "supabase_auth" LOGIN; END IF; END $do$;
+                ALTER ROLE "supabase_auth" WITH LOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '{{STACKBLAZE_GEN_SHARED:SB_DB_PASSWORD:ALNUM:32}}';
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'supabase_storage') THEN CREATE ROLE "supabase_storage" LOGIN; END IF; END $do$;
+                ALTER ROLE "supabase_storage" WITH LOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '{{STACKBLAZE_GEN_SHARED:SB_DB_PASSWORD:ALNUM:32}}';
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'supabase_authenticator') THEN CREATE ROLE "supabase_authenticator" LOGIN; END IF; END $do$;
+                ALTER ROLE "supabase_authenticator" WITH LOGIN NOINHERIT NOBYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '{{STACKBLAZE_GEN_SHARED:SB_DB_PASSWORD:ALNUM:32}}';
+                DO $do$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'supabase_readonly') THEN CREATE ROLE "supabase_readonly" LOGIN; END IF; END $do$;
+                ALTER ROLE "supabase_readonly" WITH LOGIN INHERIT BYPASSRLS NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD '{{STACKBLAZE_GEN_SHARED:SB_DB_PASSWORD:ALNUM:32}}';
+                GRANT "supabase" TO "supabase_admin";
+                -- Studio's read-only mode (POSTGRES_USER_READ_ONLY) sees what admin sees;
+                -- its sessions start read-only. Studio connects as this user on request.
+                GRANT "supabase_admin" TO "supabase_readonly";
+                ALTER ROLE "supabase_readonly" SET default_transaction_read_only = on;
+                GRANT anon, authenticated, service_role TO "supabase_authenticator";
+                GRANT anon, authenticated, service_role TO "supabase_auth";
+                GRANT anon, authenticated, service_role TO "supabase_storage";
+                GRANT supabase_realtime_admin TO "supabase_admin" WITH ADMIN OPTION;
+                GRANT SET ON PARAMETER log_min_messages TO "supabase_admin";
+                -- Studio reads auth.users / storage.* through pg-meta as the admin user.
+                GRANT "supabase_auth", "supabase_storage" TO "supabase_admin";
+                ALTER ROLE "supabase_auth" SET search_path = 'auth';
+                ALTER ROLE "supabase_storage" SET search_path = 'storage';
+
+                -- Only this tenant's roles may connect to its database.
+                REVOKE CONNECT ON DATABASE "supabase" FROM PUBLIC;
+                GRANT CONNECT, CREATE ON DATABASE "supabase" TO "supabase", "supabase_admin", "supabase_auth", "supabase_storage";
+                GRANT CONNECT ON DATABASE "supabase" TO "supabase_authenticator", "supabase_readonly";
+                -- Deployments from before per-tenant users still connect as the old
+                -- server-wide roles; keep them working until they are redeployed.
+                DO $do$ DECLARE r text; BEGIN
+                  FOREACH r IN ARRAY ARRAY['supabase_admin', 'supabase_auth_admin', 'supabase_storage_admin', 'authenticator'] LOOP
+                    IF EXISTS (SELECT FROM pg_roles WHERE rolname = r) THEN EXECUTE format('GRANT CONNECT ON DATABASE %I TO %I', 'supabase', r); END IF;
+                  END LOOP;
+                END $do$;
+
+                -- Extensions + public schema
+                CREATE SCHEMA IF NOT EXISTS extensions;
+                CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
+                CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+                -- In extensions, as upstream: CloudNativePG creates pg_stat_statements in
+                -- every database (it is preloaded), and in public the Data API exposed it
+                -- with the public schema's default grants (anon could reset it). Created here
+                -- first, CloudNativePG's CREATE EXTENSION IF NOT EXISTS leaves it alone.
+                CREATE EXTENSION IF NOT EXISTS pg_stat_statements WITH SCHEMA extensions;
+                DO $do$ DECLARE f regprocedure; BEGIN
+                  FOR f IN SELECT p.oid::regprocedure FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                           WHERE n.nspname = 'extensions' AND p.proname = 'pg_stat_statements_reset' LOOP
+                    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', f, 'supabase_admin');
+                  END LOOP;
+                END $do$;
+                GRANT USAGE ON SCHEMA extensions TO postgres, anon, authenticated, service_role;
+                GRANT ALL ON SCHEMA extensions TO "supabase_admin";
+                -- Studio's reports and pg-meta name extension objects unqualified
+                -- (pg_stat_statements, gen_random_uuid …), as upstream's postgres role does.
+                ALTER ROLE "supabase_admin" SET search_path = public, extensions;
+                ALTER ROLE "supabase_readonly" SET search_path = public, extensions;
+                -- Studio's Query Performance reads pg_stat_statements as the admin user; without
+                -- this, other roles' queries (anon, authenticated, the services) show as
+                -- <insufficient privilege>. Read-only statistics, as upstream's postgres role has.
+                GRANT pg_read_all_stats TO "supabase_admin";
+                GRANT USAGE ON SCHEMA public TO postgres, anon, authenticated, service_role;
+                GRANT USAGE, CREATE ON SCHEMA public TO "supabase_admin";
+                -- Tables made in Studio (admin) or by the owner role are reachable through
+                -- the API, as upstream's defaults for its postgres role make them.
+                ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA public GRANT ALL ON TABLES TO postgres, anon, authenticated, service_role;
+                ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA public GRANT ALL ON FUNCTIONS TO postgres, anon, authenticated, service_role;
+                ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_admin" IN SCHEMA public GRANT ALL ON SEQUENCES TO postgres, anon, authenticated, service_role;
+                ALTER DEFAULT PRIVILEGES FOR ROLE "supabase" IN SCHEMA public GRANT ALL ON TABLES TO postgres, anon, authenticated, service_role;
+                ALTER DEFAULT PRIVILEGES FOR ROLE "supabase" IN SCHEMA public GRANT ALL ON FUNCTIONS TO postgres, anon, authenticated, service_role;
+                ALTER DEFAULT PRIVILEGES FOR ROLE "supabase" IN SCHEMA public GRANT ALL ON SEQUENCES TO postgres, anon, authenticated, service_role;
+                -- Objects the superuser creates (the platform's branch merge applies migrations as it)
+                -- are reachable through the API as well, as upstream's defaults for its postgres role.
+                ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role, "supabase_admin";
+                ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA public GRANT ALL ON FUNCTIONS TO anon, authenticated, service_role, "supabase_admin";
+                ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated, service_role, "supabase_admin";
+                -- Migration history (Studio's Migrations page, branch merges): owned by the admin user,
+                -- readable and writable whoever records a migration.
+                CREATE SCHEMA IF NOT EXISTS supabase_migrations AUTHORIZATION "supabase_admin";
+                GRANT USAGE, CREATE ON SCHEMA supabase_migrations TO "supabase_admin";
+                ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA supabase_migrations GRANT ALL ON TABLES TO "supabase_admin";
+                GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated, service_role;
+                GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
+                GRANT ALL ON ALL FUNCTIONS IN SCHEMA public TO anon, authenticated, service_role;
+
+                -- Auth (GoTrue connects as supabase_auth)
+                CREATE SCHEMA IF NOT EXISTS auth;
+                DO $do$ BEGIN IF (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = 'auth') = current_user THEN EXECUTE format('ALTER SCHEMA auth OWNER TO %I', 'supabase_auth'); END IF; END $do$;
+                GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+                -- Same bodies GoTrue's own migrations install (they read request.jwt.claims,
+                -- which PostgREST sets). CREATE OR REPLACE keeps an existing owner; a function
+                -- we just created belongs to the superuser and is handed to the auth user, so
+                -- GoTrue can replace it later.
+                CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid AS $fn$
+                  SELECT coalesce(
+                    nullif(current_setting('request.jwt.claim.sub', true), ''),
+                    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+                  )::uuid;
+                $fn$ LANGUAGE sql STABLE;
+                CREATE OR REPLACE FUNCTION auth.role() RETURNS text AS $fn$
+                  SELECT coalesce(
+                    nullif(current_setting('request.jwt.claim.role', true), ''),
+                    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role')
+                  )::text;
+                $fn$ LANGUAGE sql STABLE;
+                CREATE OR REPLACE FUNCTION auth.email() RETURNS text AS $fn$
+                  SELECT coalesce(
+                    nullif(current_setting('request.jwt.claim.email', true), ''),
+                    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'email')
+                  )::text;
+                $fn$ LANGUAGE sql STABLE;
+                DO $do$ DECLARE f text; BEGIN
+                  FOREACH f IN ARRAY ARRAY['auth.uid()', 'auth.role()', 'auth.email()'] LOOP
+                    IF (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid = f::regprocedure) = current_user THEN
+                      EXECUTE format('ALTER FUNCTION %s OWNER TO %I', f, 'supabase_auth');
+                    END IF;
+                  END LOOP;
+                END $do$;
+
+                -- Storage (storage-api connects as supabase_storage)
+                CREATE SCHEMA IF NOT EXISTS storage;
+                DO $do$ BEGIN IF (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = 'storage') = current_user THEN EXECUTE format('ALTER SCHEMA storage OWNER TO %I', 'supabase_storage'); END IF; END $do$;
+                GRANT USAGE ON SCHEMA storage TO postgres, anon, authenticated, service_role;
+                GRANT ALL ON SCHEMA storage TO "supabase_storage" WITH GRANT OPTION;
+                ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_storage" IN SCHEMA storage GRANT ALL ON TABLES TO postgres, anon, authenticated, service_role;
+                ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_storage" IN SCHEMA storage GRANT ALL ON FUNCTIONS TO postgres, anon, authenticated, service_role;
+                ALTER DEFAULT PRIVILEGES FOR ROLE "supabase_storage" IN SCHEMA storage GRANT ALL ON SEQUENCES TO postgres, anon, authenticated, service_role;
+
+                -- Realtime (connects as supabase_admin; its tenant migrations expect these)
+                CREATE SCHEMA IF NOT EXISTS _realtime;
+                DO $do$ BEGIN IF (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = '_realtime') = current_user THEN EXECUTE format('ALTER SCHEMA _realtime OWNER TO %I', 'supabase_admin'); END IF; END $do$;
+                CREATE SCHEMA IF NOT EXISTS realtime;
+                DO $do$ BEGIN IF (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname = 'realtime') = current_user THEN EXECUTE format('ALTER SCHEMA realtime OWNER TO %I', 'supabase_admin'); END IF; END $do$;
+                CREATE SCHEMA IF NOT EXISTS graphql_public;
+                GRANT USAGE ON SCHEMA graphql_public TO anon, authenticated, service_role;
+                GRANT ALL ON SCHEMA graphql_public TO "supabase_admin";
+                -- GraphQL (/graphql/v1: Kong -> PostgREST rpc/graphql in graphql_public), as
+                -- upstream's grant_pg_graphql_access: pg_graphql in its own graphql schema, the
+                -- API roles may use it, and graphql_public.graphql passes through to
+                -- graphql.resolve. Each query runs as the caller's role, so RLS and grants apply.
+                -- Skipped on an image without pg_graphql (the route then answers 404).
+                DO $do$ BEGIN
+                  IF EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'pg_graphql') THEN
+                    CREATE EXTENSION IF NOT EXISTS pg_graphql;
+                    GRANT USAGE ON SCHEMA graphql TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    GRANT SELECT ON ALL TABLES IN SCHEMA graphql TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA graphql TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    GRANT ALL ON ALL SEQUENCES IN SCHEMA graphql TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    ALTER DEFAULT PRIVILEGES IN SCHEMA graphql GRANT ALL ON TABLES TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    ALTER DEFAULT PRIVILEGES IN SCHEMA graphql GRANT ALL ON FUNCTIONS TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    ALTER DEFAULT PRIVILEGES IN SCHEMA graphql GRANT ALL ON SEQUENCES TO postgres, anon, authenticated, service_role, "supabase_admin";
+                    GRANT USAGE ON SCHEMA graphql TO "supabase_admin" WITH GRANT OPTION;
+                    GRANT USAGE ON SCHEMA graphql_public TO "supabase_admin" WITH GRANT OPTION;
+                    CREATE OR REPLACE FUNCTION graphql_public.graphql(
+                      "operationName" text DEFAULT NULL, query text DEFAULT NULL,
+                      variables jsonb DEFAULT NULL, extensions jsonb DEFAULT NULL
+                    ) RETURNS jsonb LANGUAGE sql AS $fn$
+                      SELECT graphql.resolve(query := query, variables := coalesce(variables, '{}'),
+                                             "operationName" := "operationName", extensions := extensions);
+                    $fn$;
+                    GRANT EXECUTE ON FUNCTION graphql_public.graphql(text, text, jsonb, jsonb) TO anon, authenticated, service_role, "supabase_admin";
+                  END IF;
+                END $do$;
+                DO $do$ BEGIN
+                  IF NOT EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN
+                    CREATE PUBLICATION supabase_realtime;
+                  END IF;
+                END $do$;
+                ALTER PUBLICATION supabase_realtime OWNER TO "supabase_admin";
+                -- PostgREST schema reload on DDL (upstream pgrst_ddl_watch / pgrst_drop_watch).
+                -- Without these a table made in Studio is a 404 on the Data API until a reload.
+                CREATE OR REPLACE FUNCTION extensions.pgrst_ddl_watch() RETURNS event_trigger LANGUAGE plpgsql AS $fn$
+                DECLARE cmd record;
+                BEGIN
+                  FOR cmd IN SELECT * FROM pg_event_trigger_ddl_commands() LOOP
+                    IF cmd.command_tag IN ('CREATE SCHEMA', 'ALTER SCHEMA', 'CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO', 'ALTER TABLE',
+                                           'CREATE FOREIGN TABLE', 'ALTER FOREIGN TABLE', 'CREATE VIEW', 'ALTER VIEW',
+                                           'CREATE MATERIALIZED VIEW', 'ALTER MATERIALIZED VIEW', 'CREATE FUNCTION', 'ALTER FUNCTION',
+                                           'CREATE TRIGGER', 'CREATE TYPE', 'ALTER TYPE', 'CREATE RULE', 'COMMENT')
+                       AND cmd.schema_name IS DISTINCT FROM 'pg_temp' THEN
+                      NOTIFY pgrst, 'reload schema';
+                    END IF;
+                  END LOOP;
+                END $fn$;
+                CREATE OR REPLACE FUNCTION extensions.pgrst_drop_watch() RETURNS event_trigger LANGUAGE plpgsql AS $fn$
+                DECLARE obj record;
+                BEGIN
+                  FOR obj IN SELECT * FROM pg_event_trigger_dropped_objects() LOOP
+                    IF obj.object_type IN ('schema', 'table', 'foreign table', 'view', 'materialized view', 'function', 'trigger', 'type', 'rule')
+                       AND obj.is_temporary IS false THEN
+                      NOTIFY pgrst, 'reload schema';
+                    END IF;
+                  END LOOP;
+                END $fn$;
+                DROP EVENT TRIGGER IF EXISTS pgrst_ddl_watch;
+                CREATE EVENT TRIGGER pgrst_ddl_watch ON ddl_command_end EXECUTE PROCEDURE extensions.pgrst_ddl_watch();
+                DROP EVENT TRIGGER IF EXISTS pgrst_drop_watch;
+                CREATE EVENT TRIGGER pgrst_drop_watch ON sql_drop EXECUTE PROCEDURE extensions.pgrst_drop_watch();
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          # The platform hands every service this password as PGPASSWORD, and the
+          # per-tenant users above log in with it (one generated value).
+          password: '{{STACKBLAZE_GEN_SHARED:SB_DB_PASSWORD:ALNUM:32}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: supabase
+          # The same generated value as the superuser and the per-tenant users.
+          password: '{{STACKBLAZE_GEN_SHARED:SB_DB_PASSWORD:ALNUM:32}}'
+      # The connection pooler: CloudNativePG's own PgBouncer, in transaction
+      # mode (Supabase's port 6543). The platform names it
+      # <database>-pooler, points it at this deployment's own cluster (a
+      # branch gets its own) and hands every service PGHOST_POOLER /
+      # PGPORT_POOLER next to PGHOST. Same users and passwords as the direct
+      # connection. The Supabase services themselves stay on the direct
+      # connection, as upstream's do; the pooler is for your clients.
+      Pooler:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Pooler
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-pooler'
+        spec:
+          cluster:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+          instances: 1
+          type: rw
+          pgbouncer:
+            poolMode: transaction
+            parameters:
+              max_client_conn: '200'
+              default_pool_size: '15'
+              # Prepared statements through transaction pooling (PgBouncer 1.21+),
+              # as Supavisor allows them.
+              max_prepared_statements: '100'
+          template:
+            spec:
+              containers:
+              - name: pgbouncer
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 32Mi
+                  limits:
+                    cpu: 250m
+                    memory: 128Mi
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env: []
+    resourceDefinitions: {}
+  envVars:
+  - name: KONG_DATABASE
+    value: 'off'
+  - name: KONG_DECLARATIVE_CONFIG
+    value: /usr/local/kong/kong.yml
+  - name: KONG_DNS_ORDER
+    value: LAST,A,CNAME
+  - name: KONG_DNS_NOT_FOUND_TTL
+    value: '1'
+  - name: KONG_DNS_VALID_TTL
+    value: '5'
+  - name: KONG_PLUGINS
+    value: request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function
+  - name: KONG_ROUTER_FLAVOR
+    value: expressions
+  - name: KONG_NGINX_WORKER_PROCESSES
+    value: '2'
+  - name: KONG_NGINX_PROXY_PROXY_BUFFER_SIZE
+    value: 160k
+  - name: KONG_NGINX_PROXY_PROXY_BUFFERS
+    value: 64 160k
+  - name: KONG_PROXY_LISTEN
+    value: 0.0.0.0:8000
+  - name: KONG_LOG_LEVEL
+    value: warn
+  # Trust the ingress's X-Forwarded-Proto/Port so upstreams see https:443,
+  # not Kong's own http:8000. Storage builds resumable-upload URLs from them.
+  - name: KONG_TRUSTED_IPS
+    value: 0.0.0.0/0,::/0
+  - name: KONG_REAL_IP_HEADER
+    value: X-Forwarded-For
+  # One JSON line per request (client, country, sizes, timing) for the platform's
+  # log collector, which turns it into Studio's API Gateway logs and reports.
+  - name: KONG_NGINX_HTTP_LOG_FORMAT
+    value: >-
+      sb_json escape=json '{"client":"$remote_addr","country":"$http_cf_ipcountry","cdn_country":"$http_cdn_requestcountrycode","method":"$request_method","uri":"$request_uri","protocol":"$server_protocol","status":$status,"bytes_out":$body_bytes_sent,"bytes_in":$request_length,"request_time":$request_time,"host":"$host","referer":"$http_referer","agent":"$http_user_agent","cache_status":"$upstream_http_cf_cache_status","error_code":"$upstream_http_x_sb_error_code"}'
+  - name: KONG_PROXY_ACCESS_LOG
+    value: /dev/stdout sb_json
+  # This deployment's JWT signing secret, generated at deploy and shared by
+  # every Supabase service (one value per deployment). The legacy anon and
+  # service_role keys are HS256 JWTs signed with it when each service starts;
+  # they are never stored as variables. Studio shows them under Project
+  # Settings > API Keys.
+  - name: JWT_SECRET
+    value: '{{STACKBLAZE_GEN_SHARED:SB_JWT_SECRET:ALNUM:48}}'
+  # API keys (sb_publishable_ / sb_secret_), one pair per deployment, shared
+  # by name with the Studio and functions cards. The publishable key is safe
+  # in a browser (RLS applies); the secret key bypasses RLS: keep it server-side.
+  - name: SUPABASE_PUBLISHABLE_KEY
+    value: 'sb_publishable_{{STACKBLAZE_GEN_ALNUM:32}}'
+  - name: SUPABASE_SECRET_KEY
+    value: 'sb_secret_{{STACKBLAZE_GEN_ALNUM:40}}'
+  # Studio sign-in (on the Studio card too: one generated value per name).
+  - name: DASHBOARD_USERNAME
+    value: supabase
+  - name: DASHBOARD_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # How the gateway finds this group's services (supabase-<role>-<suffix>-kuberoapp).
+  - name: SB_NAME_SUFFIX
+    value: '{{STACKBLAZE_NAME_SUFFIX}}'
+  extraVolumes: []
+  cronjobs: []
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: '1'
+      memory: 512Mi
+  healthcheck:
+    enabled: false
+  image:
+    containerPort: '8000'
+    pullPolicy: IfNotPresent
+    repository: docker.io/kong/kong
+    tag: '3.9.3'
+    # kong.yml and kong-entrypoint.sh next to this file are the same text,
+    # for reading and diffing.
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -euo pipefail
+      cat > /usr/local/kong/template.yml << 'ENDKONG'
+      _format_version: '2.1'
+      _transform: true
+
+      ###
+      ### Consumers / Users
+      ###
+      consumers:
+        - username: anon
+          keyauth_credentials:
+            - key: $SUPABASE_ANON_KEY
+            - key: $SUPABASE_PUBLISHABLE_KEY
+        - username: service_role
+          keyauth_credentials:
+            - key: $SUPABASE_SERVICE_KEY
+            - key: $SUPABASE_SECRET_KEY
+
+      ###
+      ### Access Control List
+      ###
+      acls:
+        - consumer: anon
+          group: anon
+        - consumer: service_role
+          group: admin
+
+      ###
+      ### API Routes
+      ###
+      services:
+        ## Open Auth routes
+        - name: auth-v1-open
+          _comment: 'Auth: /auth/v1/verify* -> http://auth:9999/verify*'
+          url: http://auth:9999/verify
+          routes:
+            - name: auth-v1-open
+              strip_path: true
+              paths:
+                - /auth/v1/verify
+          plugins:
+            - name: cors
+        - name: auth-v1-open-callback
+          _comment: 'Auth: /auth/v1/callback* -> http://auth:9999/callback*'
+          url: http://auth:9999/callback
+          routes:
+            - name: auth-v1-open-callback
+              strip_path: true
+              paths:
+                - /auth/v1/callback
+          plugins:
+            - name: cors
+        - name: auth-v1-open-authorize
+          _comment: 'Auth: /auth/v1/authorize* -> http://auth:9999/authorize*'
+          url: http://auth:9999/authorize
+          routes:
+            - name: auth-v1-open-authorize
+              strip_path: true
+              paths:
+                - /auth/v1/authorize
+          plugins:
+            - name: cors
+        - name: auth-v1-open-jwks
+          _comment: 'Auth: /auth/v1/.well-known/jwks.json -> http://auth:9999/.well-known/jwks.json'
+          url: http://auth:9999/.well-known/jwks.json
+          routes:
+            - name: auth-v1-open-jwks
+              strip_path: true
+              paths:
+                - /auth/v1/.well-known/jwks.json
+          plugins:
+            - name: cors
+        - name: auth-v1-open-well-known-oauth
+          _comment: 'Auth: /auth/v1/.well-known/oauth-authorization-server -> http://auth:9999/.well-known/oauth-authorization-server'
+          url: http://auth:9999/.well-known/oauth-authorization-server
+          routes:
+            - name: auth-v1-open-well-known-oauth
+              strip_path: true
+              paths:
+                - /auth/v1/.well-known/oauth-authorization-server
+          plugins:
+            - name: cors
+        - name: auth-v1-open-well-known-openid
+          _comment: 'Auth: /auth/v1/.well-known/openid-configuration -> http://auth:9999/.well-known/openid-configuration'
+          url: http://auth:9999/.well-known/openid-configuration
+          routes:
+            - name: auth-v1-open-well-known-openid
+              strip_path: true
+              paths:
+                - /auth/v1/.well-known/openid-configuration
+          plugins:
+            - name: cors
+
+        - name: auth-v1-open-sso-acs
+          url: "http://auth:9999/sso/saml/acs"
+          routes:
+            - name: auth-v1-open-sso-acs
+              strip_path: true
+              paths:
+              - /auth/v1/sso/saml/acs
+          plugins:
+            - name: cors
+
+        - name: auth-v1-open-sso-metadata
+          url: "http://auth:9999/sso/saml/metadata"
+          routes:
+            - name: auth-v1-open-sso-metadata
+              strip_path: true
+              paths:
+              - /auth/v1/sso/saml/metadata
+          plugins:
+            - name: cors
+
+        ## Secure Auth routes
+        - name: auth-v1
+          _comment: 'Auth: /auth/v1/* -> http://auth:9999/*'
+          url: http://auth:9999/
+          routes:
+            - name: auth-v1-all
+              strip_path: true
+              paths:
+                - /auth/v1/
+          plugins:
+            - name: cors
+            - name: key-auth
+              config:
+                hide_credentials: false
+            - name: request-transformer
+              config:
+                add:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+                replace:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+            - name: acl
+              config:
+                hide_groups_header: true
+                allow:
+                  - admin
+                  - anon
+
+        ## OpenAPI root - admin only
+        - name: rest-v1-openapi
+          _comment: 'PostgREST OpenAPI root: /rest/v1/ -> <http://rest:3000/> (admin only). See <https://github.com/orgs/supabase/discussions/42949>'
+          url: http://rest:3000/
+          routes:
+            - name: rest-v1-openapi-root
+              strip_path: true
+              expression: 'http.path == "/rest/v1/"'
+          plugins:
+            - name: cors
+            - name: key-auth
+              config:
+                hide_credentials: false
+            - name: request-transformer
+              config:
+                add:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+                replace:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+            - name: acl
+              config:
+                hide_groups_header: true
+                allow:
+                  - admin
+
+        ## PostgREST reads (StackBlaze): with KONG_REST_READ_REPLICAS=on, GET/HEAD on
+        ## /rest/v1/* go to the instance on the Postgres replicas. Writes and RPC POSTs
+        ## stay on rest-v1 (primary). 'off' (the default) points this at the primary.
+        - name: rest-v1-ro
+          _comment: 'PostgREST reads: GET/HEAD /rest/v1/* -> http://rest-ro:3000/*'
+          url: http://rest-ro:3000/
+          routes:
+            - name: rest-v1-reads
+              strip_path: true
+              paths:
+                - /rest/v1/
+              methods:
+                - GET
+                - HEAD
+          plugins:
+            - name: cors
+            - name: key-auth
+              config:
+                hide_credentials: false
+            - name: request-transformer
+              config:
+                add:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+                replace:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+            - name: acl
+              config:
+                hide_groups_header: true
+                allow:
+                  - admin
+                  - anon
+
+        ## Secure PostgREST routes
+        - name: rest-v1
+          _comment: 'PostgREST: /rest/v1/* -> http://rest:3000/*'
+          url: http://rest:3000/
+          routes:
+            - name: rest-v1-all
+              strip_path: true
+              paths:
+                - /rest/v1/
+          plugins:
+            - name: cors
+            - name: key-auth
+              config:
+                hide_credentials: false
+            - name: request-transformer
+              config:
+                add:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+                replace:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+            - name: acl
+              config:
+                hide_groups_header: true
+                allow:
+                  - admin
+                  - anon
+
+        ## Secure GraphQL routes
+        - name: graphql-v1
+          _comment: 'PostgREST: /graphql/v1/* -> http://rest:3000/rpc/graphql'
+          url: http://rest:3000/rpc/graphql
+          routes:
+            - name: graphql-v1-all
+              strip_path: true
+              paths:
+                - /graphql/v1
+          plugins:
+            - name: cors
+            - name: key-auth
+              config:
+                hide_credentials: false
+            - name: request-transformer
+              config:
+                add:
+                  headers:
+                    - "Content-Profile: graphql_public"
+                    - "Authorization: $LUA_AUTH_EXPR"
+                replace:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+            - name: acl
+              config:
+                hide_groups_header: true
+                allow:
+                  - admin
+                  - anon
+
+        ## Secure Realtime routes
+        - name: realtime-v1-ws
+          _comment: 'Realtime: /realtime/v1/* -> ws://realtime:4000/socket/*'
+          url: http://realtime-dev.supabase-realtime:4000/socket
+          protocol: ws
+          routes:
+            - name: realtime-v1-ws
+              strip_path: true
+              paths:
+                - /realtime/v1/
+          plugins:
+            - name: cors
+            - name: key-auth
+              config:
+                hide_credentials: false
+            - name: request-transformer
+              config:
+                add:
+                  headers:
+                    - "x-api-key:$LUA_RT_WS_EXPR"
+                replace:
+                  querystring:
+                    - "apikey:$LUA_RT_WS_EXPR"
+            - name: acl
+              config:
+                hide_groups_header: true
+                allow:
+                  - admin
+                  - anon
+
+        # Block access to /realtime/v1/api/openapi
+        - name: realtime-v1-rest-openapi
+          _comment: 'Realtime: /realtime/v1/api/openapi/* -> http://realtime:4000/api/openapi/* (blocked)'
+          url: http://realtime-dev.supabase-realtime:4000/api/openapi
+          protocol: http
+          routes:
+            - name: realtime-v1-rest-openapi
+              strip_path: true
+              paths:
+                - /realtime/v1/api/openapi
+          plugins:
+            - name: request-termination
+              config:
+                status_code: 403
+                message: "Access is forbidden."
+
+        # Block access to /realtime/v1/api/tenants
+        - name: realtime-v1-rest-tenants
+          _comment: 'Realtime: /realtime/v1/api/tenants/* -> http://realtime:4000/api/tenants/* (blocked)'
+          url: http://realtime-dev.supabase-realtime:4000/api/tenants
+          protocol: http
+          routes:
+            - name: realtime-v1-rest-tenants
+              strip_path: true
+              paths:
+                - /realtime/v1/api/tenants
+          plugins:
+            - name: request-termination
+              config:
+                status_code: 403
+                message: "Access is forbidden."
+
+        - name: realtime-v1-rest
+          _comment: 'Realtime: /realtime/v1/api/* -> http://realtime:4000/api/*'
+          url: http://realtime-dev.supabase-realtime:4000/api
+          protocol: http
+          routes:
+            - name: realtime-v1-rest
+              strip_path: true
+              paths:
+                - /realtime/v1/api
+          plugins:
+            - name: cors
+            - name: key-auth
+              config:
+                hide_credentials: false
+            - name: request-transformer
+              config:
+                add:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+                replace:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+            - name: acl
+              config:
+                hide_groups_header: true
+                allow:
+                  - admin
+                  - anon
+
+        ## Storage API endpoint (with Authorization header transformation).
+        ## No key-auth - S3 protocol requests don't carry an apikey header.
+        ##
+        ## The request-transformer translates opaque API keys to asymmetric JWTs
+        ## and passes through existing Authorization headers (user JWTs, AWS SigV4).
+        ## When no Authorization or apikey header is present (S3 presigned URLs),
+        ## the Lua expression evaluates to nil which Kong renders as empty string.
+        ## The post-function strips this empty header so Storage's S3 signature
+        ## verification falls through to query-parameter parsing.
+        - name: storage-v1
+          _comment: 'Storage: /storage/v1/* -> http://storage:5000/*'
+          url: http://storage:5000/
+          routes:
+            - name: storage-v1-all
+              strip_path: true
+              paths:
+                - /storage/v1/
+          plugins:
+            - name: cors
+            - name: request-transformer
+              config:
+                add:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+                replace:
+                  headers:
+                    - "Authorization: $LUA_AUTH_EXPR"
+            - name: post-function
+              config:
+                access:
+                  - |
+                    local auth = kong.request.get_header("authorization")
+                    if auth == nil or auth == "" or auth:find("^%s*$") then
+                      kong.service.request.clear_header("authorization")
+                    end
+
+        ## OAuth 2.0 Authorization Server Metadata (RFC 8414)
+        - name: well-known-oauth
+          _comment: 'Auth: /.well-known/oauth-authorization-server/auth/v1 -> http://auth:9999/.well-known/oauth-authorization-server'
+          url: http://auth:9999/.well-known/oauth-authorization-server
+          routes:
+            - name: well-known-oauth
+              strip_path: true
+              paths:
+                - /.well-known/oauth-authorization-server/auth/v1
+          plugins:
+            - name: cors
+
+        ## Analytics routes
+        ## Not used - Studio and Vector talk directly to analytics via Docker networking.
+        ## If external access is needed, add routes with key-auth matching Logflare's x-api-key auth.
+        # - name: analytics-v1-api
+        #   _comment: 'Analytics: /analytics/v1/api/endpoints/* -> http://logflare:4000/api/endpoints/*'
+        #   url: http://analytics:4000/api/endpoints
+        #   routes:
+        #     - name: analytics-v1-api
+        #       strip_path: true
+        #       paths:
+        #         - /analytics/v1/api/endpoints/
+        # - name: analytics-v1
+        #   _comment: 'Analytics: /analytics/v1/* -> http://logflare:4000/*'
+        #   url: http://analytics:4000/
+        #   routes:
+        #     - name: dashboard-v1-all
+        #       strip_path: true
+        #       paths:
+        #         - /analytics/v1
+        #   plugins:
+        #     - name: cors
+        #     - name: basic-auth
+        #       config:
+        #         hide_credentials: true
+
+        ## Secure Database routes
+        - name: meta
+          _comment: 'pg-meta: /pg/* -> http://pg-meta:8080/*'
+          url: http://meta:8080/
+          routes:
+            - name: meta-all
+              strip_path: true
+              paths:
+                - /pg/
+          plugins:
+            - name: key-auth
+              config:
+                hide_credentials: false
+            - name: acl
+              config:
+                hide_groups_header: true
+                allow:
+                  - admin
+
+        ## Block access to /api/mcp
+        - name: mcp-blocker
+          _comment: 'Block direct access to /api/mcp'
+          url: http://studio:3000/api/mcp
+          routes:
+            - name: mcp-blocker-route
+              strip_path: true
+              paths:
+                - /api/mcp
+          plugins:
+            - name: request-termination
+              config:
+                status_code: 403
+                message: "Access is forbidden."
+
+        ## MCP endpoint - local access
+        - name: mcp
+          _comment: 'MCP: /mcp -> http://studio:3000/api/mcp (local access)'
+          url: http://studio:3000/api/mcp
+          routes:
+            - name: mcp
+              strip_path: true
+              paths:
+                - /mcp
+          plugins:
+            # Block access to /mcp by default
+            - name: request-termination
+              config:
+                status_code: 403
+                message: "Access is forbidden."
+            # Enable local access (danger zone!)
+            # 1. Comment out the 'request-termination' section above
+            # 2. Uncomment the entire section below, including 'deny'
+            # 3. Add your local IPs to the 'allow' list
+            #- name: cors
+            #- name: ip-restriction
+            #  config:
+            #    allow:
+            #      - 127.0.0.1
+            #      - ::1
+            #    deny: []
+
+        ## Protected Dashboard - catch all remaining routes
+        - name: dashboard
+          _comment: 'Studio: /* -> http://studio:3000/*'
+          url: http://studio:3000/
+          routes:
+            - name: dashboard-all
+              strip_path: true
+              paths:
+                - /
+          plugins:
+            - name: cors
+            # No basic-auth (StackBlaze): Studio's own sign-in page
+            # (STUDIO_SELF_HOSTED_LOGIN) protects / and Studio's API routes.
+      ENDKONG
+      cat > /tmp/kong-entrypoint.sh << 'ENDENTRY'
+      #!/bin/bash
+      # Supabase API gateway (Kong) entrypoint for StackBlaze. Upstream's
+      # docker/volumes/api/kong-entrypoint.sh (supabase/supabase master 33c8ab1)
+      # plus two StackBlaze steps: the legacy anon / service_role keys are signed
+      # here from this deployment's JWT_SECRET (they are never stored as variables),
+      # and the compose service names are rewritten to this group's Kubero Services.
+      # This copy is for reading and diffing; app.yaml embeds the same text.
+      set -euo pipefail
+
+      # --- Legacy API keys: HS256 JWTs signed with JWT_SECRET ---------------------
+      # Every Supabase service of this deployment derives the same two keys from the
+      # same secret, with the same fixed claims (Studio, Storage and the functions
+      # router do it in their own start commands).
+      b64url() { base64 -w0 | tr '+/' '-_' | tr -d '='; }
+      hmac_sha256() {
+        # stdin: data; $1: key. Kong's image has no openssl CLI everywhere, so fall
+        # back to OpenResty's lua-resty-openssl, which Kong itself ships.
+        if command -v openssl > /dev/null 2>&1; then
+          openssl dgst -sha256 -hmac "$1" -binary
+        else
+          { printf '%s\n' "$1"; cat; } | resty -e '
+            local key = io.read("*l")
+            local data = io.read("*a")
+            local hmac = assert(require("resty.openssl.hmac").new(key, "sha256"))
+            io.write(assert(hmac:final(data)))'
+        fi
+      }
+      sb_jwt() {
+        local h p s
+        h=$(printf '%s' '{"alg":"HS256","typ":"JWT"}' | b64url)
+        p=$(printf '{"role":"%s","iss":"supabase","iat":1763078400,"exp":2078438400}' "$1" | b64url)
+        s=$(printf '%s' "$h.$p" | hmac_sha256 "$JWT_SECRET" | b64url)
+        printf '%s.%s.%s' "$h" "$p" "$s"
+      }
+      if [ "${#JWT_SECRET}" -lt 32 ]; then
+        echo "JWT_SECRET must be at least 32 characters" >&2
+        exit 1
+      fi
+      SUPABASE_ANON_KEY=$(sb_jwt anon)
+      SUPABASE_SERVICE_KEY=$(sb_jwt service_role)
+      # The internal JWTs the opaque sb_ keys are translated to (upstream: the
+      # asymmetric keys; here the same HS256 keys).
+      ANON_KEY_ASYMMETRIC=$SUPABASE_ANON_KEY
+      SERVICE_ROLE_KEY_ASYMMETRIC=$SUPABASE_SERVICE_KEY
+      export SUPABASE_ANON_KEY SUPABASE_SERVICE_KEY ANON_KEY_ASYMMETRIC SERVICE_ROLE_KEY_ASYMMETRIC
+
+      # --- Upstream: Lua expressions for request-transformer ----------------------
+      if [ -n "${SUPABASE_SECRET_KEY:-}" ] && [ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]; then
+        export LUA_AUTH_EXPR="\$((headers.authorization ~= nil and headers.authorization:sub(1, 10) ~= 'Bearer sb_' and headers.authorization) or (headers.apikey == '$SUPABASE_SECRET_KEY' and 'Bearer $SERVICE_ROLE_KEY_ASYMMETRIC') or (headers.apikey == '$SUPABASE_PUBLISHABLE_KEY' and 'Bearer $ANON_KEY_ASYMMETRIC') or headers.apikey)"
+        export LUA_RT_WS_EXPR="\$((query_params.apikey == '$SUPABASE_SECRET_KEY' and '$SERVICE_ROLE_KEY_ASYMMETRIC') or (query_params.apikey == '$SUPABASE_PUBLISHABLE_KEY' and '$ANON_KEY_ASYMMETRIC') or query_params.apikey)"
+        export LUA_FUNCTIONS_EXPR="\$((headers.apikey == '$SUPABASE_SECRET_KEY' and '$SERVICE_ROLE_KEY_ASYMMETRIC') or (headers.apikey == '$SUPABASE_PUBLISHABLE_KEY' and '$ANON_KEY_ASYMMETRIC') or (headers.authorization == 'Bearer $SUPABASE_SECRET_KEY' and '$SERVICE_ROLE_KEY_ASYMMETRIC') or (headers.authorization == 'Bearer $SUPABASE_PUBLISHABLE_KEY' and '$ANON_KEY_ASYMMETRIC') or nil)"
+      else
+        export LUA_AUTH_EXPR="\$((headers.authorization ~= nil and headers.authorization:sub(1, 10) ~= 'Bearer sb_' and headers.authorization) or headers.apikey)"
+        export LUA_RT_WS_EXPR="\$(query_params.apikey)"
+        export LUA_FUNCTIONS_EXPR="\$(nil)"
+      fi
+
+      # --- Upstream: substitute $NAME in the declarative config -------------------
+      awk '{
+        result = ""
+        rest = $0
+        while (match(rest, /\$[A-Za-z_][A-Za-z_0-9]*/)) {
+          varname = substr(rest, RSTART + 1, RLENGTH - 1)
+          if (varname in ENVIRON) {
+            result = result substr(rest, 1, RSTART - 1) ENVIRON[varname]
+          } else {
+            result = result substr(rest, 1, RSTART + RLENGTH - 1)
+          }
+          rest = substr(rest, RSTART + RLENGTH)
+        }
+        print result rest
+      }' /usr/local/kong/template.yml > "$KONG_DECLARATIVE_CONFIG"
+      sed -i '/^[[:space:]]*- key:[[:space:]]*$/d' "$KONG_DECLARATIVE_CONFIG"
+
+      # --- StackBlaze: dial this group's Kubero Services --------------------------
+      # Catalog companions are Kubero Services named supabase-<role>-<suffix>-kuberoapp
+      # (port 80 → the container port), reachable by their install names.
+      # SB_NAME_SUFFIX: the group's suffix (set on this card at deploy);
+      # <hint>-<suffix>-kuberoapp is each service's alias by its install name.
+      suffix="${SB_NAME_SUFFIX:?SB_NAME_SUFFIX is not set}"
+      sb_svc() { printf 'supabase-%s-%s-kuberoapp' "$1" "$suffix"; }
+      # Starter: no read-replica twin; Data API reads go to rest too.
+      rest_ro=$(sb_svc rest)
+      sed -i \
+        -e "s|http://auth:9999|http://$(sb_svc auth)|g" \
+        -e "s|http://rest-ro:3000|http://$rest_ro|g" \
+        -e "s|http://rest:3000|http://$(sb_svc rest)|g" \
+        -e "s|http://realtime-dev.supabase-realtime:4000|http://$(sb_svc realtime)|g" \
+        -e "s|http://storage:5000|http://$(sb_svc storage)|g" \
+        -e "s|http://meta:8080|http://$(sb_svc meta)|g" \
+        -e "s|http://studio:3000|http://$(sb_svc studio)|g" \
+        "$KONG_DECLARATIVE_CONFIG"
+
+      exec /entrypoint.sh kong docker-start
+      ENDENTRY
+      chmod +x /tmp/kong-entrypoint.sh
+      exec /tmp/kong-entrypoint.sh
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
+  templateServices:
+  - id: studio
+    nameHint: supabase-studio
+    exposeInternet: false
+    usePrimaryAddons: true
+    image:
+      # stackblaze/supabase fork (github.com/stackblaze/supabase): Studio's own
+      # sign-in page, Edge Function deploy/delete from the UI, and the screens
+      # backed by the hosting platform (backups, branching, GitHub, merge
+      # requests, members, Auth settings, function secrets, service versions).
+      # sha-36395cb: fork master after stackblaze/supabase#37 (the restore
+      # form keeps the chosen time when the page remounts) and #35
+      # (point-in-time recovery under Database > Backups: turn PITR on, set
+      # retention, restore to a time as a new database that the project cuts
+      # over to; needs kubero-server #3232 and #3236), on top of #36: no testimonials on the
+      # sign-in page, the exact Auth user count, Observability without Logflare
+      # answers "unavailable" instead of a 500, sign-in backoff (5 per account,
+      # 20 per IP, then 429).
+      repository: ghcr.io/stackblaze/supabase-studio
+      tag: sha-36395cb
+      containerPort: '3000'
+      command:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        # Studio 500s on the Edge Functions page unless its management folders
+        # exist (the starter has no Edge Functions; the page stays empty).
+        mkdir -p /app/edge-functions /tmp/snippets
+        # The legacy anon / service_role keys: HS256 JWTs signed from
+        # JWT_SECRET with the same fixed claims as the gateway.
+        sb_jwt() {
+          node -e 'const c=require("crypto"),b=x=>Buffer.from(x).toString("base64url"),h=b(`{"alg":"HS256","typ":"JWT"}`),p=b(`{"role":"${process.argv[1]}","iss":"supabase","iat":1763078400,"exp":2078438400}`);process.stdout.write(`${h}.${p}.${c.createHmac("sha256",process.env.JWT_SECRET).update(`${h}.${p}`).digest("base64url")}`)' "$1"
+        }
+        SUPABASE_ANON_KEY=$(sb_jwt anon)
+        SUPABASE_SERVICE_KEY=$(sb_jwt service_role)
+        export SUPABASE_ANON_KEY SUPABASE_SERVICE_KEY
+        exec docker-entrypoint.sh node apps/studio/server.js
+    envVars:
+    # This deployment's JWT signing secret: one value per deployment, shared
+    # with every card by its name. The settings below refer to it.
+    - name: JWT_SECRET
+      value: '{{STACKBLAZE_GEN_SHARED:SB_JWT_SECRET:ALNUM:48}}'
+    - name: HOSTNAME
+      value: '::'
+    - name: STUDIO_PORT
+      value: '3000'
+    - name: SUPABASE_URL
+      value: http://supabase-api-{{STACKBLAZE_NAME_SUFFIX}}-kuberoapp
+    - name: SUPABASE_PUBLIC_URL
+      value: '{{STACKBLAZE_APP_URL}}'
+    - name: STUDIO_PG_META_URL
+      value: http://supabase-meta-{{STACKBLAZE_NAME_SUFFIX}}-kuberoapp
+    - name: POSTGRES_HOST
+      value: '$(PGHOST)'
+    - name: POSTGRES_PORT
+      value: '$(PGPORT)'
+    - name: POSTGRES_DB
+      value: '$(PGDATABASE)'
+    - name: POSTGRES_PASSWORD
+      value: '$(PGPASSWORD)'
+    # Studio builds pg-meta's connection string itself; without these it
+    # dials supabase_admin, which no longer carries this tenant's password.
+    - name: POSTGRES_USER_READ_WRITE
+      value: '$(SUPABASE_DB_ADMIN_USER)'
+    - name: POSTGRES_USER_READ_ONLY
+      value: '$(SUPABASE_DB_READONLY_USER)'
+    # Encrypts the connection strings Studio hands pg-meta (same value on meta).
+    - name: PG_META_CRYPTO_KEY
+      value: '{{STACKBLAZE_GEN_SHARED:SB_PG_META_CRYPTO_KEY:ALNUM:32}}'
+    - name: PGRST_DB_SCHEMAS
+      value: public,storage,graphql_public
+    - name: PGRST_DB_MAX_ROWS
+      value: '1000'
+    - name: PGRST_DB_EXTRA_SEARCH_PATH
+      value: public
+    - name: AUTH_JWT_SECRET
+      value: '$(JWT_SECRET)'
+    - name: SUPABASE_PUBLISHABLE_KEY
+      value: 'sb_publishable_{{STACKBLAZE_GEN_ALNUM:32}}'
+    - name: SUPABASE_SECRET_KEY
+      value: 'sb_secret_{{STACKBLAZE_GEN_ALNUM:40}}'
+    - name: DEFAULT_ORGANIZATION_NAME
+      value: Default Organization
+    - name: DEFAULT_PROJECT_NAME
+      value: Default Project
+    - name: EDGE_FUNCTIONS_MANAGEMENT_FOLDER
+      value: /app/edge-functions
+    - name: SNIPPETS_MANAGEMENT_FOLDER
+      value: /tmp/snippets
+    # Studio's own sign-in page. Same DASHBOARD_* names as the gateway card:
+    # the dashboard materializes one generated value per name across cards.
+    - name: STUDIO_SELF_HOSTED_LOGIN
+      value: 'true'
+    - name: DASHBOARD_USERNAME
+      value: supabase
+    - name: DASHBOARD_PASSWORD
+      value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+    # The screens backed by the hosting platform. The platform mints an
+    # app-scoped token at deploy: it may only call this environment's backup
+    # routes and this deployment's own group (branches, GitHub connection,
+    # members, settings, function secrets), never the account.
+    - name: KUBERO_API_URL
+      value: '{{STACKBLAZE_API_URL}}'
+    - name: KUBERO_APP_TOKEN
+      value: '{{STACKBLAZE_APP_TOKEN:backups,branches,project,ai}}'
+    - name: KUBERO_PIPELINE
+      value: '{{STACKBLAZE_PIPELINE}}'
+    - name: KUBERO_PHASE
+      value: '{{STACKBLAZE_PHASE}}'
+    - name: KUBERO_DB_INSTANCE
+      value: '{{STACKBLAZE_APP_NAME}}-postgresql'
+    # Logs: the zone's communal Logflare, where the platform creates a user
+    # for this deployment at deploy and collects its services' logs. A zone
+    # without one resolves these to ''/''/'false' and Studio hides Logs.
+    - name: LOGFLARE_URL
+      value: '{{STACKBLAZE_LOGFLARE_URL}}'
+    - name: LOGFLARE_PRIVATE_ACCESS_TOKEN
+      value: '{{STACKBLAZE_LOGFLARE_TOKEN}}'
+    - name: ENABLED_FEATURES_LOGS_ALL
+      value: '{{STACKBLAZE_LOGFLARE_ENABLED}}'
+    - name: NEXT_TELEMETRY_DISABLED
+      value: '1'
+    healthcheck:
+      enabled: true
+      path: /
+      startupSeconds: 300
+  - id: auth
+    nameHint: supabase-auth
+    exposeInternet: false
+    usePrimaryAddons: true
+    image:
+      repository: docker.io/supabase/gotrue
+      tag: v2.197.0
+      containerPort: '9999'
+      # The Email add-on's SMTP_* values (Amazon SES, STARTTLS on 587) as the
+      # GOTRUE_SMTP_* settings GoTrue reads, so sign-up confirmations, magic
+      # links, OTPs and password resets are sent. Mapped here, not with
+      # $(SMTP_*) in envVars: the add-on's variables come after this card's in
+      # the container env, where Kubernetes doesn't expand references to them,
+      # and they are absent while the add-on is off (then GoTrue keeps its
+      # no-op mailer, as before). A GOTRUE_SMTP_* set on this card wins.
+      # (Alpine image: /bin/sh is there; CMD is `auth`.)
+      command:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        if [ -n "${SMTP_HOST:-}" ]; then
+          : "${GOTRUE_SMTP_HOST:=$SMTP_HOST}"
+          : "${GOTRUE_SMTP_PORT:=${SMTP_PORT:-587}}"
+          : "${GOTRUE_SMTP_USER:=${SMTP_USER:-}}"
+          : "${GOTRUE_SMTP_PASS:=${SMTP_PASSWORD:-}}"
+          : "${GOTRUE_SMTP_ADMIN_EMAIL:=${SMTP_FROM:-}}"
+          : "${GOTRUE_SMTP_SENDER_NAME:=Supabase}"
+          export GOTRUE_SMTP_HOST GOTRUE_SMTP_PORT GOTRUE_SMTP_USER GOTRUE_SMTP_PASS GOTRUE_SMTP_ADMIN_EMAIL GOTRUE_SMTP_SENDER_NAME
+        fi
+        # Wait for a real database login (GoTrue exits when it can't connect, and
+        # after a full restart Postgres comes back minutes after this pod): its
+        # own migrate command connects and migrates, then exits. Up to 8 minutes,
+        # then start anyway (and restart, as before).
+        end=$(( $(date +%s) + 480 ))
+        until auth migrate > /tmp/auth-migrate.log 2>&1; do
+          if [ "$(date +%s)" -ge "$end" ]; then cat /tmp/auth-migrate.log; break; fi
+          echo "waiting for the database: $(tail -n 1 /tmp/auth-migrate.log | cut -c1-200)"
+          sleep 3
+        done
+        exec auth
+    envVars:
+    # This deployment's JWT signing secret: one value per deployment, shared
+    # with every card by its name. The settings below refer to it.
+    - name: JWT_SECRET
+      value: '{{STACKBLAZE_GEN_SHARED:SB_JWT_SECRET:ALNUM:48}}'
+    - name: GOTRUE_API_HOST
+      value: 0.0.0.0
+    - name: GOTRUE_API_PORT
+      value: '9999'
+    # The public URL (the dashboard sets it once the gateway has a host).
+    - name: API_EXTERNAL_URL
+      value: http://supabase-api-{{STACKBLAZE_NAME_SUFFIX}}-kuberoapp
+    - name: GOTRUE_SITE_URL
+      value: http://supabase-api-{{STACKBLAZE_NAME_SUFFIX}}-kuberoapp
+    # Extra redirect URLs your apps may send users back to (comma separated).
+    - name: GOTRUE_URI_ALLOW_LIST
+      value: ''
+    - name: GOTRUE_DISABLE_SIGNUP
+      value: 'false'
+    - name: GOTRUE_JWT_SECRET
+      value: '$(JWT_SECRET)'
+    - name: GOTRUE_JWT_EXP
+      value: '3600'
+    - name: GOTRUE_JWT_DEFAULT_GROUP_NAME
+      value: authenticated
+    - name: GOTRUE_JWT_ADMIN_ROLES
+      value: service_role
+    - name: GOTRUE_JWT_AUD
+      value: authenticated
+    - name: GOTRUE_JWT_ISSUER
+      value: '$(API_EXTERNAL_URL)/auth/v1'
+    - name: GOTRUE_EXTERNAL_EMAIL_ENABLED
+      value: 'true'
+    - name: GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED
+      value: 'false'
+    # Sign-ups confirm their email address through the Email add-on.
+    - name: GOTRUE_MAILER_AUTOCONFIRM
+      value: 'false'
+    - name: GOTRUE_EXTERNAL_PHONE_ENABLED
+      value: 'false'
+    - name: GOTRUE_SMS_AUTOCONFIRM
+      value: 'false'
+    - name: GOTRUE_MAILER_URLPATHS_INVITE
+      value: /auth/v1/verify
+    - name: GOTRUE_MAILER_URLPATHS_CONFIRMATION
+      value: /auth/v1/verify
+    - name: GOTRUE_MAILER_URLPATHS_RECOVERY
+      value: /auth/v1/verify
+    - name: GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE
+      value: /auth/v1/verify
+    - name: GOTRUE_DB_DRIVER
+      value: postgres
+    - name: GOTRUE_DB_DATABASE_URL
+      # SUPABASE_DB_*_USER: per-tenant login users the platform creates next to PG*.
+      value: 'postgres://$(SUPABASE_DB_AUTH_USER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=disable'
+    # startupSeconds covers the start command's wait for the database (8 min).
+    healthcheck:
+      enabled: true
+      path: /health
+      startupSeconds: 600
+  - id: rest
+    nameHint: supabase-rest
+    exposeInternet: false
+    usePrimaryAddons: true
+    image:
+      repository: docker.io/postgrest/postgrest
+      tag: v14.18
+      containerPort: '3000'
+    envVars:
+    # This deployment's JWT signing secret: one value per deployment, shared
+    # with every card by its name. The settings below refer to it.
+    - name: JWT_SECRET
+      value: '{{STACKBLAZE_GEN_SHARED:SB_JWT_SECRET:ALNUM:48}}'
+    - name: PGRST_DB_URI
+      value: 'postgres://$(SUPABASE_DB_AUTHENTICATOR_USER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=disable'
+    - name: PGRST_DB_SCHEMAS
+      value: public,storage,graphql_public
+    - name: PGRST_DB_MAX_ROWS
+      value: '1000'
+    - name: PGRST_DB_EXTRA_SEARCH_PATH
+      value: public
+    - name: PGRST_DB_ANON_ROLE
+      value: anon
+    - name: PGRST_JWT_SECRET
+      value: '$(JWT_SECRET)'
+    - name: PGRST_DB_USE_LEGACY_GUCS
+      value: 'false'
+    - name: PGRST_APP_SETTINGS_JWT_EXP
+      value: '3600'
+    # A TCP check: PostgREST keeps running and reconnects by itself while the
+    # database is away (after a full restart, a failover), answering 503 until
+    # it is back. An HTTP check on / needs the database, so the probes killed it
+    # 2-5 times while Postgres restarted. The image has no shell for a wait loop.
+    healthcheck:
+      enabled: true
+      type: tcp
+      startupSeconds: 120
+    # Read-only twin of `rest` on the Postgres replicas (Data API GET/HEAD).
+  - id: realtime
+    nameHint: supabase-realtime
+    exposeInternet: false
+    usePrimaryAddons: true
+    image:
+      repository: docker.io/supabase/realtime
+      tag: v2.148.3
+      containerPort: '4000'
+      # Wait for a real database login first (Realtime exits when it can't
+      # connect, and after a full restart Postgres comes back minutes after this
+      # pod): its own migrate script connects and migrates, then exits. Up to 8
+      # minutes, then start anyway. Then the image's entrypoint and command.
+      command:
+      - /bin/bash
+      - -c
+      - |
+        set -u
+        end=$(( $(date +%s) + 480 ))
+        until /app/bin/migrate > /tmp/realtime-migrate.log 2>&1; do
+          if [ "$(date +%s)" -ge "$end" ]; then cat /tmp/realtime-migrate.log; break; fi
+          echo "waiting for the database: $(grep -m1 -iE 'error|refused|starting up|timeout' /tmp/realtime-migrate.log | cut -c1-200)"
+          sleep 3
+        done
+        exec /usr/bin/tini -s -g -- /app/run.sh /app/bin/server
+    envVars:
+    # This deployment's JWT signing secret: one value per deployment, shared
+    # with every card by its name. The settings below refer to it.
+    - name: JWT_SECRET
+      value: '{{STACKBLAZE_GEN_SHARED:SB_JWT_SECRET:ALNUM:48}}'
+    - name: PORT
+      value: '4000'
+    - name: DB_HOST
+      value: '$(PGHOST)'
+    - name: DB_PORT
+      value: '$(PGPORT)'
+    - name: DB_USER
+      value: '$(SUPABASE_DB_ADMIN_USER)'
+    - name: DB_PASSWORD
+      value: '$(PGPASSWORD)'
+    - name: DB_NAME
+      value: '$(PGDATABASE)'
+    - name: DB_SSL
+      value: 'false'
+    - name: DB_AFTER_CONNECT_QUERY
+      value: SET search_path TO _realtime
+    # Encrypts the tenant's database password in Realtime's own tables: 16 characters.
+    - name: DB_ENC_KEY
+      value: '{{STACKBLAZE_GEN_ALNUM:16}}'
+    - name: API_JWT_SECRET
+      value: '$(JWT_SECRET)'
+    - name: METRICS_JWT_SECRET
+      value: '$(JWT_SECRET)'
+    - name: SECRET_KEY_BASE
+      value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+    - name: ERL_AFLAGS
+      value: -proto_dist inet_tcp
+    - name: DNS_NODES
+      value: "''"
+    - name: RLIMIT_NOFILE
+      value: '10000'
+    - name: APP_NAME
+      value: realtime
+    - name: SEED_SELF_HOST
+      value: 'true'
+    # Realtime looks its tenant up by the first label of the Host header,
+    # which is this service's name when Kong dials it.
+    - name: SELF_HOST_TENANT_NAME
+      value: supabase-realtime-{{STACKBLAZE_NAME_SUFFIX}}-kuberoapp
+    - name: RUN_JANITOR
+      value: 'true'
+    - name: DISABLE_HEALTHCHECK_LOGGING
+      value: 'true'
+    healthcheck:
+      enabled: false
+  - id: storage
+    nameHint: supabase-storage
+    exposeInternet: false
+    usePrimaryAddons: true
+    image:
+      repository: docker.io/supabase/storage-api
+      tag: v1.89.12
+      containerPort: '5000'
+      command:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        # The legacy anon / service_role keys: HS256 JWTs signed from
+        # JWT_SECRET with the same fixed claims as the gateway.
+        sb_jwt() {
+          node -e 'const c=require("crypto"),b=x=>Buffer.from(x).toString("base64url"),h=b(`{"alg":"HS256","typ":"JWT"}`),p=b(`{"role":"${process.argv[1]}","iss":"supabase","iat":1763078400,"exp":2078438400}`);process.stdout.write(`${h}.${p}.${c.createHmac("sha256",process.env.JWT_SECRET).update(`${h}.${p}`).digest("base64url")}`)' "$1"
+        }
+        ANON_KEY=$(sb_jwt anon)
+        SERVICE_KEY=$(sb_jwt service_role)
+        export ANON_KEY SERVICE_KEY
+        # Wait for a real database login (Storage exits when it can't connect, and
+        # after a full restart Postgres comes back minutes after this pod). Up to
+        # 8 minutes, then start anyway (and restart, as before).
+        node -e '
+        const { Client } = require("pg");
+        const end = Date.now() + 480000;
+        (async () => {
+          for (;;) {
+            const c = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
+            try { await c.connect(); await c.query("select 1"); await c.end(); return }
+            catch (e) { c.end().catch(() => {}); if (Date.now() > end) return; console.log("waiting for the database:", e.code || e.message) }
+            await new Promise((r) => setTimeout(r, 3000))
+          }
+        })()'
+        # The bucket on this deployment's own RustFS: created once, idempotently,
+        # waiting for RustFS to answer (it may start after Storage).
+        node -e '
+        const { S3Client, CreateBucketCommand, HeadBucketCommand } = require("@aws-sdk/client-s3");
+        const c = new S3Client({ endpoint: process.env.GLOBAL_S3_ENDPOINT, region: process.env.AWS_DEFAULT_REGION, forcePathStyle: true });
+        const B = process.env.GLOBAL_S3_BUCKET;
+        (async () => {
+          for (let i = 0; i < 90; i++) {
+            try { await c.send(new HeadBucketCommand({ Bucket: B })); console.log("bucket ready:", B); return }
+            catch (e) {
+              try { await c.send(new CreateBucketCommand({ Bucket: B })); console.log("bucket created:", B); return }
+              catch (e2) { if (/BucketAlready/.test(e2.name)) return; console.log("waiting for RustFS:", e2.name || e2.message) }
+            }
+            await new Promise((r) => setTimeout(r, 2000))
+          }
+          process.exit(1)
+        })()'
+        exec node dist/start/server.js
+    envVars:
+    # This deployment's JWT signing secret: one value per deployment, shared
+    # with every card by its name. The settings below refer to it.
+    - name: JWT_SECRET
+      value: '{{STACKBLAZE_GEN_SHARED:SB_JWT_SECRET:ALNUM:48}}'
+    - name: STORAGE_BACKEND
+      value: s3
+    # Keep Kong's /storage/v1 prefix in resumable-upload (TUS) URLs.
+    - name: REQUEST_ALLOW_X_FORWARDED_PATH
+      value: 'true'
+    - name: FILE_SIZE_LIMIT
+      value: '52428800'
+    - name: TENANT_ID
+      value: stub
+    - name: REGION
+      value: us-east-1
+    # Files live on this deployment's own RustFS (the rustfs service, cluster
+    # internal), which keeps each object's Content-Type and Cache-Control.
+    # Same RUSTFS_* names as the rustfs card: one generated value per name.
+    - name: RUSTFS_ACCESS_KEY
+      value: '{{STACKBLAZE_GEN_ALNUM:20}}'
+    - name: RUSTFS_SECRET_KEY
+      value: '{{STACKBLAZE_GEN_ALNUM:40}}'
+    - name: AWS_ACCESS_KEY_ID
+      value: '$(RUSTFS_ACCESS_KEY)'
+    - name: AWS_SECRET_ACCESS_KEY
+      value: '$(RUSTFS_SECRET_KEY)'
+    - name: GLOBAL_S3_BUCKET
+      value: supabase-storage
+    - name: GLOBAL_S3_ENDPOINT
+      value: http://supabase-rustfs-{{STACKBLAZE_NAME_SUFFIX}}-kuberoapp
+    - name: GLOBAL_S3_FORCE_PATH_STYLE
+      value: 'true'
+    - name: AWS_DEFAULT_REGION
+      value: us-east-1
+    # Keys for Storage's own S3-compatible endpoint (/storage/v1/s3), generated
+    # per deploy; separate from the bucket's credentials.
+    - name: S3_PROTOCOL_ACCESS_KEY_ID
+      value: '{{STACKBLAZE_GEN_HEX:32}}'
+    - name: S3_PROTOCOL_ACCESS_KEY_SECRET
+      value: '{{STACKBLAZE_GEN_HEX:64}}'
+    - name: DATABASE_URL
+      value: 'postgres://$(SUPABASE_DB_STORAGE_USER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)?sslmode=disable'
+    - name: POSTGREST_URL
+      value: http://supabase-rest-{{STACKBLAZE_NAME_SUFFIX}}-kuberoapp
+    # Starter: no imgproxy, so no image transformations.
+    - name: ENABLE_IMAGE_TRANSFORMATION
+      value: 'false'
+    - name: PGRST_JWT_SECRET
+      value: '$(JWT_SECRET)'
+    - name: AUTH_JWT_SECRET
+      value: '$(JWT_SECRET)'
+    # startupSeconds covers the start command's wait for the database (8 min).
+    healthcheck:
+      enabled: true
+      path: /status
+      startupSeconds: 600
+  - id: meta
+    nameHint: supabase-meta
+    exposeInternet: false
+    usePrimaryAddons: true
+    image:
+      repository: docker.io/supabase/postgres-meta
+      tag: v0.100.0
+      containerPort: '8080'
+    envVars:
+    # Shared with the Studio card by its name.
+    - name: PG_META_CRYPTO_KEY
+      value: '{{STACKBLAZE_GEN_SHARED:SB_PG_META_CRYPTO_KEY:ALNUM:32}}'
+    - name: PG_META_PORT
+      value: '8080'
+    - name: PG_META_DB_HOST
+      value: '$(PGHOST)'
+    - name: PG_META_DB_PORT
+      value: '$(PGPORT)'
+    - name: PG_META_DB_NAME
+      value: '$(PGDATABASE)'
+    - name: PG_META_DB_USER
+      value: '$(SUPABASE_DB_ADMIN_USER)'
+    - name: PG_META_DB_PASSWORD
+      value: '$(PGPASSWORD)'
+    - name: CRYPTO_KEY
+      value: '$(PG_META_CRYPTO_KEY)'
+    healthcheck:
+      enabled: true
+      path: /health
+      startupSeconds: 120
+  # Storage's files: a private S3 server for this deployment, on one app volume.
+  # The platform's shared bucket gateway doesn't keep object metadata, so files
+  # came back as application/octet-stream; RustFS keeps Content-Type and
+  # Cache-Control. Cluster internal only (no public route, never behind Kong),
+  # console off, one replica that stops before its replacement starts.
+  - id: rustfs
+    nameHint: supabase-rustfs
+    exposeInternet: false
+    # Recreate, not a rolling update: two RustFS processes must never serve the
+    # same data directory, and app volumes are shared (RWX).
+    rolloutStrategy: Recreate
+    image:
+      repository: docker.io/rustfs/rustfs
+      # Upstream Supabase's RustFS (docker-compose.rustfs.yml). The catalog's
+      # bucket add-on pins 1.0.0-beta.10, whose GetObject drops Cache-Control.
+      tag: 1.0.4
+      containerPort: '9000'
+    extraVolumes:
+    - name: '{{STACKBLAZE_APP_NAME}}-data'
+      mountPath: /data
+      emptyDir: false
+      storageClass: shared
+      # Storage's files. Grow it from the app's Volumes as uploads grow; the
+      # plan's storage limit applies.
+      size: 20Gi
+      accessModes:
+      - ReadWriteMany
+    envVars:
+    - name: RUSTFS_ACCESS_KEY
+      value: '{{STACKBLAZE_GEN_ALNUM:20}}'
+    - name: RUSTFS_SECRET_KEY
+      value: '{{STACKBLAZE_GEN_ALNUM:40}}'
+    - name: RUSTFS_VOLUMES
+      value: /data
+    - name: RUSTFS_ADDRESS
+      value: ':9000'
+    - name: RUSTFS_CONSOLE_ENABLE
+      value: 'false'
+    healthcheck:
+      enabled: true
+      path: /health
+      startupSeconds: 120
