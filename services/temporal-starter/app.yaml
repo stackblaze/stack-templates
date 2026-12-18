@@ -1,0 +1,153 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: temporal-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: 'Temporal workflow engine at its smallest: the same single service and PostgreSQL, sized for development and light workloads. Start here, and move to the full Temporal template for production load.'
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/icon.png
+    kubero.dev/template.installation: 'Temporal Starter: the same Temporal service (all roles, Web UI and login proxy in one container) and PostgreSQL as the Temporal template, with a smaller reserved size (0.1 vCPU, 224 MB) for development and light workloads; it can still burst to the same limits. For a larger reserved size, deploy the Temporal template. Open the app URL and sign in to the Temporal Web UI with the user in UI_BASIC_AUTH_USER (admin) and the password generated in UI_BASIC_AUTH_PASSWORD (both under Variables). The first start creates the database schema and the `default` namespace (72h retention) and takes 1-2 minutes. CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233, which is private to your project: deploy your workers as apps in the same project and set their Temporal address to `<this app name>-kuberoapp:7233` (namespace `default`). The gRPC port is not published on the internet, so workers running outside StackBlaze (your laptop, another cloud) cannot connect: the public URL serves only the Web UI, over HTTPS. The server has no authentication of its own, so anything that can reach 7233 can run and change workflows; only apps in this project can. Single node: the server (all roles), the Web UI and the login proxy run in one container on the Postgres add-on (default store and visibility, SQL visibility, no Elasticsearch). For SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL, ...); the basic-auth login stays in front. SENDING EMAIL FROM WORKERS: the project includes the Email add-on, an SMTP relay. Temporal itself sends no mail; the add-on is for your worker apps, for example to send notification emails from activities. To give a worker the credentials, open the Email add-on in this project, go to Connected apps and switch your worker app on (on the project canvas, then Deploy changes): the worker restarts with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM in its environment (the Temporal app has them too, under Variables). Read those variables in your code instead of copying the values, which change if the Email add-on is reconfigured. Connect on SMTP_PORT (587) with STARTTLS and send from the SMTP_FROM address; the relay rejects other senders.'
+    kubero.dev/template.links: '["https://docs.temporal.io/", "https://docs.temporal.io/self-hosted-guide",
+      "https://docs.temporal.io/develop"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflows.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow-failed.png"]'
+    kubero.dev/template.source: https://github.com/temporalio/temporal
+    kubero.dev/template.categories: '["development", "automation"]'
+    kubero.dev/template.title: Temporal Starter
+    kubero.dev/template.website: https://temporal.io
+  labels:
+    manager: kubero
+spec:
+  name: temporal-starter
+  deploymentstrategy: docker
+  addons:
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: temporal
+              owner: temporal
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO temporal
+              - GRANT CREATE ON SCHEMA public TO temporal
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO temporal
+              # The app creates its second database (temporal_visibility)
+              # as this user on first start.
+              postInitSQL:
+              - ALTER ROLE temporal CREATEDB
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: temporal
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Email for the user's worker apps, not for Temporal: the server and the
+  # Web UI send no mail (code search `smtp repo:temporalio/temporal` and
+  # temporalio/ui: no mail settings). The add-on gives the project an SMTP
+  # relay; worker apps connected to it get SMTP_HOST, SMTP_PORT, SMTP_USER,
+  # SMTP_PASSWORD and SMTP_FROM to send notification emails from activities.
+  # env: [] because those injected names are the ones workers read.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env: []
+    resourceDefinitions: {}
+  # The image's start script maps the injected PGHOST/PGPORT/PGUSER/
+  # PGPASSWORD/PGDATABASE onto Temporal's own settings.
+  envVars:
+  # Web UI login (HTTP basic auth in front of the UI; the start script
+  # refuses to serve the UI without a 12+ character password).
+  - name: UI_BASIC_AUTH_USER
+    value: admin
+  - name: UI_BASIC_AUTH_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: VISIBILITY_DBNAME
+    value: temporal_visibility
+  - name: DEFAULT_NAMESPACE
+    value: default
+  - name: DEFAULT_NAMESPACE_RETENTION
+    value: 72h
+  # Fixed at first start; cannot be changed later without a new database.
+  - name: NUM_HISTORY_SHARDS
+    value: '4'
+  # The UI otherwise fetches a news feed from temporal.io.
+  - name: TEMPORAL_DISABLE_NEWS_FETCH
+    value: 'true'
+  - name: TEMPORAL_NOTIFY_ON_NEW_VERSION
+    value: 'false'
+  # gRPC for SDK clients and workers. In-project only: the ClusterIP Service
+  # gets port 7233, nothing is published off-cluster (no `expose`).
+  additionalPorts:
+  - name: grpc
+    port: 7233
+  extraVolumes: []
+  cronjobs: []
+  healthcheck:
+    enabled: true
+    path: /healthz
+    startupSeconds: 300
+    timeoutSeconds: 5
+    periodSeconds: 10
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  image:
+    containerPort: '8080'
+    pullPolicy: IfNotPresent
+    repository: ghcr.io/stackblaze/stack-templates/temporal
+    tag: '1.32.3'
+    run:
+      securityContext:
+        # The image's user (temporal, uid/gid 1000).
+        runAsUser: 1000
+        runAsGroup: 1000
+        readOnlyRootFilesystem: false
+  # Starter: smaller reserved size (requests) for light workloads; limits unchanged. On dev the server used 94-108 MiB and 30-60m CPU idle, with short spikes to about 230m.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 224Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi

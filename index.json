@@ -636,6 +636,52 @@
    ]
   },
   {
+   "name": "Ghost Starter",
+   "description": "Ghost publishing at its smallest: the same single service and MariaDB, sized for one site with a small team. Start here, and move to the full Ghost template when traffic grows.",
+   "source": "https://github.com/TryGhost/Ghost",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/icon.png",
+   "website": "https://ghost.org/",
+   "installation": "Ghost Starter: the same Ghost service and MariaDB as the Ghost template, with a smaller reserved size (0.05 vCPU, 320 MB) for one site with a small team; it can still burst to the same limits under load. For a larger reserved size, deploy the Ghost template. Sign in at /ghost with the email in GHOST_ADMIN_EMAIL and the password generated in GHOST_ADMIN_PASSWORD (both under Variables). The template creates this owner on the first start while Ghost only listens on 127.0.0.1, so the public setup page is never open. The first start sets up the database and takes about 2 minutes. After signing in, change the owner email in your profile to a real address you read, then set security__staffDeviceVerification to true: Ghost then emails a sign-in code for every new device. The database is MariaDB with a pinned utf8mb4 collation. Ghost officially supports only MySQL 8 in production; this template is tested on MariaDB for new installs and upgrades; take a backup before you move to a newer Ghost image. Images and themes are kept on the content volume. The Email add-on sends staff invites, password resets and member sign-in links. Newsletters (bulk email) need a Mailgun account, set in Settings > Newsletters; the Email add-on does not send them. Network (ActivityPub) is off: it needs Ghost's separate ActivityPub service. If you add a custom domain, set url to it.",
+   "architecture": [],
+   "categories": [
+    "cms",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-site.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-editor.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-posts.png"
+   ],
+   "links": [],
+   "addons": [
+    "MariaDB",
+    "Smtp"
+   ],
+   "stars": 56020,
+   "forks": 12090,
+   "watchers": 56020,
+   "issues": 331,
+   "last_updated": "2026-12-11T18:23:07Z",
+   "last_pushed": "2026-12-12T02:57:40Z",
+   "created_at": "2013-05-04T11:09:13Z",
+   "size": 665472,
+   "language": "JavaScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghost-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "ghost-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghost-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "changedetection",
    "description": "A self-hosted free open source website change detection, monitor and notification service.",
    "source": "https://github.com/dgtlmoon/changedetection.io",
@@ -9505,6 +9551,57 @@
    ]
   },
   {
+   "name": "Evolution API Starter",
+   "description": "Evolution API for WhatsApp at its smallest: one service and PostgreSQL. Start here, and move to the full Evolution API template when you run many numbers.",
+   "source": "https://github.com/evolution-foundation/evolution-api",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/icon.png",
+   "website": "https://evolutionfoundation.com.br",
+   "installation": "Open your app URL followed by /manager and sign in with the app URL and the global API key generated in AUTHENTICATION_API_KEY (under Variables). Every API call needs that key (or an instance's own token) in the apikey header; without it the API answers 401. Create an instance, then scan its QR code from WhatsApp on your phone (Linked devices) to connect the number. Instances, their settings and the WhatsApp session keys are kept in PostgreSQL and on a volume (/evolution/instances), so a connected number stays connected across redeploys. This starter has no Valkey: session keys are files on that volume and caches are in memory, which suits a few numbers; for Valkey, deploy the Evolution API template. Telemetry is off (TELEMETRY_ENABLED=false). Chatwoot, Typebot, OpenAI, Dify, n8n, Flowise, EvoAI, RabbitMQ, SQS, Kafka, Pusher, websocket events and S3 media storage are off; turn on the ones you use with their *_ENABLED variables and redeploy. This uses the unofficial WhatsApp Web protocol (Baileys): use a number you are allowed to automate and follow WhatsApp's terms. Licence: Apache-2.0 with extra conditions (keep the Evolution API logo and copyright in the manager; say in your product that it uses Evolution API). Available on paid plans. Evolution API 2.3.7.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64/v8"
+   ],
+   "categories": [
+    "communication",
+    "automation",
+    "development"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/screenshot-instances.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/screenshot-qr.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/24d96ff6516797eca037fffa01aa15467033ac4b/services/evolution-api/screenshot-webhook.png"
+   ],
+   "links": [
+    "https://doc.evolution-api.com/v2/en/get-started/introduction"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 10117,
+   "forks": 7460,
+   "watchers": 168,
+   "issues": 266,
+   "last_updated": "2026-11-14T10:20:46Z",
+   "last_pushed": "2026-11-12T14:22:28Z",
+   "created_at": "2023-06-09T10:46:49Z",
+   "size": 14817,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/evolution-api-starter/app.yaml",
+   "status": "active",
+   "license": "Apache License 2.0 with additional conditions",
+   "spdx_id": "NOASSERTION",
+   "dirname": "evolution-api-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/evolution-api-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "fugu",
    "description": "Free, privacy-friendly, simple, open-source and self-hostable product analytics.",
    "source": "https://github.com/shafy/fugu",
@@ -13275,6 +13372,56 @@
    ]
   },
   {
+   "name": "Temporal Starter",
+   "description": "Temporal workflow engine at its smallest: the same single service and PostgreSQL, sized for development and light workloads. Start here, and move to the full Temporal template for production load.",
+   "source": "https://github.com/temporalio/temporal",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/icon.png",
+   "website": "https://temporal.io",
+   "installation": "Temporal Starter: the same Temporal service (all roles, Web UI and login proxy in one container) and PostgreSQL as the Temporal template, with a smaller reserved size (0.1 vCPU, 224 MB) for development and light workloads; it can still burst to the same limits. For a larger reserved size, deploy the Temporal template. Open the app URL and sign in to the Temporal Web UI with the user in UI_BASIC_AUTH_USER (admin) and the password generated in UI_BASIC_AUTH_PASSWORD (both under Variables). The first start creates the database schema and the `default` namespace (72h retention) and takes 1-2 minutes. CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233, which is private to your project: deploy your workers as apps in the same project and set their Temporal address to `<this app name>-kuberoapp:7233` (namespace `default`). The gRPC port is not published on the internet, so workers running outside StackBlaze (your laptop, another cloud) cannot connect: the public URL serves only the Web UI, over HTTPS. The server has no authentication of its own, so anything that can reach 7233 can run and change workflows; only apps in this project can. Single node: the server (all roles), the Web UI and the login proxy run in one container on the Postgres add-on (default store and visibility, SQL visibility, no Elasticsearch). For SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL, ...); the basic-auth login stays in front. SENDING EMAIL FROM WORKERS: the project includes the Email add-on, an SMTP relay. Temporal itself sends no mail; the add-on is for your worker apps, for example to send notification emails from activities. To give a worker the credentials, open the Email add-on in this project, go to Connected apps and switch your worker app on (on the project canvas, then Deploy changes): the worker restarts with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM in its environment (the Temporal app has them too, under Variables). Read those variables in your code instead of copying the values, which change if the Email add-on is reconfigured. Connect on SMTP_PORT (587) with STARTTLS and send from the SMTP_FROM address; the relay rejects other senders.",
+   "architecture": [],
+   "categories": [
+    "development",
+    "automation"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflows.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow-failed.png"
+   ],
+   "links": [
+    "https://docs.temporal.io/",
+    "https://docs.temporal.io/self-hosted-guide",
+    "https://docs.temporal.io/develop"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 25020,
+   "forks": 2211,
+   "watchers": 126,
+   "issues": 1082,
+   "last_updated": "2026-12-11T20:15:48Z",
+   "last_pushed": "2026-12-11T20:42:35Z",
+   "created_at": "2019-10-16T22:15:35Z",
+   "size": 186162,
+   "language": "Go",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "temporal-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "totaljs-flow",
    "description": "Open-source visual flow-based programming editor for building real-time data-processing and integration pipelines with drag-and-drop components.",
    "source": "https://github.com/totaljs/flow",
@@ -14469,6 +14616,57 @@
    ]
   },
   {
+   "name": "Baserow Starter",
+   "description": "Baserow no-code database at its smallest: one service and Postgres.\nStart here, and move to the full Baserow template when more people work in it.",
+   "source": "https://github.com/baserow/baserow",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/icon.png",
+   "website": "https://baserow.io",
+   "installation": "Baserow at its smallest: one service with Postgres, a data volume and Email. There is no Valkey add-on: the cache, the task queue and real-time collaboration use the Redis built into the Baserow image, inside the same service. That suits a small team; for a separate Valkey, deploy the Baserow template. First start creates the instance admin before the app is reachable, so nobody can claim a fresh instance. Sign in with admin@example.com (BASEROW_ADMIN_EMAIL) and the generated password in BASEROW_ADMIN_PASSWORD (both under Variables), then change the email and password under My settings. Public sign-up is off: invite people to a workspace (invited people can still create their account), or allow sign-up under Admin > Settings. Uploaded files are stored on the data volume. With a custom domain, set BASEROW_PUBLIC_URL to it and redeploy: Baserow serves its API only on that address. Emails (workspace invites, password resets, notifications) go through the StackBlaze Email add-on. This is the free self-hosted edition: Premium and Enterprise features (for example Kanban and Calendar views, the AI assistant) stay locked until you add a Baserow licence under Admin > Licenses; the Enterprise code step for automations is switched off by BASEROW_ENTERPRISE_CODE_RUNNER_DEFAULT_TYPE.",
+   "architecture": [],
+   "categories": [
+    "data",
+    "productivity",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-grid.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-gallery.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@7096de1af6a18d2d03866242bb6d2705fbdec057/services/baserow/screenshot-record.png"
+   ],
+   "links": [
+    "https://baserow.io/docs/index",
+    "https://baserow.io/docs/installation/configuration",
+    "https://baserow.io/api-docs"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 6333,
+   "forks": 784,
+   "watchers": 6333,
+   "issues": 1203,
+   "last_updated": "2026-11-14T06:04:02Z",
+   "last_pushed": "2026-11-13T21:58:09Z",
+   "created_at": "2020-07-20T09:32:04Z",
+   "size": 285879,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/baserow-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "baserow-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/baserow-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "teable",
    "description": "Open-source spreadsheet database built on native Postgres: a spreadsheet UI over real SQL tables with views, automations and API.",
    "source": "https://github.com/teableio/teable",
@@ -15565,6 +15763,56 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Instatic Starter",
+   "description": "Instatic visual website builder and CMS at its smallest: the same single service and PostgreSQL, sized for one site. Start here, and move to the full Instatic template when more editors work on it.",
+   "source": "https://github.com/CoreBunch/Instatic",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/icon.png",
+   "website": "https://instatic.com/",
+   "installation": "Instatic Starter: the same Instatic service and PostgreSQL as the Instatic template, with a smaller reserved size (0.05 vCPU, 256 MB) for one site; it can still burst to the same limits. For a larger reserved size, deploy the Instatic template. Open the app URL and sign in at /admin as admin@example.com (INSTATIC_ADMIN_EMAIL) with the password generated in INSTATIC_ADMIN_PASSWORD (both under Variables). The template completes the first-run setup for you on the first start, so nobody else can claim the site; change the email in your profile afterwards. It also publishes a starter home page (the site name and an Open the editor link) so the app URL shows a page right away; edit it on the canvas and publish to replace it. Content lives in PostgreSQL; uploads, fonts, plugin packages and published files persist on the shared volume at /app/uploads. INSTATIC_SECRET_KEY encrypts AI provider keys, plugin secrets and MFA seeds and is generated once: do not change it. The AI assistant is optional and uses your own provider key (Anthropic, OpenAI, OpenRouter, Ollama). Instatic sends no email: add users and set their passwords under Users. It runs as a single replica. Instatic is pre-1.0 (MIT), so read the release notes before you move to a new image tag.",
+   "architecture": [
+    "linux/amd64"
+   ],
+   "categories": [
+    "cms",
+    "development"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/screenshot-editor.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/screenshot-content.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic/screenshot-dashboard.png"
+   ],
+   "links": [
+    "https://github.com/CoreBunch/Instatic/tree/main/docs",
+    "https://github.com/CoreBunch/Instatic/blob/main/docs/deployment/docker-image.md"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 9113,
+   "forks": 873,
+   "watchers": 9113,
+   "issues": 213,
+   "last_updated": "2026-11-13T16:26:44Z",
+   "last_pushed": "2026-11-13T11:58:54Z",
+   "created_at": "2026-04-30T15:48:54Z",
+   "size": 195149,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic-starter/app.yaml",
+   "status": "active",
+   "license": "MIT",
+   "spdx_id": "MIT",
+   "dirname": "instatic-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/instatic-starter/app.yaml"
     }
    ]
   },
