@@ -9,7 +9,8 @@ metadata:
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/appflowy/icon.png
     kubero.dev/template.installation: Bundles AppFlowy Cloud API with GoTrue auth
       in one pod. Deploy appflowy-web from the AppFlowy-Cloud docker-compose in the
-      same pipeline for the full web UI.
+      same pipeline for the full web UI. The GoTrue admin (GOTRUE_ADMIN_EMAIL) signs in
+      with the password generated in GOTRUE_ADMIN_PASSWORD (under Variables).
     kubero.dev/template.links: '["https://appflowy-io-appflowy.mintlify.app/self-hosting/installation"]'
     kubero.dev/template.screenshots: '["https://appflowy.io/_next/static/media/appflowy-logo.0a1a0b0b.png"]'
     kubero.dev/template.source: https://github.com/AppFlowy-IO/AppFlowy-Cloud
@@ -183,7 +184,7 @@ spec:
   - name: GOTRUE_ADMIN_EMAIL
     value: admin@example.com
   - name: GOTRUE_ADMIN_PASSWORD
-    value: appflowy
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: APPFLOWY_S3_USE_MINIO
     value: 'true'
   - name: APPFLOWY_S3_MINIO_URL

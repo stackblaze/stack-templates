@@ -11,8 +11,8 @@ metadata:
       itself on first boot using the OWNCLOUD_ADMIN_* and OWNCLOUD_DB_* environment
       variables, so no manual setup wizard is needed. It is built and tested against
       MariaDB/MySQL plus Redis (provided here by the mariadb and valkey add-ons).
-      Rotate the mariadb add-on credentials and the OWNCLOUD_ADMIN_PASSWORD ('owncloud'
-      default) after first login. OWNCLOUD_TRUSTED_DOMAINS / OWNCLOUD_DOMAIN are wired
+      Sign in as admin with the password generated in OWNCLOUD_ADMIN_PASSWORD
+      (under Variables); the mariadb add-on password is also generated for each deploy. OWNCLOUD_TRUSTED_DOMAINS / OWNCLOUD_DOMAIN are wired
       to the app host so the instance accepts requests at its public URL; add any
       extra domains there. The valkey add-on is password-less, so OWNCLOUD_REDIS_HOST
       points at rfr-owncloud-valkey-readwrite with no password set. User files, config
@@ -128,7 +128,7 @@ spec:
   - name: OWNCLOUD_ADMIN_USERNAME
     value: admin
   - name: OWNCLOUD_ADMIN_PASSWORD
-    value: owncloud
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: OWNCLOUD_MYSQL_UTF8MB4
     value: 'true'
   - name: OWNCLOUD_REDIS_ENABLED

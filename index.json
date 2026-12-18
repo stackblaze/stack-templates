@@ -1170,7 +1170,7 @@
    "source": "https://github.com/LimeSurvey/LimeSurvey",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/limesurvey/icon.png",
    "website": "https://www.limesurvey.org",
-   "installation": "",
+   "installation": "Auto-installs on first boot when LIMESURVEY_DB_* and admin env vars are set. Sign in as admin with the password generated in LIMESURVEY_ADMIN_PASSWORD (under Variables).",
    "architecture": [],
    "categories": [
     "communication",
@@ -3447,7 +3447,7 @@
    "source": "https://github.com/pentacent/keila",
    "icon": "https://raw.githubusercontent.com/pentacent/keila/main/.github/assets/logo.svg",
    "website": "https://keila.io/",
-   "installation": "",
+   "installation": "Sign in with the root user in KEILA_USER (root@localhost) and the password generated in KEILA_PASSWORD (under Variables). SECRET_KEY_BASE is generated for each deploy; never change it after the first start.",
    "architecture": [],
    "categories": [
     "communication",
@@ -7584,7 +7584,7 @@
    "source": "https://github.com/AppFlowy-IO/AppFlowy-Cloud",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/appflowy/icon.png",
    "website": "https://appflowy.io/",
-   "installation": "Minimal API backend only. Deploy gotrue, minio, and appflowy-web from the AppFlowy-Cloud docker-compose in the same pipeline for a complete self-hosted stack.",
+   "installation": "Bundles AppFlowy Cloud API with GoTrue auth in one pod. Deploy appflowy-web from the AppFlowy-Cloud docker-compose in the same pipeline for the full web UI. The GoTrue admin (GOTRUE_ADMIN_EMAIL) signs in with the password generated in GOTRUE_ADMIN_PASSWORD (under Variables).",
    "architecture": [],
    "categories": [
     "productivity",
@@ -10902,7 +10902,7 @@
    "source": "https://github.com/lldap/lldap",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/lightldap/icon.png",
    "website": "https://github.com/lldap/lldap",
-   "installation": "LLDAP exposes its web admin UI on port 17170 and an LDAP endpoint on port 3890 (LDAP is not HTTP; expose it separately if other apps must bind to it). ROTATE these template defaults before production: LLDAP_JWT_SECRET and LLDAP_KEY_SEED (generate with `openssl rand -hex 32`), and LLDAP_LDAP_USER_PASS (the initial admin password for the bind user 'admin'). On first run log in at the app URL with admin / the LLDAP_LDAP_USER_PASS value, then create users/groups. This spec uses the bundled Postgres add-on via LLDAP_DATABASE_URL; if you prefer the default embedded SQLite store, remove the postgres add-on and LLDAP_DATABASE_URL and keep the /data volume. Adjust LLDAP_LDAP_BASE_DN to your domain.",
+   "installation": "LLDAP exposes its web admin UI on port 17170 and an LDAP endpoint on port 3890 (LDAP is not HTTP; expose it separately if other apps must bind to it). LLDAP_JWT_SECRET, LLDAP_KEY_SEED and LLDAP_LDAP_USER_PASS (the initial password of the bind user 'admin') are generated for each deploy; never change LLDAP_KEY_SEED after the first start, or stored passwords stop working. On first run log in at the app URL with admin / the LLDAP_LDAP_USER_PASS value (under Variables), then create users/groups. This spec uses the bundled Postgres add-on via LLDAP_DATABASE_URL; if you prefer the default embedded SQLite store, remove the postgres add-on and LLDAP_DATABASE_URL and keep the /data volume. Adjust LLDAP_LDAP_BASE_DN to your domain.",
    "architecture": [],
    "categories": [
     "identity",
@@ -11284,7 +11284,7 @@
    "source": "https://github.com/minthcm/minthcm",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/minthcm/icon.png",
    "website": "https://minthcm.org",
-   "installation": "MintHCM requires a companion Elasticsearch 7.10+ service for search/indexing (not an operator add-on here) - deploy one and point ELASTICSEARCH_HOST/PORT at it, or the app boots but search features stay disabled. The bundled MariaDB add-on holds all relational data; its password is generated for each deploy. On first run the entrypoint installs the schema using MINT_USER/MINT_PASS (admin/minthcm) and MINT_URL ({{STACKBLAZE_APP_URL}}) - log in and change the admin password immediately. Set INSTALL_DEMO_DATA=yes only for evaluation. Persistent app code, config and uploads live under /var/www/html.",
+   "installation": "MintHCM requires a companion Elasticsearch 7.10+ service for search/indexing (not an operator add-on here) - deploy one and point ELASTICSEARCH_HOST/PORT at it, or the app boots but search features stay disabled. The bundled MariaDB add-on holds all relational data; its password is generated for each deploy. On first run the entrypoint installs the schema using MINT_USER (admin), MINT_PASS (generated for each deploy; see Variables) and MINT_URL ({{STACKBLAZE_APP_URL}}) - sign in as admin with that password. Set INSTALL_DEMO_DATA=yes only for evaluation. First boot clones the app and runs MintCLI install (several minutes). Persistent state lives under /var/www/html (.initialized marker) and /var/spool/cron/crontabs (scheduled jobs).",
    "architecture": [],
    "categories": [
     "crm",
@@ -12019,7 +12019,7 @@
    "source": "https://github.com/owncloud/core",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/owncloud/icon.png",
    "website": "https://owncloud.com/",
-   "installation": "The official owncloud/server image initializes itself on first boot using the OWNCLOUD_ADMIN_* and OWNCLOUD_DB_* environment variables, so no manual setup wizard is needed. It is built and tested against MariaDB/MySQL plus Redis (provided here by the mariadb and valkey add-ons). Rotate the mariadb add-on credentials and the OWNCLOUD_ADMIN_PASSWORD ('owncloud' default) after first login. OWNCLOUD_TRUSTED_DOMAINS / OWNCLOUD_DOMAIN are wired to the app host so the instance accepts requests at its public URL; add any extra domains there. The valkey add-on is password-less, so OWNCLOUD_REDIS_HOST points at rfr-owncloud-valkey-readwrite with no password set. User files, config and the SQLite-free data dir live under /mnt/data (persisted by the owncloud-data volume). For large instances raise the app pod size and PHP memory limit. An external object/S3 store is optional and not required for a base install.",
+   "installation": "The official owncloud/server image initializes itself on first boot using the OWNCLOUD_ADMIN_* and OWNCLOUD_DB_* environment variables, so no manual setup wizard is needed. It is built and tested against MariaDB/MySQL plus Redis (provided here by the mariadb and valkey add-ons). Sign in as admin with the password generated in OWNCLOUD_ADMIN_PASSWORD (under Variables); the mariadb add-on password is also generated for each deploy. OWNCLOUD_TRUSTED_DOMAINS / OWNCLOUD_DOMAIN are wired to the app host so the instance accepts requests at its public URL; add any extra domains there. The valkey add-on is password-less, so OWNCLOUD_REDIS_HOST points at rfr-owncloud-valkey-readwrite with no password set. User files, config and the SQLite-free data dir live under /mnt/data (persisted by the owncloud-data volume). For large instances raise the app pod size and PHP memory limit. An external object/S3 store is optional and not required for a base install.",
    "architecture": [],
    "categories": [
     "storage",
