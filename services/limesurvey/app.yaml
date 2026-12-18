@@ -7,7 +7,7 @@ metadata:
       online survey tool that's bursting with juicy insights.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/limesurvey/icon.png
     kubero.dev/template.installation: "Auto-installs on first boot when LIMESURVEY_DB_*\
-      \ and admin env vars are set. Default login admin/root \u2014 change immediately."
+      \ and admin env vars are set. Sign in as admin with the password generated in LIMESURVEY_ADMIN_PASSWORD (under Variables)."
     kubero.dev/template.links: '"https://manual.limesurvey.org/LimeSurvey_Manual"'
     kubero.dev/template.screenshots: '["https://manual.limesurvey.org/images/1/15/Surveys-alternative_button.png","https://manual.limesurvey.org/images/5/50/Newsurveyscreen.png"]'
     kubero.dev/template.source: https://github.com/LimeSurvey/LimeSurvey
@@ -37,6 +37,10 @@ spec:
             name: '{{STACKBLAZE_APP_NAME}}-mysql-root'
             key: password
           database: limesurvey
+          username: limesurvey
+          passwordSecretKeyRef:
+            name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+            key: password
           storage:
             size: 5Gi
             storageClassName: fast
@@ -56,17 +60,27 @@ spec:
         type: Opaque
         stringData:
           password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-mysql-app'
+        type: Opaque
+        stringData:
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   cronjobs: []
   deploymentstrategy: docker
   envVars:
   - name: LIMESURVEY_DB_HOST
     value: '$(MYSQL_HOST)'
+  - name: LIMESURVEY_DB_USER
+    value: '$(MYSQL_USER)'
   - name: LIMESURVEY_DB_PASSWORD
     value: '$(MYSQL_PASSWORD)'
   - name: LIMESURVEY_ADMIN_USER
     value: admin
   - name: LIMESURVEY_ADMIN_PASSWORD
-    value: root
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: LIMESURVEY_DB_NAME
     value: '$(MYSQL_DATABASE)'
   - name: LIMESURVEY_USE_INNODB

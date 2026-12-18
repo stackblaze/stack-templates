@@ -9,7 +9,8 @@ metadata:
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/appflowy/icon.png
     kubero.dev/template.installation: Bundles AppFlowy Cloud API with GoTrue auth
       in one pod. Deploy appflowy-web from the AppFlowy-Cloud docker-compose in the
-      same pipeline for the full web UI.
+      same pipeline for the full web UI. The GoTrue admin (GOTRUE_ADMIN_EMAIL) signs in
+      with the password generated in GOTRUE_ADMIN_PASSWORD (under Variables).
     kubero.dev/template.links: '["https://appflowy-io-appflowy.mintlify.app/self-hosting/installation"]'
     kubero.dev/template.screenshots: '["https://appflowy.io/_next/static/media/appflowy-logo.0a1a0b0b.png"]'
     kubero.dev/template.source: https://github.com/AppFlowy-IO/AppFlowy-Cloud
@@ -183,7 +184,7 @@ spec:
   - name: GOTRUE_ADMIN_EMAIL
     value: admin@example.com
   - name: GOTRUE_ADMIN_PASSWORD
-    value: appflowy
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: APPFLOWY_S3_USE_MINIO
     value: 'true'
   - name: APPFLOWY_S3_MINIO_URL
@@ -231,7 +232,7 @@ spec:
       export DATABASE_URL=\"$GOTRUE_DATABASE_URL\"\nexport GOTRUE_JWT_SECRET=\"$APPFLOWY_GOTRUE_JWT_SECRET\"\
       \n\"$GOTRUE_BIN\" &\nfor i in $(seq 1 120); do\n  if curl -fsS \"http://127.0.0.1:${PORT}/health\"\
       \ >/dev/null 2>&1; then\n    break\n  fi\n  sleep 2\ndone\ncurl -fsS \"http://127.0.0.1:${PORT}/health\"\
-      \ >/dev/null\nexec appflowy_cloud\n"
+      \ >/dev/null\n# Create the admin user (GOTRUE_ADMIN_EMAIL / GOTRUE_ADMIN_PASSWORD) as the GoTrue\n# image's own start.sh does; an existing user is left alone. The output can hold\n# credentials, so it is not logged.\nif [ -n \"${GOTRUE_ADMIN_EMAIL:-}\" ] && [ -n \"${GOTRUE_ADMIN_PASSWORD:-}\" ]; then\n  if \"$GOTRUE_BIN\" admin createuser --admin --confirm \"$GOTRUE_ADMIN_EMAIL\" \"$GOTRUE_ADMIN_PASSWORD\" >/dev/null 2>&1; then\n    echo \"GoTrue admin user created\"\n  else\n    echo \"GoTrue admin user not created (it may already exist)\"\n  fi\nfi\n# S3: take the bucket add-on values the platform injects (a dedicated store or\n# a shared gateway). Browsers open presigned links, so they need the public endpoint.\nexport APPFLOWY_S3_MINIO_URL=\"${S3_ENDPOINT:-$APPFLOWY_S3_MINIO_URL}\"\nexport APPFLOWY_S3_ACCESS_KEY=\"${S3_ACCESS_KEY:-$APPFLOWY_S3_ACCESS_KEY}\"\nexport APPFLOWY_S3_SECRET_KEY=\"${S3_SECRET_KEY:-$APPFLOWY_S3_SECRET_KEY}\"\nexport APPFLOWY_S3_BUCKET=\"${S3_BUCKET:-$APPFLOWY_S3_BUCKET}\"\nexport APPFLOWY_S3_PRESIGNED_URL_ENDPOINT=\"${APPFLOWY_S3_PRESIGNED_URL_ENDPOINT:-${S3_PUBLIC_ENDPOINT:-$APPFLOWY_S3_MINIO_URL}}\"\nexec appflowy_cloud\n"
     run:
       securityContext:
         readOnlyRootFilesystem: false

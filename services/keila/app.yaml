@@ -5,7 +5,9 @@ metadata:
     kubero.dev/template.architecture: '[]'
     kubero.dev/template.description: Open Source Newsletter Tool.
     kubero.dev/template.icon: https://raw.githubusercontent.com/pentacent/keila/main/.github/assets/logo.svg
-    kubero.dev/template.installation: ''
+    kubero.dev/template.installation: Sign in with the root user in KEILA_USER (root@localhost)
+      and the password generated in KEILA_PASSWORD (under Variables). SECRET_KEY_BASE is
+      generated for each deploy; never change it after the first start.
     kubero.dev/template.links: '"https://www.keila.io/docs/configuration"'
     kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/pentacent/keila/main/.github/assets/keila-20211203.jpg"]'
     kubero.dev/template.source: https://github.com/pentacent/keila
@@ -73,7 +75,7 @@ spec:
   deploymentstrategy: docker
   envVars:
   - name: SECRET_KEY_BASE
-    value: EiHaPZPt+t8SA9MuAIeVixPhDJI1T+XhYr1S54PcOAxNh+Z30PNWM/WSIhfREUvo
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: DB_URL
     value: 'postgres://$(PGUSER):$(PGPASSWORD)@$(PGHOST):$(PGPORT)/$(PGDATABASE)'
   - name: MAILER_SMTP_HOST
@@ -89,7 +91,7 @@ spec:
   - name: KEILA_USER
     value: root@localhost
   - name: KEILA_PASSWORD
-    value: keila
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   extraVolumes: []
   image:
     containerPort: '4000'

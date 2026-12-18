@@ -12,8 +12,8 @@ metadata:
       ELASTICSEARCH_HOST/PORT at it, or the app boots but search features stay disabled.
       The bundled MariaDB add-on holds all relational data; its password is generated
       for each deploy. On first run the
-      entrypoint installs the schema using MINT_USER/MINT_PASS (admin/minthcm) and
-      MINT_URL ({{STACKBLAZE_APP_URL}}) - log in and change the admin password immediately.
+      entrypoint installs the schema using MINT_USER (admin), MINT_PASS (generated for each deploy;
+      see Variables) and MINT_URL ({{STACKBLAZE_APP_URL}}) - sign in as admin with that password.
       Set INSTALL_DEMO_DATA=yes only for evaluation. First boot clones the app and
       runs MintCLI install (several minutes). Persistent state lives under /var/www/html
       (.initialized marker) and /var/spool/cron/crontabs (scheduled jobs).
@@ -95,7 +95,7 @@ spec:
   - name: MINT_USER
     value: admin
   - name: MINT_PASS
-    value: minthcm
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
   - name: ELASTICSEARCH_HOST
     value: '{{STACKBLAZE_APP_NAME}}-elasticsearch'
   - name: ELASTICSEARCH_PORT
