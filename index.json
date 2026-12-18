@@ -14527,6 +14527,56 @@
    ]
   },
   {
+   "name": "Medusa Commerce Starter",
+   "description": "Medusa Commerce at its smallest: the Medusa server and admin with PostgreSQL, no Valkey.\nStart here, and move to the full Medusa Commerce template for a live store.",
+   "source": "https://github.com/medusajs/medusa",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/icon.png",
+   "website": "https://medusajs.com",
+   "installation": "The smallest Medusa setup, for trying Medusa and building a store: the same server, admin and PostgreSQL as the Medusa Commerce template, but without Valkey and with a smaller starting size (0.1 vCPU and 384 MB requested instead of 0.25 vCPU and 768 MB; the 2 vCPU / 2 GB limit is unchanged). Without Valkey, Medusa uses its built-in in-memory modules for admin sessions, the event bus, the workflow engine, the cache and locking: every restart or redeploy signs admins out and drops events and workflow steps that were still in flight, and it runs as one instance only. Upstream recommends the Redis modules for production, so deploy the Medusa Commerce template before taking real orders. Builds on deploy: StackBlaze publishes no Medusa image. Your project builds the Medusa 2.23.2 server from upstream's starter (medusajs/dtc-starter, pinned commit) with the Dockerfile in this template's folder (stackblaze/stack-templates, services/medusa/image), so the first deploy takes about 8 minutes (about 6 for the build). Changing a variable rebuilds the image too: about 6 minutes on a cold build node, about 1 minute warm; restarts and scaling reuse the built image. Deploys the Medusa 2 server with its admin dashboard (the app URL opens /app), the Store API and Postgres. The first start runs the migrations, seeds upstream's starter store (a Europe region, a warehouse, shipping options, four sample products and a publishable API key) and creates the admin user before the app is reachable. Sign in with admin@example.com (MEDUSA_ADMIN_EMAIL) and the generated password in MEDUSA_ADMIN_PASSWORD (Variables). To use your own address, invite it under Settings > Users (copy the invite link), accept it, then delete the first user. There is no storefront in this template: build one from upstream's starter (github.com/medusajs/dtc-starter, apps/storefront) with the publishable key from Settings > Publishable API Keys, and add its URL to STORE_CORS and AUTH_CORS. Product images upload to the data volume and are served from /static. Medusa sends no email on its own (no notification provider sends mail in this build), so the sign-in page's Reset password link sends nothing: keep MEDUSA_ADMIN_PASSWORD safe, and share admin invites by their link. Sending email needs a notification provider and subscribers in your own build. Licence: Medusa is MIT except its Enterprise materials (RBAC roles, SSO/OIDC), which ship inside Medusa's npm packages: your build fetches them from npm, and they stay inert without a Medusa licence key. The template runs without them.",
+   "architecture": [],
+   "categories": [
+    "e-commerce",
+    "development",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-orders.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-order.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@d76c7d22/services/medusa/screenshot-product.png"
+   ],
+   "links": [
+    "https://docs.medusajs.com/learn/deployment/general",
+    "https://docs.medusajs.com/",
+    "https://github.com/medusajs/dtc-starter"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 37679,
+   "forks": 5622,
+   "watchers": 37679,
+   "issues": 153,
+   "last_updated": "2026-12-11T23:19:21Z",
+   "last_pushed": "2026-12-11T20:25:46Z",
+   "created_at": "2020-01-18T13:39:04Z",
+   "size": 0,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa-starter/app.yaml",
+   "status": "active",
+   "license": "MIT",
+   "spdx_id": "MIT",
+   "dirname": "medusa-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/medusa-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "Supabase",
    "description": "The open-source Postgres development platform: database, Auth, instant APIs, Realtime, Storage and Edge Functions, managed from Studio.",
    "source": "https://github.com/supabase/supabase",
