@@ -1,0 +1,272 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: inventree-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: 'InvenTree inventory management at its smallest: one service and PostgreSQL. Start here, and move to the full InvenTree template when more people use it.'
+    kubero.dev/template.icon: https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/icon.png
+    kubero.dev/template.installation: 'InvenTree at its smallest: one service with PostgreSQL, a volume and Email. The background worker (django-q2: emails, notifications, reports, scheduled jobs) runs inside the same service with one worker process, and there is no Valkey: tasks queue in PostgreSQL and the cache is per process. That suits a small team; for a separate worker and a shared Valkey cache and task broker, deploy the InvenTree template. Sign in at your app URL as admin with the generated password in INVENTREE_ADMIN_PASSWORD (under Variables). The admin account is created on the first start; sign-up is off, so nobody else can create an account until you invite users under Admin Center > Users or turn registration on in System Settings > Login. Password reset and notification emails go through the Email add-on. This is the open-source InvenTree from the official inventree/inventree image (MIT, no feature limits). Static files, uploaded images and attachments live on the volume at /home/inventree/data. Database migrations run on every start. Plugins are off; to use them set INVENTREE_PLUGINS_ENABLED to True and redeploy. To use a custom domain, change INVENTREE_SITE_URL to it.'
+    kubero.dev/template.links: '["https://docs.inventree.org/en/stable/", "https://docs.inventree.org/en/stable/start/config/",
+      "https://docs.inventree.org/en/stable/api/"]'
+    kubero.dev/template.screenshots: '["https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-parts.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-build.png", "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@6904013ea06713969d3057d78dd9d223efa6f8ec/services/inventree/screenshot-po.png"]'
+    kubero.dev/template.source: https://github.com/inventree/InvenTree
+    kubero.dev/template.categories: '["erp", "work", "productivity"]'
+    kubero.dev/template.title: InvenTree Starter
+    kubero.dev/template.website: https://inventree.org
+  labels:
+    manager: kubero
+spec:
+  name: inventree-starter
+  deploymentstrategy: docker
+  addons:
+  # Everything InvenTree stores (INVENTREE_DB_*). Upstream compose: postgres:17.
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:17
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: inventree
+              owner: inventree
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO inventree
+              - GRANT CREATE ON SCHEMA public TO inventree
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO inventree
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: inventree
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # settings.py "email" region (INVENTREE_EMAIL_*): password reset, user
+  # invites and notification emails. Port 587 with STARTTLS, never implicit TLS.
+  - displayName: Email
+    icon: /img/addons/email.svg
+    id: kubero-smtp
+    kind: Smtp
+    env:
+    - name: INVENTREE_EMAIL_HOST
+      value: '$(SMTP_HOST)'
+    - name: INVENTREE_EMAIL_PORT
+      value: '$(SMTP_PORT)'
+    - name: INVENTREE_EMAIL_USERNAME
+      value: '$(SMTP_USER)'
+    - name: INVENTREE_EMAIL_PASSWORD
+      value: '$(SMTP_PASSWORD)'
+    - name: INVENTREE_EMAIL_TLS
+      value: 'True'
+    - name: INVENTREE_EMAIL_SSL
+      value: 'False'
+    - name: INVENTREE_EMAIL_SENDER
+      value: '$(SMTP_FROM)'
+    resourceDefinitions: {}
+  envVars:
+  - name: INVENTREE_DB_ENGINE
+    value: postgresql
+  - name: INVENTREE_DB_HOST
+    value: '$(PGHOST)'
+  - name: INVENTREE_DB_PORT
+    value: '$(PGPORT)'
+  - name: INVENTREE_DB_NAME
+    value: '$(PGDATABASE)'
+  - name: INVENTREE_DB_USER
+    value: '$(PGUSER)'
+  - name: INVENTREE_DB_PASSWORD
+    value: '$(PGPASSWORD)'
+  # Starter: no Valkey. Upstream marks the redis cache optional
+  # (contrib/container/docker-compose.yml); without it django-q2 queues tasks
+  # in the database (setting/worker.py) and runs one worker process.
+  - name: INVENTREE_CACHE_ENABLED
+    value: 'False'
+  # Django SECRET_KEY (config.get_secret_key reads it raw from this variable).
+  - name: INVENTREE_SECRET_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # The public URL. InvenTree derives ALLOWED_HOSTS and CSRF_TRUSTED_ORIGINS
+  # from it and uses it in links in emails. Change it for a custom domain.
+  - name: INVENTREE_SITE_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  # Only this host (upstream's config.yaml default is '*'); InvenTree adds
+  # the host of INVENTREE_SITE_URL to this list, so a custom domain only
+  # needs INVENTREE_SITE_URL changed.
+  - name: INVENTREE_ALLOWED_HOSTS
+    value: '{{STACKBLAZE_APP_HOST}}'
+  # Upstream's config.yaml allows cross-origin API calls from any site
+  # (cors.allow_all: true; InvenTree flags it as INVE-W16). The web UI is
+  # served from the same origin, so cross-origin access stays off.
+  - name: INVENTREE_CORS_ORIGIN_ALLOW_ALL
+    value: 'False'
+  - name: INVENTREE_USE_X_FORWARDED_HOST
+    value: 'True'
+  - name: INVENTREE_USE_X_FORWARDED_PORT
+    value: 'True'
+  - name: INVENTREE_USE_X_FORWARDED_PROTO
+    value: 'True'
+  - name: INVENTREE_SESSION_COOKIE_SECURE
+    value: 'True'
+  # Admin created on the first start (InvenTree apps.py add_user_on_startup),
+  # only when no user of that name exists. Changing these later has no effect.
+  - name: INVENTREE_ADMIN_USER
+    value: admin
+  - name: INVENTREE_ADMIN_EMAIL
+    value: '{{STACKBLAZE_USER_EMAIL:admin@example.com}}'
+  - name: INVENTREE_ADMIN_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  # Plugins off by default (they can install Python packages at runtime).
+  - name: INVENTREE_PLUGINS_ENABLED
+    value: 'False'
+  # The web start command applies migrations; the worker must not race it.
+  - name: INVENTREE_AUTO_UPDATE
+    value: 'False'
+  - name: INVENTREE_LOG_LEVEL
+    value: WARNING
+  - name: INVENTREE_GUNICORN_WORKERS
+    value: '2'
+  - name: INVENTREE_BACKGROUND_WORKERS
+    value: '1'
+  # Static files, media (part images, attachments), backups and config.yaml
+  # all live under /home/inventree/data (upstream compose: one data volume
+  # shared by server and worker).
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /home/inventree/data
+    name: '{{STACKBLAZE_APP_NAME}}-data'
+    size: 5Gi
+    storageClass: shared
+  cronjobs: []
+  web:
+    replicaCount: 1
+  # Starter: no worker pod. The start command runs upstream's worker
+  # (manage.py qcluster) next to gunicorn in this container.
+  worker:
+    replicaCount: 0
+  resources:
+    requests:
+      cpu: 200m
+      memory: 512Mi
+    limits:
+      cpu: '2'
+      memory: 2Gi
+  # In-pod checks. The web check fetches the sign-in page with the site's
+  # Host header (a Django view, so it proves gunicorn and Django answer).
+  # Upstream's /api/system/health/ is an anonymous API call, and the
+  # platform's 3 s liveness probe alone exceeds InvenTree's anonymous API
+  # throttle (20/minute), so the probe would get 429s and restart the pod.
+  # The worker checks that PID 1 has become "python manage.py qcluster" (the
+  # start script itself mentions qcluster, so match the whole command).
+  healthcheck:
+    enabled: true
+    type: command
+    command: 'if [ "$PROC_TYPE" = "worker" ]; then tr "\\0" " " </proc/1/cmdline | grep -q "^python manage.py qcluster"; else h="${INVENTREE_SITE_URL#*://}"; curl -fsS -o /dev/null -m 8 -H "Host: ${h%%/*}" http://localhost:8000/web/login; fi'
+    startupSeconds: 900
+    timeoutSeconds: 10
+    periodSeconds: 20
+  image:
+    containerPort: '8000'
+    pullPolicy: IfNotPresent
+    # Official image from the InvenTree project (Debian, bash). It runs as
+    # root, as upstream compose does.
+    repository: docker.io/inventree/inventree
+    tag: 1.7.6
+    command:
+    - /bin/bash
+    - -c
+    - |
+      set -e
+      cd /home/inventree
+      # Upstream init.sh: creates static/media/backup dirs and config.yaml on
+      # the volume. On a fresh volume the web and worker pods run it at the
+      # same time and the second cp of config.yaml can fail ("File exists");
+      # a second pass finds everything in place.
+      bash ./init.sh true || { sleep 3; bash ./init.sh true; }
+      cd "$INVENTREE_BACKEND_DIR/InvenTree"
+      python manage.py wait_for_db
+      if [ "$PROC_TYPE" = "worker" ]; then
+        # Wait until the web pod has applied the migrations.
+        until python manage.py migrate --check >/dev/null 2>&1; do
+          echo "Waiting for database migrations..."
+          sleep 15
+        done
+        exec python manage.py qcluster
+      fi
+      python manage.py migrate --noinput
+      # Create any missing global settings rows with their defaults (InvenTree's
+      # own bulk insert, as its settings API does). Otherwise the first sign-in
+      # reads LOGIN_ENFORCE_MFA, which creates and saves that row, and its
+      # after_save hook (enforce_mfa) ends every user session, the new one
+      # included, so the first sign-in on a fresh deploy is dropped.
+      python manage.py shell -c "from common.models import InvenTreeSetting; InvenTreeSetting.build_default_values()"
+      python manage.py collectstatic --noinput --clear --verbosity 0
+      # Upstream serves /media through a Caddy proxy that asks Django
+      # (/auth/) whether the user is signed in. Here gunicorn serves it, with
+      # the same check and the same Content-Disposition header.
+      mkdir -p /tmp/sb
+      cat > /tmp/sb/sb_wsgi.py <<'PY'
+      from InvenTree.wsgi import application  # noqa: F401  (sets up Django)
+      from django.conf import settings
+      from django.http import HttpResponse
+      from django.urls import clear_url_caches, re_path
+      from django.views.static import serve
+      import InvenTree.urls
+
+      def media(request, path):
+          user = getattr(request, 'user', None)
+          if not (user and user.is_authenticated and user.is_active):
+              return HttpResponse(status=401)
+          response = serve(request, path, document_root=settings.MEDIA_ROOT)
+          response['Content-Disposition'] = 'attachment'
+          return response
+
+      InvenTree.urls.urlpatterns.insert(0, re_path(r'^media/(?P<path>.*)$', media))
+      clear_url_caches()
+      PY
+      # Starter: the background worker runs in this container, restarted if it
+      # exits.
+      ( set +e; while true; do python manage.py qcluster; echo "[worker] qcluster exited ($?), restarting in 10 s"; sleep 10; done ) &
+      # Access log off: the platform's probes would fill it (errors still log).
+      exec gunicorn -c /home/inventree/gunicorn.conf.py sb_wsgi:application \
+        --access-logfile /dev/null --pythonpath /tmp/sb -b "$INVENTREE_WEB_ADDR:$INVENTREE_WEB_PORT" \
+        --chdir "$INVENTREE_BACKEND_DIR/InvenTree"
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false
