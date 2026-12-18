@@ -1,0 +1,173 @@
+apiVersion: application.kubero.dev/v1alpha1
+kind: KuberoApp
+metadata:
+  name: authelia-starter
+  annotations:
+    kubero.dev/template.architecture: '[]'
+    kubero.dev/template.description: "Authelia SSO and two-factor portal at its smallest: one Authelia service and PostgreSQL, with sessions kept in memory instead of Valkey.\nStart here, and move to the full Authelia template when you want sessions to survive restarts."
+    kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authelia/icon.png
+    kubero.dev/template.installation: "One Authelia 4.39.28 service with PostgreSQL. The full template keeps login sessions in Valkey; here Authelia keeps them in its own memory, which works for one instance but signs everyone out when the service restarts or redeploys. Authelia protects other apps through your reverse proxy (forward auth or OpenID Connect); it is not a destination app on its own. On the first start the template writes /config/configuration.yml and a file-based users database with one user, authelia, whose password is generated in INITIAL_USER_PASSWORD (under Variables). Edit both files on the /config volume to add users, access rules and OpenID Connect clients. Password reset and second-factor registration messages are written to /config/notifications.txt until you configure an SMTP notifier. The storage encryption key, session secret and reset JWT secret are generated at deploy; never change AUTHELIA_STORAGE_ENCRYPTION_KEY. For sessions in Valkey, deploy the Authelia template."
+    kubero.dev/template.links: '["https://www.authelia.com/configuration/prologue/introduction/",
+      "https://www.authelia.com/integration/prologue/get-started/"]'
+    kubero.dev/template.screenshots: '["https://www.authelia.com/images/1FA.png"]'
+    kubero.dev/template.source: https://github.com/authelia/authelia
+    kubero.dev/template.categories: '["security", "identity", "utilities"]'
+    kubero.dev/template.title: "Authelia Starter"
+    kubero.dev/template.website: https://www.authelia.com
+  labels:
+    manager: kubero
+spec:
+  name: authelia-starter
+  deploymentstrategy: docker
+  addons:
+  - displayName: PostgreSQL (CloudNativePG)
+    env: []
+    icon: /img/addons/pgsql.svg
+    id: kubero-operator
+    kind: Cluster
+    resourceDefinitions:
+      Cluster:
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql'
+        spec:
+          instances: 1
+          imageName: ghcr.io/cloudnative-pg/postgresql:16
+          primaryUpdateStrategy: unsupervised
+          storage:
+            storageClass: smart
+            size: 5Gi
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '1'
+              memory: 1Gi
+          bootstrap:
+            initdb:
+              database: authelia
+              owner: authelia
+              secret:
+                name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+              postInitApplicationSQL:
+              - GRANT ALL ON SCHEMA public TO authelia
+              - GRANT CREATE ON SCHEMA public TO authelia
+              - ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO authelia
+          enableSuperuserAccess: true
+          superuserSecret:
+            name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+      superuserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-superuser'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: postgres
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+      appUserSecret:
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: '{{STACKBLAZE_APP_NAME}}-postgresql-app'
+        type: kubernetes.io/basic-auth
+        stringData:
+          username: authelia
+          password: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  envVars:
+  - name: AUTHELIA_STORAGE_POSTGRES_ADDRESS
+    value: 'tcp://$(PGHOST):$(PGPORT)/$(PGDATABASE)'
+  - name: AUTHELIA_STORAGE_POSTGRES_DATABASE
+    value: '$(PGDATABASE)'
+  - name: AUTHELIA_STORAGE_POSTGRES_USERNAME
+    value: '$(PGUSER)'
+  - name: AUTHELIA_STORAGE_POSTGRES_PASSWORD
+    value: '$(PGPASSWORD)'
+  # Starter: no Valkey, so no AUTHELIA_SESSION_REDIS_*. Without a redis
+  # section Authelia keeps sessions in memory (docs: configuration/session/
+  # redis, "optional"); fine for one replica, sessions end on restart.
+  - name: AUTHELIA_STORAGE_ENCRYPTION_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  - name: AUTHELIA_SESSION_SECRET
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  - name: AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET
+    value: '{{STACKBLAZE_GEN_ALNUM:64}}'
+  # Password of the seeded user `authelia` (hashed with argon2id at first
+  # start). Not AUTHELIA_-prefixed: Authelia reads those as config keys.
+  - name: INITIAL_USER_PASSWORD
+    value: '{{STACKBLAZE_GEN_ALNUM:24}}'
+  - name: AUTHELIA_PUBLIC_URL
+    value: '{{STACKBLAZE_APP_URL}}'
+  - name: AUTHELIA_COOKIE_DOMAIN
+    value: '{{STACKBLAZE_APP_HOST}}'
+  extraVolumes:
+  - accessModes:
+    - ReadWriteMany
+    emptyDir: false
+    mountPath: /config
+    name: '{{STACKBLAZE_APP_NAME}}-config'
+    size: 1Gi
+    storageClass: shared
+  cronjobs: []
+  healthcheck:
+    enabled: true
+    path: /api/health
+    startupSeconds: 180
+    timeoutSeconds: 5
+    periodSeconds: 10
+  web:
+    replicaCount: 1
+  worker:
+    replicaCount: 0
+  image:
+    containerPort: '9091'
+    pullPolicy: IfNotPresent
+    repository: docker.io/authelia/authelia
+    # Pinned to the patch release `4.39` pointed at (same digest) on 2026-12-18.
+    tag: '4.39.28'
+    # First start: write the config and a users database whose one user gets
+    # the generated INITIAL_USER_PASSWORD (argon2id via authelia's own CLI).
+    # Existing files on the /config volume are never overwritten.
+    command:
+    - sh
+    - -c
+    - |
+      set -e
+      if [ ! -f /config/configuration.yml ]; then
+        cat > /config/configuration.yml <<EOF
+      # kubero-seed
+      authentication_backend:
+        file:
+          path: /config/users_database.yml
+      access_control:
+        default_policy: one_factor
+      session:
+        cookies:
+          - domain: '${AUTHELIA_COOKIE_DOMAIN}'
+            authelia_url: '${AUTHELIA_PUBLIC_URL}'
+      notifier:
+        filesystem:
+          filename: /config/notifications.txt
+      EOF
+      fi
+      if [ ! -f /config/users_database.yml ]; then
+        digest=$(authelia crypto hash generate argon2 --password "$INITIAL_USER_PASSWORD" | sed -n 's/^Digest: //p')
+        [ -n "$digest" ] || { echo "could not hash INITIAL_USER_PASSWORD" >&2; exit 1; }
+        cat > /config/users_database.yml.tmp <<EOF
+      # kubero-seed
+      users:
+        authelia:
+          disabled: false
+          displayname: Authelia User
+          password: "$digest"
+          email: authelia@example.com
+          groups: []
+      EOF
+        mv /config/users_database.yml.tmp /config/users_database.yml
+      fi
+      exec authelia
+    run:
+      securityContext:
+        readOnlyRootFilesystem: false

@@ -144,6 +144,57 @@
    ]
   },
   {
+   "name": "Metabase Starter",
+   "description": "Metabase business intelligence at its smallest: one Metabase service and PostgreSQL, sized for one person or a small team.\nStart here, and move to the full Metabase template when more people run heavier questions.",
+   "source": "https://github.com/metabase/metabase",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@f3ef854e5c2c2e94bccc18227bf5c644e6fc2a7e/services/metabase/icon.png",
+   "website": "https://www.metabase.com/",
+   "installation": "The same Metabase as the full template (one Metabase service, PostgreSQL and email), started with a smaller reservation (0.25 vCPU and 1.25 GB instead of 0.5 vCPU and 2 GB, with the Java heap capped at 1 GB; it can still burst to the same 2 vCPU and 4 GB). Fine for one person or a small team; dashboards with many heavy questions are slower to load. Sign in with the email in MB_ADMIN_EMAIL and the password generated in MB_ADMIN_PASSWORD (both under Variables). The template creates this admin on the first start, so the public setup page is never open. The first start takes about 3-4 minutes; later restarts about a minute. The Sample Database is preloaded; add your own databases in Admin > Databases. Saved database credentials are encrypted with MB_ENCRYPTION_SECRET_KEY, so never change or remove that key. Email (invites, password resets, alerts and dashboard subscriptions) goes through the Email add-on. For more people and heavier dashboards, deploy the Metabase template.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "data",
+    "work"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/metabase/screenshot-dashboard.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/metabase/screenshot-question.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/metabase/screenshot-sql.png"
+   ],
+   "links": [
+    "https://www.metabase.com/docs/latest/"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 50315,
+   "forks": 7010,
+   "watchers": 50315,
+   "issues": 4699,
+   "last_updated": "2026-11-13T19:30:23Z",
+   "last_pushed": "2026-11-13T19:36:20Z",
+   "created_at": "2015-02-02T19:25:47Z",
+   "size": 2578918,
+   "language": "Clojure",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/metabase-starter/app.yaml",
+   "status": "active",
+   "license": "AGPL-3.0",
+   "spdx_id": "AGPL-3.0-only",
+   "dirname": "metabase-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/metabase-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "tandoor",
    "description": "Self-hosted Django recipe manager for organizing recipes, meal plans, and shopping lists.",
    "source": "https://github.com/TandoorRecipes/recipes",
@@ -6320,6 +6371,52 @@
    ]
   },
   {
+   "name": "NodeBB Starter",
+   "description": "NodeBB forum at its smallest: the same NodeBB service and PostgreSQL with a smaller reservation, sized for a new community.\nStart here, and move to the full NodeBB template when your forum gets busy.",
+   "source": "https://github.com/NodeBB/NodeBB",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/nodebb/icon.png",
+   "website": "https://nodebb.org/",
+   "installation": "The same NodeBB 4.17.0 forum and PostgreSQL as the full template, started with a smaller reservation (0.25 vCPU and 640 MB instead of 0.5 vCPU and 1 GB; it can still burst to the same 1 vCPU and 2 GB). Fine for a new or small community; a busy forum responds more slowly. The first start runs NodeBB's automated setup and builds the front end, which takes several minutes, then restarts once. Sign in as admin with the password generated in NODEBB_ADMIN_PASSWORD (under Variables). Uploads and the built assets live on volumes. For a busier forum, deploy the NodeBB template.",
+   "architecture": [],
+   "categories": [
+    "communication",
+    "social",
+    "work"
+   ],
+   "screenshots": [
+    "https://nodebb.org/assets/images/nodebb-screenshot.png"
+   ],
+   "links": [
+    "https://docs.nodebb.org/"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 14000,
+   "forks": 1400,
+   "watchers": 14000,
+   "issues": 0,
+   "last_updated": "2026-06-11T00:00:00Z",
+   "last_pushed": "2026-06-11T00:00:00Z",
+   "created_at": "2020-01-01T00:00:00Z",
+   "size": 0,
+   "language": "JavaScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/nodebb-starter/app.yaml",
+   "status": "active",
+   "license": "GNU General Public License v3.0",
+   "spdx_id": "GPL-3.0",
+   "dirname": "nodebb-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/nodebb-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "syncthing",
    "description": "Continuous file synchronization \u2014 decentralized alternative to proprietary sync services.",
    "source": "https://github.com/syncthing/syncthing",
@@ -6923,6 +7020,52 @@
    ]
   },
   {
+   "name": "Apache Superset Starter",
+   "description": "Apache Superset at its smallest: one Superset service and PostgreSQL, with an on-disk cache instead of Valkey.\nStart here, and move to the full Apache Superset template when you need a shared Redis-compatible cache.",
+   "source": "https://github.com/apache/superset",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/superset/icon.png",
+   "website": "https://superset.apache.org/",
+   "installation": "One Superset 6.1.0 service with PostgreSQL. Charts, dashboard filter state and explore data are cached on the service's own disk (emptied when the service restarts, so the first chart load after a restart is slower); the full template adds Valkey. No Celery worker runs, so alerts, scheduled reports and async SQL Lab queries are not available. Sign in as admin with the password generated in ADMIN_PASSWORD (under Variables). The first start runs migrations and takes several minutes. SUPERSET_SECRET_KEY is generated at deploy and encrypts saved database credentials, so never change it. For more people and heavier dashboards, deploy the Apache Superset template.",
+   "architecture": [],
+   "categories": [
+    "data",
+    "utilities",
+    "work"
+   ],
+   "screenshots": [
+    "https://superset.apache.org/img/superset-logo-horiz.svg"
+   ],
+   "links": [
+    "https://superset.apache.org/docs/intro"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 65000,
+   "forks": 6500,
+   "watchers": 65000,
+   "issues": 0,
+   "last_updated": "2026-06-11T00:00:00Z",
+   "last_pushed": "2026-06-11T00:00:00Z",
+   "created_at": "2020-01-01T00:00:00Z",
+   "size": 0,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/superset-starter/app.yaml",
+   "status": "active",
+   "license": "Apache License 2.0",
+   "spdx_id": "Apache-2.0",
+   "dirname": "superset-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/superset-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "appflowy",
    "description": "Open-source Notion alternative \u2014 self-hosted workspace for notes, docs, and collaboration.",
    "source": "https://github.com/AppFlowy-IO/AppFlowy-Cloud",
@@ -7387,6 +7530,53 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authelia/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Authelia Starter",
+   "description": "Authelia SSO and two-factor portal at its smallest: one Authelia service and PostgreSQL, with sessions kept in memory instead of Valkey.\nStart here, and move to the full Authelia template when you want sessions to survive restarts.",
+   "source": "https://github.com/authelia/authelia",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authelia/icon.png",
+   "website": "https://www.authelia.com",
+   "installation": "One Authelia 4.39.28 service with PostgreSQL. The full template keeps login sessions in Valkey; here Authelia keeps them in its own memory, which works for one instance but signs everyone out when the service restarts or redeploys. Authelia protects other apps through your reverse proxy (forward auth or OpenID Connect); it is not a destination app on its own. On the first start the template writes /config/configuration.yml and a file-based users database with one user, authelia, whose password is generated in INITIAL_USER_PASSWORD (under Variables). Edit both files on the /config volume to add users, access rules and OpenID Connect clients. Password reset and second-factor registration messages are written to /config/notifications.txt until you configure an SMTP notifier. The storage encryption key, session secret and reset JWT secret are generated at deploy; never change AUTHELIA_STORAGE_ENCRYPTION_KEY. For sessions in Valkey, deploy the Authelia template.",
+   "architecture": [],
+   "categories": [
+    "security",
+    "identity",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://www.authelia.com/images/1FA.png"
+   ],
+   "links": [
+    "https://www.authelia.com/configuration/prologue/introduction/",
+    "https://www.authelia.com/integration/prologue/get-started/"
+   ],
+   "addons": [
+    "Cluster"
+   ],
+   "stars": 23000,
+   "forks": 2300,
+   "watchers": 23000,
+   "issues": 0,
+   "last_updated": "2026-06-13T00:00:00Z",
+   "last_pushed": "2026-06-13T00:00:00Z",
+   "created_at": "2020-01-01T00:00:00Z",
+   "size": 0,
+   "language": "Go",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authelia-starter/app.yaml",
+   "status": "active",
+   "license": "Apache License 2.0",
+   "spdx_id": "Apache-2.0",
+   "dirname": "authelia-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/authelia-starter/app.yaml"
     }
    ]
   },
@@ -8566,6 +8756,53 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/espocrm/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "EspoCRM Starter",
+   "description": "EspoCRM at its smallest: one EspoCRM service and MariaDB, with EspoCRM's built-in file cache instead of Valkey.\nStart here, and move to the full EspoCRM template when you want a Redis-compatible cache.",
+   "source": "https://github.com/espocrm/espocrm",
+   "icon": "https://avatars.githubusercontent.com/u/8108711?s=200&v=4",
+   "website": "https://www.espocrm.com",
+   "installation": "One EspoCRM 10.1.7 service (official espocrm/espocrm image, Apache) with MariaDB; EspoCRM only supports MySQL/MariaDB. The full template adds Valkey as a cache; here EspoCRM uses its own file cache, which is all a small team needs. Sign in as admin with the password generated in ESPOCRM_ADMIN_PASSWORD (under Variables); the admin is created on the first start. Uploads, configuration and logs live on the data volume, customizations and extensions on the custom volumes. Like the full template, this one does not run EspoCRM's scheduled jobs (email fetching, reminders, workflows on a timer); everything you do in the app works without them. Configure outgoing email in Administration > Outbound Emails. For a Valkey cache, deploy the EspoCRM template.",
+   "architecture": [],
+   "categories": [
+    "crm",
+    "work",
+    "productivity"
+   ],
+   "screenshots": [
+    "http://www.espocrm.com/images/free-crm-social.jpg"
+   ],
+   "links": [
+    "https://docs.espocrm.com/administration/docker/installation/",
+    "https://hub.docker.com/r/espocrm/espocrm"
+   ],
+   "addons": [
+    "MariaDB"
+   ],
+   "stars": 2700,
+   "forks": 270,
+   "watchers": 2700,
+   "issues": 0,
+   "last_updated": "2026-06-13T00:00:00Z",
+   "last_pushed": "2026-06-13T00:00:00Z",
+   "created_at": "2020-01-01T00:00:00Z",
+   "size": 0,
+   "language": "PHP",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/espocrm-starter/app.yaml",
+   "status": "active",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
+   "dirname": "espocrm-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/espocrm-starter/app.yaml"
     }
    ]
   },
