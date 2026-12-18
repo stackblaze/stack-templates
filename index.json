@@ -726,6 +726,59 @@
    ]
   },
   {
+   "name": "Directus Starter",
+   "description": "Directus at its smallest: one Directus service and PostgreSQL, no Valkey.\nStart here, and move to the full Directus template when you need more than one instance.",
+   "source": "https://github.com/directus/directus",
+   "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/icon.png",
+   "website": "https://directus.com/",
+   "installation": "The smallest Directus setup: one Directus service (0.1 vCPU and 256 MB requested instead of 0.25 vCPU and 512 MB; the 1 vCPU / 2 GB limit is unchanged) and PostgreSQL, without Valkey. The data cache, rate limiters, WebSocket message bus and scheduled-job locks live in the service's memory instead (Directus's own defaults), so the cache empties on every restart and the app runs as one instance. For Valkey and room to scale out, deploy the Directus template. Open the app URL and sign in to the Data Studio as admin@example.com (ADMIN_EMAIL) with the password generated in ADMIN_PASSWORD (both under Variables). Change the email to your own in your user profile so password resets reach you. The first start installs the system tables and can take a minute. Uploads and extensions persist on shared volumes (/directus/uploads, /directus/extensions). Mail (invites, password resets, flows) goes through the platform Email add-on (EMAIL_SMTP_* are mapped from it). SECRET signs sessions and tokens and is generated once; do not change it. Without a license key Directus runs on its free Core tier (3 Studio users, 25 collections, 5 flows, no custom permission rules or SSO; see directus.com/license). On first sign-in the Studio asks for a license key and a project owner: Skip and Remind Later keep the Core tier.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "cms",
+    "database",
+    "api"
+   ],
+   "screenshots": [
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-posts.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-post-editor.png",
+    "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus/screenshot-data-model.png"
+   ],
+   "links": [
+    "https://directus.com/docs",
+    "https://directus.com/docs/configuration/general"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 38711,
+   "forks": 4994,
+   "watchers": 38711,
+   "issues": 363,
+   "last_updated": "2026-11-13T15:27:54Z",
+   "last_pushed": "2026-11-13T17:35:32Z",
+   "created_at": "2012-12-12T01:35:36Z",
+   "size": 456612,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "directus-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/directus-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "activepieces",
    "description": "Open-source automation platform: build flows from hundreds of pieces (integrations), webhooks, schedules, data tables and your own code steps. Runs in a Kata micro-VM.",
    "source": "https://github.com/activepieces/activepieces",
