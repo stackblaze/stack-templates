@@ -1633,6 +1633,57 @@
    ]
   },
   {
+   "name": "Stirling-PDF Starter",
+   "description": "Stirling-PDF tools at their smallest: the same single service, sized for one person. Start here, and move to the full Stirling-PDF template for heavy or frequent conversions.",
+   "source": "https://github.com/Stirling-Tools/Stirling-PDF",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/icon.png",
+   "website": "https://www.stirlingpdf.com",
+   "installation": "Stirling-PDF Starter: the same Stirling-PDF service, config volume and Email as the Stirling-PDF template, with a smaller reserved size (0.1 vCPU, 1 GB) for one person; large conversions can still burst to the same limits. For a larger reserved size, deploy the Stirling-PDF template. Sign in as admin (SECURITY_INITIALLOGIN_USERNAME) with the password generated in SECURITY_INITIALLOGIN_PASSWORD (both under Variables). Login is on from the first start, so the tools and the API are not open to the public; the default admin/stirling account is never created. Change the password under Settings > Account (the variable is only used while no account exists). Five wrong passwords lock that account for two hours; a redeploy clears the lock. Add people under Settings > People; with the Email add-on connected, Stirling PDF can email them an invite link. The free self-hosted tier allows up to 5 user accounts; more users, SSO and an external database need a Stirling PDF licence (premium key). Settings, the user database (H2), signing keys and files saved in the app persist on the shared volume at /configs; saved signatures and custom branding at /customFiles. The AI assistant is off; it needs your own model API key. First start takes 1 to 3 minutes while Java and the Office converter warm up.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "productivity",
+    "utilities",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-files.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-merge.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@15de377c1a28d0f7ae6ce56ac448bb7bb4bb25c1/services/stirling-pdf/screenshot-watermark.png"
+   ],
+   "links": [
+    "https://docs.stirlingpdf.com/"
+   ],
+   "addons": [
+    "Smtp"
+   ],
+   "stars": 98767,
+   "forks": 9263,
+   "watchers": 98767,
+   "issues": 483,
+   "last_updated": "2026-12-13T21:51:45Z",
+   "last_pushed": "2026-12-13T15:32:34Z",
+   "created_at": "2023-01-27T18:22:42Z",
+   "size": 740738,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/stirling-pdf-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "stirling-pdf-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/stirling-pdf-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "sterlingpdf",
    "description": "Stirling PDF is a hosted web application that allows you to perform various operations on PDF files, such as splitting and adding images.",
    "source": "https://github.com/Frooodle/Stirling-PDF",
@@ -1833,6 +1884,60 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "AFFiNE Starter",
+   "description": "AFFiNE docs, whiteboards and databases at its smallest: the same single service, PostgreSQL and Valkey, sized for a small team. Start here, and move to the full AFFiNE template when more people work in it.",
+   "source": "https://github.com/toeverything/AFFiNE",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/icon.png",
+   "website": "https://affine.pro/",
+   "installation": "AFFiNE Starter: the same AFFiNE service, PostgreSQL, Valkey and Email as the AFFiNE template, with a smaller reserved size (0.05 vCPU, 320 MB) for a small team; it can still burst to the same limits. For a larger reserved size, deploy the AFFiNE template. Sign in at the app URL with admin@example.com and the password in AFFINE_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, so the setup page is never public). Change the admin email and password in your account settings, and manage the server at /admin. Public sign-up starts off: invite people to a workspace, or turn sign-up on in Admin → Settings. The new-account invite limits AFFiNE uses against spam on its public cloud are relaxed for this private server, so you can invite your team right away. Self-hosted AFFiNE Community Edition is free with built-in limits per workspace (10 members, 100 MB per file, 100 GB of storage, 30 days of history); a paid AFFiNE self-host Team licence raises them. AI features need your own model provider key, set in Admin → Settings. Invites, magic sign-in links and password resets are sent through the Email add-on. Files and images are stored on the shared volume at /root/.affine (with the server key); full-text search across a workspace runs in the browser (the server indexer is off).",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "work",
+    "collaboration",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-doc.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-kanban.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@bf153274/services/affine/screenshot-edgeless.png"
+   ],
+   "links": [
+    "https://docs.affine.pro/self-host-affine",
+    "https://docs.affine.pro/self-host-affine/install/docker-compose-recommend"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 82777,
+   "forks": 6111,
+   "watchers": 306,
+   "issues": 673,
+   "last_updated": "2026-12-11T20:48:00Z",
+   "last_pushed": "2026-12-11T20:50:01Z",
+   "created_at": "2022-07-31T18:45:21Z",
+   "size": 484799,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine-starter/app.yaml",
+   "status": "active",
+   "license": "Other",
+   "spdx_id": "NOASSERTION",
+   "dirname": "affine-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/affine-starter/app.yaml"
     }
    ]
   },
@@ -6232,6 +6337,59 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/linkwarden/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Linkwarden Starter",
+   "description": "Linkwarden bookmark manager at its smallest: the same single service and PostgreSQL, sized for one person. Start here, and move to the full Linkwarden template when more people save links.",
+   "source": "https://github.com/linkwarden/linkwarden",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/icon.png",
+   "website": "https://linkwarden.app/",
+   "installation": "Linkwarden Starter: the same Linkwarden service, PostgreSQL and Email as the Linkwarden template, with a smaller reserved size (0.05 vCPU, 576 MB) for one person; archiving a page can still burst to the same limits. For a larger reserved size, deploy the Linkwarden template. The first start creates the first user before the app is reachable, so nobody else can claim it: sign in with the username admin and the generated password in LINKWARDEN_ADMIN_PASSWORD (Variables). This account is the administrator (user 1). Public sign-up is off (NEXT_PUBLIC_DISABLE_REGISTRATION=true): add people from the Admin page in the user menu, or set the variable to false and redeploy to open sign-up. The admin email starts as admin@example.com: change it to your own address in Settings > Account (Linkwarden emails a code to confirm it). Email verification codes and password resets are sent through the Email add-on. Every saved link is archived in the background (screenshot, PDF, single-file HTML and readable text) by the built-in worker and headless browser; archives and uploads are kept on the shared volume at /data/data. Search runs in PostgreSQL across names, URLs, descriptions, tags and page text (upstream's optional Meilisearch index is not included). AI tagging is off: it needs your own model provider key (for example OPENAI_API_KEY and OPENAI_MODEL in Variables) and is then turned on per user in Settings > Preferences. NEXTAUTH_SECRET is generated once; changing it signs everyone out. Custom domain: change NEXTAUTH_URL and BASE_URL in Variables and redeploy.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "utilities",
+    "work",
+    "documentation"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-links.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@eadf97de/services/linkwarden/screenshot-readable.png"
+   ],
+   "links": [
+    "https://docs.linkwarden.app/",
+    "https://docs.linkwarden.app/self-hosting/environment-variables"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 20689,
+   "forks": 923,
+   "watchers": 48,
+   "issues": 353,
+   "last_updated": "2026-12-13T20:56:37Z",
+   "last_pushed": "2026-12-13T07:33:55Z",
+   "created_at": "2022-04-09T07:53:01Z",
+   "size": 44222,
+   "language": "TypeScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/linkwarden-starter/app.yaml",
+   "status": "active",
+   "license": "GNU Affero General Public License v3.0",
+   "spdx_id": "AGPL-3.0",
+   "dirname": "linkwarden-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/linkwarden-starter/app.yaml"
     }
    ]
   },
