@@ -11284,7 +11284,7 @@
    "source": "https://github.com/minthcm/minthcm",
    "icon": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/minthcm/icon.png",
    "website": "https://minthcm.org",
-   "installation": "MintHCM requires a companion Elasticsearch 7.10+ service for search/indexing (not an operator add-on here) - deploy one and point ELASTICSEARCH_HOST/PORT at it, or the app boots but search features stay disabled. The bundled MariaDB add-on holds all relational data; its password is generated for each deploy. On first run the entrypoint installs the schema using MINT_USER (admin), MINT_PASS (generated for each deploy; see Variables) and MINT_URL ({{STACKBLAZE_APP_URL}}) - sign in as admin with that password. Set INSTALL_DEMO_DATA=yes only for evaluation. First boot clones the app and runs MintCLI install (several minutes). Persistent state lives under /var/www/html (.initialized marker) and /var/spool/cron/crontabs (scheduled jobs).",
+   "installation": "MintHCM installs itself on first boot (several minutes; the app answers once the install has finished). Sign in as admin (MINT_USER) with the password generated in MINT_PASS (under Variables). Bundled - MariaDB, where the installer creates the minthcm database with the instance's root account, and OpenSearch 1.3 for search, which answers as Elasticsearch 7.10.2 as MintHCM requires. The persistent volume (/var/www/data) keeps uploads and an archive of the installed app, saved when the app changes (every 15 minutes and on shutdown); restarts unpack it. Set INSTALL_DEMO_DATA=yes before the first deploy only for evaluation.",
    "architecture": [],
    "categories": [
     "crm",
