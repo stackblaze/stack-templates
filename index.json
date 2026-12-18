@@ -2094,6 +2094,61 @@
    ]
   },
   {
+   "name": "Paperless-ngx Starter",
+   "description": "Paperless-ngx document archive at its smallest: one service, PostgreSQL and Valkey.\nStart here, and move to the full Paperless-ngx template when you need Office documents and emails converted.",
+   "source": "https://github.com/paperless-ngx/paperless-ngx",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/icon.png",
+   "website": "https://docs.paperless-ngx.com/",
+   "installation": "Paperless-ngx at its smallest: one service with PostgreSQL, Valkey (the task queue) and Email. It takes PDFs and images (PNG, JPEG, TIFF, GIF, WebP) and OCRs them. Left out: the Gotenberg and Tika companion services, so Word, Excel, PowerPoint, LibreOffice and .eml files are not accepted; for those, deploy the Paperless-ngx template. Sign in at the app URL as admin with the password in PAPERLESS_ADMIN_PASSWORD (generated at deploy; the admin account is created on the first start, and public sign-up is off). Change the admin email under My Profile so password resets reach you. OCR runs in English by default (set PAPERLESS_OCR_LANGUAGE, and PAPERLESS_OCR_LANGUAGES for extra language packs). Originals and archived PDFs are stored on the shared volume at /usr/src/paperless/media, the search index and classifier at /usr/src/paperless/data. Password resets, workflow emails and \"send document by email\" go through the Email add-on. AI features are off; turn them on in the app settings with your own model provider.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "productivity",
+    "work",
+    "utilities"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/screenshot-dashboard.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/screenshot-documents.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@04036eaa/services/paperless-ngx-postgresql/screenshot-document.png"
+   ],
+   "links": [
+    "https://docs.paperless-ngx.com/",
+    "https://docs.paperless-ngx.com/configuration/",
+    "https://docs.paperless-ngx.com/setup/#docker"
+   ],
+   "addons": [
+    "Cluster",
+    "Valkey",
+    "Smtp"
+   ],
+   "stars": 49215,
+   "forks": 3520,
+   "watchers": 163,
+   "issues": 4,
+   "last_updated": "2026-12-12T14:31:15Z",
+   "last_pushed": "2026-12-12T12:19:17Z",
+   "created_at": "2022-02-12T21:56:52Z",
+   "size": 241451,
+   "language": "Python",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/paperless-ngx-postgresql-starter/app.yaml",
+   "status": "active",
+   "license": "GNU General Public License v3.0",
+   "spdx_id": "GPL-3.0",
+   "dirname": "paperless-ngx-postgresql-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/paperless-ngx-postgresql-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "homebox",
    "description": "Homebox is the inventory and organization system built for the Home User",
    "source": "https://github.com/sysadminsmedia/homebox",
@@ -5970,6 +6025,60 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "OpenProject Starter",
+   "description": "OpenProject project management at its smallest: one service and PostgreSQL. Start here, and move to the full OpenProject template when your team grows.",
+   "source": "https://github.com/opf/openproject",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/icon.png",
+   "website": "https://www.openproject.org/",
+   "installation": "OpenProject Community Edition (GPL-3.0) at its smallest: one service with PostgreSQL, a volume for attachments and Email. The background worker (mail, exports, notifications, scheduled jobs) runs inside the same service instead of its own, and there is no Valkey: the cache lives in the service. That suits a small team; for a separate worker and a shared Valkey cache, deploy the OpenProject template. Sign in at your app URL with the login admin and the password generated in OPENPROJECT_SEED__ADMIN__USER__PASSWORD (under Variables). The first start loads the database and upstream's demo projects, then creates this admin; later starts never change it. Change the admin email (admin@example.net) under My account so notifications reach you. Self-registration is off (OPENPROJECT_SELF__REGISTRATION=0): invite teammates under Administration > Users. Attachments are stored on the volume at /var/openproject/assets. If you add a custom domain, set OPENPROJECT_HOST__NAME to it. Features marked Enterprise add-on need a paid OpenProject Enterprise licence, and real-time collaborative editing of documents is not included. The AI (LLM) features and the MCP server (/mcp) are off; an admin can turn MCP on under Administration. The first start takes a few minutes.",
+   "architecture": [
+    "linux/amd64",
+    "linux/arm64"
+   ],
+   "categories": [
+    "productivity",
+    "work",
+    "collaboration"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/screenshot-gantt.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/screenshot-board.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@5176efbf/services/openproject/screenshot-work-package.png"
+   ],
+   "links": [
+    "https://www.openproject.org/docs/installation-and-operations/installation/docker/",
+    "https://www.openproject.org/docs/installation-and-operations/configuration/environment/",
+    "https://www.openproject.org/enterprise-edition/"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 18221,
+   "forks": 3934,
+   "watchers": 256,
+   "issues": 342,
+   "last_updated": "2026-12-12T20:47:44Z",
+   "last_pushed": "2026-12-12T20:24:46Z",
+   "created_at": "2012-11-28T09:59:11Z",
+   "size": 3303202,
+   "language": "Ruby",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject-starter/app.yaml",
+   "status": "active",
+   "license": "GNU General Public License v3.0",
+   "spdx_id": "GPL-3.0",
+   "dirname": "openproject-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/openproject-starter/app.yaml"
     }
    ]
   },
