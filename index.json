@@ -487,6 +487,52 @@
    ]
   },
   {
+   "name": "Ghost Starter",
+   "description": "Ghost publishing at its smallest: the same single service and MariaDB, sized for one site with a small team. Start here, and move to the full Ghost template when traffic grows.",
+   "source": "https://github.com/TryGhost/Ghost",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/icon.png",
+   "website": "https://ghost.org/",
+   "installation": "Ghost Starter: the same Ghost service and MariaDB as the Ghost template, with a smaller reserved size (0.05 vCPU, 320 MB) for one site with a small team; it can still burst to the same limits under load. For a larger reserved size, deploy the Ghost template. Sign in at /ghost with the email in GHOST_ADMIN_EMAIL and the password generated in GHOST_ADMIN_PASSWORD (both under Variables). The template creates this owner on the first start while Ghost only listens on 127.0.0.1, so the public setup page is never open. The first start sets up the database and takes about 2 minutes. After signing in, change the owner email in your profile to a real address you read, then set security__staffDeviceVerification to true: Ghost then emails a sign-in code for every new device. The database is MariaDB with a pinned utf8mb4 collation. Ghost officially supports only MySQL 8 in production; this template is tested on MariaDB for new installs and upgrades; take a backup before you move to a newer Ghost image. Images and themes are kept on the content volume. The Email add-on sends staff invites, password resets and member sign-in links. Newsletters (bulk email) need a Mailgun account, set in Settings > Newsletters; the Email add-on does not send them. Network (ActivityPub) is off: it needs Ghost's separate ActivityPub service. If you add a custom domain, set url to it.",
+   "architecture": [],
+   "categories": [
+    "cms",
+    "work"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-site.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-editor.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@560f0107df61bbb5dfb820054ba2688eac8d1697/services/ghost/screenshot-posts.png"
+   ],
+   "links": [],
+   "addons": [
+    "MariaDB",
+    "Smtp"
+   ],
+   "stars": 56020,
+   "forks": 12090,
+   "watchers": 56020,
+   "issues": 331,
+   "last_updated": "2026-12-11T18:23:07Z",
+   "last_pushed": "2026-12-12T02:57:40Z",
+   "created_at": "2013-05-04T11:09:13Z",
+   "size": 665472,
+   "language": "JavaScript",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghost-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "ghost-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/ghost-starter/app.yaml"
+    }
+   ]
+  },
+  {
    "name": "changedetection",
    "description": "A self-hosted free open source website change detection, monitor and notification service.",
    "source": "https://github.com/dgtlmoon/changedetection.io",
@@ -12319,6 +12365,56 @@
      "label": "Standard",
      "default": true,
      "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal/app.yaml"
+    }
+   ]
+  },
+  {
+   "name": "Temporal Starter",
+   "description": "Temporal workflow engine at its smallest: the same single service and PostgreSQL, sized for development and light workloads. Start here, and move to the full Temporal template for production load.",
+   "source": "https://github.com/temporalio/temporal",
+   "icon": "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/icon.png",
+   "website": "https://temporal.io",
+   "installation": "Temporal Starter: the same Temporal service (all roles, Web UI and login proxy in one container) and PostgreSQL as the Temporal template, with a smaller reserved size (0.1 vCPU, 224 MB) for development and light workloads; it can still burst to the same limits. For a larger reserved size, deploy the Temporal template. Open the app URL and sign in to the Temporal Web UI with the user in UI_BASIC_AUTH_USER (admin) and the password generated in UI_BASIC_AUTH_PASSWORD (both under Variables). The first start creates the database schema and the `default` namespace (72h retention) and takes 1-2 minutes. CONNECTING WORKERS: Temporal SDK clients and workers talk gRPC on port 7233, which is private to your project: deploy your workers as apps in the same project and set their Temporal address to `<this app name>-kuberoapp:7233` (namespace `default`). The gRPC port is not published on the internet, so workers running outside StackBlaze (your laptop, another cloud) cannot connect: the public URL serves only the Web UI, over HTTPS. The server has no authentication of its own, so anything that can reach 7233 can run and change workflows; only apps in this project can. Single node: the server (all roles), the Web UI and the login proxy run in one container on the Postgres add-on (default store and visibility, SQL visibility, no Elasticsearch). For SSO you can add Temporal UI OIDC settings (TEMPORAL_AUTH_ENABLED, TEMPORAL_AUTH_PROVIDER_URL, ...); the basic-auth login stays in front. SENDING EMAIL FROM WORKERS: the project includes the Email add-on, an SMTP relay. Temporal itself sends no mail; the add-on is for your worker apps, for example to send notification emails from activities. To give a worker the credentials, open the Email add-on in this project, go to Connected apps and switch your worker app on (on the project canvas, then Deploy changes): the worker restarts with SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD and SMTP_FROM in its environment (the Temporal app has them too, under Variables). Read those variables in your code instead of copying the values, which change if the Email add-on is reconfigured. Connect on SMTP_PORT (587) with STARTTLS and send from the SMTP_FROM address; the relay rejects other senders.",
+   "architecture": [],
+   "categories": [
+    "development",
+    "automation"
+   ],
+   "screenshots": [
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflows.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow.png",
+    "https://cdn.jsdelivr.net/gh/stackblaze/stack-templates@3d5d561d/services/temporal/screenshot-workflow-failed.png"
+   ],
+   "links": [
+    "https://docs.temporal.io/",
+    "https://docs.temporal.io/self-hosted-guide",
+    "https://docs.temporal.io/develop"
+   ],
+   "addons": [
+    "Cluster",
+    "Smtp"
+   ],
+   "stars": 25020,
+   "forks": 2211,
+   "watchers": 126,
+   "issues": 1082,
+   "last_updated": "2026-12-11T20:15:48Z",
+   "last_pushed": "2026-12-11T20:42:35Z",
+   "created_at": "2019-10-16T22:15:35Z",
+   "size": 186162,
+   "language": "Go",
+   "gitops": false,
+   "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal-starter/app.yaml",
+   "status": "active",
+   "license": "MIT License",
+   "spdx_id": "MIT",
+   "dirname": "temporal-starter",
+   "deploymentTypes": [
+    {
+     "id": "standard",
+     "label": "Standard",
+     "default": true,
+     "template": "https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/temporal-starter/app.yaml"
     }
    ]
   },
