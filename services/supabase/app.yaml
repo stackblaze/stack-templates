@@ -17,6 +17,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Supabase API Gateway
   name: supabase
   # Restores triggered from Supabase Studio (its app token) replace the live
   # database, like the Supabase platform: the group stops, pg_restore runs
@@ -1118,6 +1119,7 @@ spec:
   templateServices:
   - id: studio
     nameHint: supabase-studio
+    displayName: Supabase Studio
     exposeInternet: false
     usePrimaryAddons: true
     image:
@@ -1255,6 +1257,7 @@ spec:
       startupSeconds: 300
   - id: auth
     nameHint: supabase-auth
+    displayName: Supabase Auth
     exposeInternet: false
     usePrimaryAddons: true
     image:
@@ -1356,6 +1359,7 @@ spec:
       startupSeconds: 600
   - id: rest
     nameHint: supabase-rest
+    displayName: Supabase REST
     exposeInternet: false
     usePrimaryAddons: true
     image:
@@ -1394,6 +1398,7 @@ spec:
     # Read-only twin of `rest` on the Postgres replicas (Data API GET/HEAD).
   - id: rest-ro
     nameHint: supabase-rest-ro
+    displayName: Supabase REST (read-only)
     exposeInternet: false
     usePrimaryAddons: true
     image:
@@ -1438,6 +1443,7 @@ spec:
       enabled: false
   - id: realtime
     nameHint: supabase-realtime
+    displayName: Supabase Realtime
     exposeInternet: false
     usePrimaryAddons: true
     image:
@@ -1512,6 +1518,7 @@ spec:
       enabled: false
   - id: storage
     nameHint: supabase-storage
+    displayName: Supabase Storage
     exposeInternet: false
     usePrimaryAddons: true
     image:
@@ -1623,6 +1630,7 @@ spec:
       startupSeconds: 600
   - id: meta
     nameHint: supabase-meta
+    displayName: Supabase Meta
     exposeInternet: false
     usePrimaryAddons: true
     image:
@@ -1653,6 +1661,7 @@ spec:
       startupSeconds: 120
   - id: functions
     nameHint: supabase-functions
+    displayName: Supabase Edge Functions
     exposeInternet: false
     usePrimaryAddons: true
     # Edge Functions run customers' code on the server, so this service runs in
@@ -2294,6 +2303,7 @@ spec:
       enabled: false
   - id: imgproxy
     nameHint: supabase-imgproxy
+    displayName: imgproxy
     exposeInternet: false
     image:
       repository: docker.io/darthsim/imgproxy
@@ -2321,6 +2331,7 @@ spec:
   # console off, one replica that stops before its replacement starts.
   - id: rustfs
     nameHint: supabase-rustfs
+    displayName: RustFS
     exposeInternet: false
     # Recreate, not a rolling update: two RustFS processes must never serve the
     # same data directory, and app volumes are shared (RWX).

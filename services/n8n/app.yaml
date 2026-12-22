@@ -25,6 +25,7 @@ metadata:
     kubero.dev/template.website: https://n8n.io
   name: n8n
 spec:
+  templateServiceDisplayName: n8n API
   addons:
   - displayName: PostgreSQL (CloudNativePG)
     env: []
@@ -266,6 +267,7 @@ spec:
   templateServices:
   - id: worker
     nameHint: n8n-worker
+    displayName: n8n Worker
     serviceType: worker
     exposeInternet: false
     image:
@@ -304,6 +306,7 @@ spec:
   # image's own entrypoint (the image ships /bin/sh).
   - id: searxng
     nameHint: n8n-searxng
+    displayName: SearXNG
     serviceType: web
     exposeInternet: false
     image:

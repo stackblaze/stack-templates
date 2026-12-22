@@ -36,6 +36,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Postiz
   name: postiz
   deploymentstrategy: docker
   envVars:
@@ -279,6 +280,7 @@ spec:
   templateServices:
   - id: temporal
     nameHint: postiz-temporal
+    displayName: Temporal
     serviceType: web
     exposeInternet: false
     usePrimaryAddons: true

@@ -38,6 +38,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: PostHog
   name: posthog
   deploymentstrategy: docker
   addons:
@@ -332,6 +333,7 @@ spec:
   templateServices:
   - id: kafka
     nameHint: posthog-kafka
+    displayName: Redpanda
     serviceType: web
     exposeInternet: false
     image:
@@ -364,6 +366,7 @@ spec:
   # the web app's env, add-ons and generated secrets.
   - id: worker
     nameHint: posthog-worker
+    displayName: PostHog Worker
     serviceType: worker
     size: medium
     exposeInternet: false
@@ -383,6 +386,7 @@ spec:
   # that change them; this is the newest one at or before the web pin.
   - id: ingestion
     nameHint: posthog-ingestion
+    displayName: PostHog Ingestion
     serviceType: worker
     size: medium
     exposeInternet: false
@@ -413,6 +417,7 @@ spec:
   # service: the web app calls its API through CDP_API_URL.
   - id: plugins
     nameHint: posthog-plugins
+    displayName: PostHog Plugins
     serviceType: web
     size: medium
     exposeInternet: false

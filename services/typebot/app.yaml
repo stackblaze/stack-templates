@@ -16,6 +16,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Typebot Builder
   name: typebot
   deploymentstrategy: docker
   # Typebot runs bot authors' JavaScript on the server (Set variable "Custom"
@@ -230,6 +231,7 @@ spec:
   templateServices:
   - id: viewer
     nameHint: typebot-viewer
+    displayName: Typebot Viewer
     exposeInternet: true
     publicUrlSource: true
     inheritEnvFrom: primary

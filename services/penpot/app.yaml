@@ -18,6 +18,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Penpot Backend
   name: penpot
   deploymentstrategy: docker
   # Synthetic monorepo key: the canvas groups siblings by clone_url (+ branch).
@@ -302,6 +303,7 @@ spec:
   # /ws/notifications) and the exporter (/api/export).
   - id: frontend
     nameHint: penpot-frontend
+    displayName: Penpot Frontend
     exposeInternet: true
     publicUrlSource: true
     image:
@@ -613,6 +615,7 @@ spec:
   # web app and the backend through penpot-frontend, as upstream's compose.
   - id: exporter
     nameHint: penpot-exporter
+    displayName: Penpot Exporter
     exposeInternet: false
     # Valkey (export job state); not the backend's other variables.
     usePrimaryAddons: true
