@@ -33,6 +33,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Formbricks
   name: formbricks
   deploymentstrategy: docker
   # Dependencies (Formbricks 6.2.10, docs/self-hosting/deployment-components.mdx):
@@ -449,6 +450,7 @@ spec:
   templateServices:
   - id: spicedb
     nameHint: formbricks-spicedb
+    displayName: SpiceDB
     exposeInternet: false
     # Add-on env only (PG*), not the app's secrets.
     usePrimaryAddons: true

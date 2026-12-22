@@ -16,6 +16,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Paperless-ngx
   name: paperless-ngx
   deploymentstrategy: docker
   addons:
@@ -253,6 +254,7 @@ spec:
   # JavaScript in Chromium and allows only local files (no tracking pixels).
   - id: gotenberg
     nameHint: paperless-gotenberg
+    displayName: Gotenberg
     serviceType: web
     exposeInternet: false
     image:
@@ -282,6 +284,7 @@ spec:
   # Extracts text and metadata from Office documents and emails.
   - id: tika
     nameHint: paperless-tika
+    displayName: Apache Tika
     serviceType: web
     exposeInternet: false
     image:

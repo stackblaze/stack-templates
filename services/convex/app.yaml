@@ -18,6 +18,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Convex Backend
   name: convex
   deploymentstrategy: docker
   # Synthetic monorepo key: the canvas groups siblings by clone_url (+ branch).
@@ -200,6 +201,7 @@ spec:
   templateServices:
   - id: dashboard
     nameHint: convex-dashboard
+    displayName: Convex Dashboard
     exposeInternet: true
     image:
       repository: ghcr.io/convex/convex-dashboard

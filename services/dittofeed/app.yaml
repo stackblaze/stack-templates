@@ -33,6 +33,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Dittofeed
   name: dittofeed
   deploymentstrategy: docker
   addons:
@@ -220,6 +221,7 @@ spec:
   templateServices:
   - id: temporal
     nameHint: dittofeed-temporal
+    displayName: Temporal
     serviceType: web
     exposeInternet: false
     usePrimaryAddons: true

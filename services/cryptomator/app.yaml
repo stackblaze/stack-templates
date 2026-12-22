@@ -27,6 +27,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Cryptomator Hub
   name: cryptomator
   deploymentstrategy: docker
   addons:
@@ -174,6 +175,7 @@ spec:
   templateServices:
   - id: keycloak
     nameHint: cryptomator-keycloak
+    displayName: Keycloak
     serviceType: web
     size: medium
     usePrimaryAddons: true

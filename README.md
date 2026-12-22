@@ -151,6 +151,20 @@ Rules:
   catalog card lists Email.
 
 <!-- qa-table:start -->
+## Service display names
+
+Each template names its services for people: `spec.templateServiceDisplayName`
+labels the primary app and `templateServices[].displayName` each companion
+(n8n: `n8n API`, `n8n Worker`, `SearXNG`). The dashboard shows them on the
+Configure template screen; the apps keep their real names
+(`n8n-api-<suffix>`, `<nameHint>-<suffix>`), which URLs and template groups use.
+
+- Use the product name, short (`Plane Worker`, `Supabase Auth`, `WordPress`).
+- Never put a top-level `spec.displayName` in a template: kubero-server reads
+  it as the app's display name on create, so it would rename the app.
+- kubero-server drops `templateServiceDisplayName` from create bodies (not a
+  KuberoApp spec field), so it never reaches the app CR.
+
 ## QA status
 
 Whether each catalog template has been validated by QA on a live Kubero

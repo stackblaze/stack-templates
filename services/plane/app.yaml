@@ -18,6 +18,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Plane API
   name: plane
   deploymentstrategy: docker
   # Synthetic monorepo key: the canvas groups siblings by clone_url (+ branch).
@@ -290,6 +291,7 @@ spec:
   templateServices:
   - id: worker
     nameHint: plane-worker
+    displayName: Plane Worker
     exposeInternet: false
     image:
       repository: docker.io/makeplane/plane-backend
@@ -303,6 +305,7 @@ spec:
       enabled: false
   - id: beat
     nameHint: plane-beat
+    displayName: Plane Beat
     serviceType: worker
     exposeInternet: false
     image:
@@ -323,6 +326,7 @@ spec:
   # post-deploy URL fill never restarts it mid-migration.
   - id: migrator
     nameHint: plane-migrator
+    displayName: Plane Migrator
     serviceType: worker
     rolloutStrategy: Recreate
     exposeInternet: false
@@ -379,6 +383,7 @@ spec:
   # web, space and admin are static builds; same-origin URLs.
   - id: web
     nameHint: plane-web
+    displayName: Plane Web
     exposeInternet: false
     image:
       repository: docker.io/makeplane/plane-frontend
@@ -401,6 +406,7 @@ spec:
       path: /
   - id: space
     nameHint: plane-space
+    displayName: Plane Space
     exposeInternet: false
     image:
       repository: docker.io/makeplane/plane-space
@@ -412,6 +418,7 @@ spec:
       path: /spaces/
   - id: admin
     nameHint: plane-admin
+    displayName: Plane Admin
     exposeInternet: false
     image:
       repository: docker.io/makeplane/plane-admin
@@ -434,6 +441,7 @@ spec:
       path: /god-mode/
   - id: live
     nameHint: plane-live
+    displayName: Plane Live
     exposeInternet: false
     inheritEnvFrom: primary
     image:
@@ -445,6 +453,7 @@ spec:
       enabled: false
   - id: proxy
     nameHint: plane-proxy
+    displayName: Plane Proxy
     exposeInternet: true
     publicUrlSource: true
     # Add-on env only (S3_BUCKET for the Caddyfile), not the api's secrets.

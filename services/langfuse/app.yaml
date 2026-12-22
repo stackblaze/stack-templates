@@ -29,6 +29,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Langfuse
   name: langfuse
   deploymentstrategy: docker
   addons:
@@ -292,6 +293,7 @@ spec:
   templateServices:
   - id: minio
     nameHint: langfuse-minio
+    displayName: MinIO
     serviceType: web
     exposeInternet: false
     image:
@@ -329,6 +331,7 @@ spec:
   # app's env (and so its add-ons and generated secrets) and serves nothing.
   - id: worker
     nameHint: langfuse-worker
+    displayName: Langfuse Worker
     serviceType: worker
     size: medium
     exposeInternet: false

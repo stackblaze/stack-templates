@@ -30,6 +30,7 @@ metadata:
   labels:
     manager: kubero
 spec:
+  templateServiceDisplayName: Apache Unomi
   name: unomi
   deploymentstrategy: docker
   # No add-ons: the former "Elasticsearch" entry was a Valkey add-on (which
@@ -109,6 +110,7 @@ spec:
   templateServices:
   - id: elasticsearch
     nameHint: unomi-elasticsearch
+    displayName: Elasticsearch
     serviceType: web
     size: medium
     exposeInternet: false
