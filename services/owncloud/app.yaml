@@ -14,8 +14,8 @@ metadata:
       Sign in as admin with the password generated in OWNCLOUD_ADMIN_PASSWORD
       (under Variables); the mariadb add-on password is also generated for each deploy. OWNCLOUD_TRUSTED_DOMAINS / OWNCLOUD_DOMAIN are wired
       to the app host so the instance accepts requests at its public URL; add any
-      extra domains there. The valkey add-on is password-less, so OWNCLOUD_REDIS_HOST
-      points at rfr-owncloud-valkey-readwrite with no password set. User files, config
+      extra domains there. The valkey add-on has a generated password, which
+      OWNCLOUD_REDIS_PASSWORD passes to ownCloud. User files, config
       and the SQLite-free data dir live under /mnt/data (persisted by the owncloud-data
       volume). For large instances raise the app pod size and PHP memory limit. An
       external object/S3 store is optional and not required for a base install.
@@ -137,6 +137,8 @@ spec:
     value: '$(REDISHOST)'
   - name: OWNCLOUD_REDIS_PORT
     value: '$(REDISPORT)'
+  - name: OWNCLOUD_REDIS_PASSWORD
+    value: '$(REDISPASSWORD)'
   extraVolumes:
   - accessModes:
     - ReadWriteMany
