@@ -132,6 +132,8 @@ spec:
     value: '$(REDISHOST)'
   - name: REDIS_HOST_PORT
     value: '$(REDISPORT)'
+  - name: REDIS_HOST_PASSWORD
+    value: '$(REDISPASSWORD)'
   # Host names Nextcloud answers on (space separated). Add your own domain
   # here and redeploy.
   - name: TRUSTED_DOMAINS
@@ -251,8 +253,8 @@ spec:
       echo '*/5 * * * * php -f /usr/src/nextcloud/cron.php' > /var/spool/cron/crontabs/www-data
 
       # PHP sessions in Valkey.
-      printf 'session.save_handler = redis\nsession.save_path = "tcp://%s:%s"\nredis.session.locking_enabled = 1\nredis.session.lock_retries = -1\nredis.session.lock_wait_time = 10000\n' \
-        "$REDIS_HOST" "${REDIS_HOST_PORT:-6379}" > /usr/local/etc/php/conf.d/redis-session.ini
+      printf 'session.save_handler = redis\nsession.save_path = "tcp://%s:%s?auth=%s"\nredis.session.locking_enabled = 1\nredis.session.lock_retries = -1\nredis.session.lock_wait_time = 10000\n' \
+        "$REDIS_HOST" "${REDIS_HOST_PORT:-6379}" "$REDIS_HOST_PASSWORD" > /usr/local/etc/php/conf.d/redis-session.ini
 
       if [ "${PROC_TYPE:-web}" = worker ]; then
         export STACKBLAZE_NC_SERVERID=2
