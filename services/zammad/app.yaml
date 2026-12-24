@@ -192,6 +192,12 @@ spec:
 
       export REDIS_URL="redis://${REDISPASSWORD:+${REDISUSER}:${REDISPASSWORD}@}${REDISHOST}:${REDISPORT}"
 
+      # The injected DATABASE_URL has no pool size, so the scheduler runs out of
+
+      # connections and exits. Without it Zammad builds the URL from POSTGRESQL_*.
+
+      unset DATABASE_URL
+
       until pg_isready -q -h "${POSTGRESQL_HOST}" -p "${POSTGRESQL_PORT}"; do sleep
       2; done
 
