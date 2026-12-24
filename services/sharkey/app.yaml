@@ -21,7 +21,7 @@ metadata:
       the first account (it becomes the instance admin), then configure the instance in the admin control
       panel. The Postgres password is generated for each deploy; in default.yml use the one from the database''s
       Access panel (Password, Reveal). ADD-ONS PROVISIONED: PostgreSQL (primary datastore) and Valkey/Redis
-      (queue + cache, password-less in-cluster). COMPANION SERVICES: Sharkey''s background job queue (federation
+      (queue + cache, password from REDISPASSWORD). COMPANION SERVICES: Sharkey''s background job queue (federation
       delivery/inbox, media processing, notifications) runs IN-PROCESS in this same image by default, so NO
       separate worker container is required for a single-node start; for scale you can run additional replicas
       of joinsharkey/sharkey with MK_ONLY_SERVER / MK_ONLY_QUEUE (clusterLimits in default.yml) pointing at
@@ -157,6 +157,8 @@ spec:
     value: '$(REDISHOST)'
   - name: REDIS_PORT
     value: '$(REDISPORT)'
+  - name: REDIS_PASS
+    value: '$(REDISPASSWORD)'
   extraVolumes:
   - accessModes:
     - ReadWriteMany
@@ -195,7 +197,7 @@ spec:
       \ <<EOF\n# kubero-seed\nurl: ${SHARKEY_URL}\nport: 3000\ndb:\n  host: ${DATABASE_HOST}\n\
       \  port: ${DATABASE_PORT}\n  db: ${DATABASE_DB}\n  user: ${DATABASE_USER}\n\
       \  pass: ${DATABASE_PASSWORD}\ndbReplications: false\nredis:\n  host: ${REDIS_HOST}\n\
-      \  port: ${REDIS_PORT}\nfulltextSearch:\n  provider: sqlLike\nid: 'aidx'\nproxyBypassHosts:\n\
+      \  port: ${REDIS_PORT}\n  pass: '${REDIS_PASS}'\nfulltextSearch:\n  provider: sqlLike\nid: 'aidx'\nproxyBypassHosts:\n\
       \  - api.deepl.com\n  - api-free.deepl.com\n  - www.recaptcha.net\n  - hcaptcha.com\n\
       \  - challenges.cloudflare.com\nEOF\nexec pnpm run migrateandstart\n"
     run:
