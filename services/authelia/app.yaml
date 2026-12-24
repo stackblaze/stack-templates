@@ -18,7 +18,7 @@ metadata:
       template seeds both on the first start, with one user, authelia, whose password
       is generated in INITIAL_USER_PASSWORD (under Variables). Production state is stored in the postgres add-on (set
       AUTHELIA_STORAGE_POSTGRES_*, generated password) and session data in the valkey
-      add-on (Redis-compatible, no password). The three secret env values (AUTHELIA_SESSION_SECRET,
+      add-on (Redis-compatible, generated password). The three secret env values (AUTHELIA_SESSION_SECRET,
       AUTHELIA_STORAGE_ENCRYPTION_KEY, AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET)
       are generated at deploy; never change AUTHELIA_STORAGE_ENCRYPTION_KEY. Email-based flows (password reset,
       second-factor registration) require an SMTP server configured under notifier
@@ -135,6 +135,8 @@ spec:
     value: '$(REDISHOST)'
   - name: AUTHELIA_SESSION_REDIS_PORT
     value: '$(REDISPORT)'
+  - name: AUTHELIA_SESSION_REDIS_PASSWORD
+    value: '$(REDISPASSWORD)'
   - name: AUTHELIA_STORAGE_ENCRYPTION_KEY
     value: '{{STACKBLAZE_GEN_ALNUM:64}}'
   - name: AUTHELIA_SESSION_SECRET

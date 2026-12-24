@@ -93,7 +93,8 @@ spec:
           password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   # Global cache and the django-q2 task broker (INVENTREE_CACHE_*; settings
   # worker.py uses the cache as broker when it is enabled). Upstream compose:
-  # redis:7-alpine without persistence. The platform Valkey has no password.
+  # redis:7-alpine without persistence. The password goes to the web app and
+  # the worker as INVENTREE_CACHE_PASSWORD.
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -164,6 +165,8 @@ spec:
     value: '$(REDISHOST)'
   - name: INVENTREE_CACHE_PORT
     value: '$(REDISPORT)'
+  - name: INVENTREE_CACHE_PASSWORD
+    value: '$(REDISPASSWORD)'
   # Django SECRET_KEY (config.get_secret_key reads it raw from this variable).
   - name: INVENTREE_SECRET_KEY
     value: '{{STACKBLAZE_GEN_ALNUM:64}}'
