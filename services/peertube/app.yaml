@@ -31,8 +31,8 @@ metadata:
       run INSIDE this single container (handled by internal Bull/Redis job queues),
       so no separate worker/scheduler pod is required - but transcoding is CPU/RAM
       heavy, so give this pod a large pod size and persistent /data. Rotate the Postgres
-      password; Valkey/Redis is password-less in-cluster (PEERTUBE_REDIS_AUTH is left
-      blank). The /data volume must be persistent (and RWX if you ever scale replicas)
+      password; Valkey/Redis has its own generated password (PEERTUBE_REDIS_AUTH is set
+      for you). The /data volume must be persistent (and RWX if you ever scale replicas)
       because uploaded/transcoded videos live there until moved to object storage.'
     kubero.dev/template.links: '["https://docs.joinpeertube.org/install/docker", "https://docs.joinpeertube.org/maintain/configuration"]'
     kubero.dev/template.screenshots: '["https://joinpeertube.org/img/maquette-pt.png"]'
@@ -163,7 +163,7 @@ spec:
   - name: PEERTUBE_REDIS_PORT
     value: '$(REDISPORT)'
   - name: PEERTUBE_REDIS_AUTH
-    value: ''
+    value: '$(REDISPASSWORD)'
   - name: PEERTUBE_SMTP_HOSTNAME
     value: ''
   - name: PEERTUBE_SMTP_PORT
