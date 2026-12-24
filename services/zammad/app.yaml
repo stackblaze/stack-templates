@@ -190,20 +190,12 @@ spec:
     - -ec
     - 'EP=/opt/zammad/bin/docker-entrypoint
 
-      REDIS_HOST="${REDIS_URL#redis://}"
-
-      REDIS_HOST="${REDIS_HOST%%/*}"
-
-      REDIS_HOST="${REDIS_HOST%%:*}"
-
-      REDIS_PORT="${REDIS_URL##*:}"
-
-      REDIS_PORT="${REDIS_PORT%%/*}"
+      export REDIS_URL="redis://${REDISPASSWORD:+${REDISUSER}:${REDISPASSWORD}@}${REDISHOST}:${REDISPORT}"
 
       until pg_isready -q -h "${POSTGRESQL_HOST}" -p "${POSTGRESQL_PORT}"; do sleep
       2; done
 
-      until (echo >/dev/tcp/"${REDIS_HOST}"/"${REDIS_PORT}") 2>/dev/null; do sleep
+      until (echo >/dev/tcp/"${REDISHOST}"/"${REDISPORT}") 2>/dev/null; do sleep
       2; done
 
       "${EP}" zammad-init
