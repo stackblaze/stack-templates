@@ -25,8 +25,7 @@ metadata:
       share or replicate this path (use RWX storage) so federated media is reachable.
       Object storage: for production at scale point FILESYSTEM_DRIVER + AWS_* / S3
       vars at an external S3 bucket (e.g. the RustFS add-on) instead of the local
-      volume; omit it here for a single-node start. Rotate the MariaDB password, Valkey
-      is password-less in-cluster. Set ADMIN_DOMAIN / APP_DOMAIN to your real host
+      volume; omit it here for a single-node start. Rotate the MariaDB password. Set ADMIN_DOMAIN / APP_DOMAIN to your real host
       before federating - it is baked into ActivityPub actor URLs and cannot be changed
       cleanly later.'
     kubero.dev/template.links: '["https://docs.pixelfed.org/running-pixelfed/", "https://github.com/pixelfed/pixelfed/blob/dev/docker-compose.yml"]'
@@ -158,8 +157,6 @@ spec:
     value: '$(REDISHOST)'
   - name: REDIS_PORT
     value: '$(REDISPORT)'
-  - name: REDIS_PASSWORD
-    value: 'null'
   - name: REDIS_DATABASE
     value: '0'
   - name: CACHE_DRIVER
