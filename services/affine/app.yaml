@@ -83,8 +83,7 @@ spec:
           username: affine
           password: '{{STACKBLAZE_GEN_ALNUM:24}}'
   # Job queues (BullMQ), cache, sessions and the realtime (socket.io) adapter
-  # (src/base/redis/config.ts: REDIS_SERVER_HOST / _PORT). The Valkey add-on
-  # has no password.
+  # (src/base/redis/config.ts: REDIS_SERVER_HOST / _PORT / _PASSWORD).
   - displayName: Valkey
     env: []
     icon: /img/addons/redis.svg
@@ -151,6 +150,8 @@ spec:
     value: '$(REDISHOST)'
   - name: REDIS_SERVER_PORT
     value: '$(REDISPORT)'
+  - name: REDIS_SERVER_PASSWORD
+    value: '$(REDISPASSWORD)'
   # The server indexer needs Manticore or Elasticsearch (not offered); upstream's
   # compose turns it off too. Search then runs in the client.
   - name: AFFINE_INDEXER_ENABLED
