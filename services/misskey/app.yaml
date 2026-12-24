@@ -149,6 +149,8 @@ spec:
     value: '$(REDISHOST)'
   - name: REDIS_PORT
     value: '$(REDISPORT)'
+  - name: REDIS_PASS
+    value: '$(REDISPASSWORD)'
   - name: NODE_ENV
     value: production
   extraVolumes:
@@ -189,7 +191,7 @@ spec:
       \ <<EOF\n# kubero-seed\nurl: ${MISSKEY_URL}\nport: 3000\ndb:\n  host: ${DATABASE_HOST}\n\
       \  port: ${DATABASE_PORT}\n  db: ${DATABASE_DB}\n  user: ${DATABASE_USER}\n\
       \  pass: ${DATABASE_PASSWORD}\ndbReplications: false\nredis:\n  host: ${REDIS_HOST}\n\
-      \  port: ${REDIS_PORT}\nfulltextSearch:\n  provider: sqlLike\nid: 'aidx'\nproxyBypassHosts:\n\
+      \  port: ${REDIS_PORT}\n  pass: '${REDIS_PASS}'\nfulltextSearch:\n  provider: sqlLike\nid: 'aidx'\nproxyBypassHosts:\n\
       \  - api.deepl.com\n  - api-free.deepl.com\n  - www.recaptcha.net\n  - hcaptcha.com\n\
       \  - challenges.cloudflare.com\nEOF\nexec pnpm run migrateandstart\n"
     run:
