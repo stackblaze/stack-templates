@@ -10,7 +10,7 @@ metadata:
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/castopod/icon.png
     kubero.dev/template.installation: "Castopod is a PHP/CodeIgniter app that needs\
       \ a MySQL-compatible database (the MariaDB add-on here; Castopod does NOT support\
-      \ Postgres) and optionally Redis for caching, which is wired to the password-less\
+      \ Postgres) and optionally Redis for caching, which is wired to the password-protected\
       \ Valkey add-on (CP_CACHE_HANDLER=redis + CP_REDIS_HOST). The public URL is\
       \ injected via {{STACKBLAZE_APP_URL}} into CP_BASEURL; this MUST match the real\
       \ host or asset/feed URLs break. ROTATE before going live: CP_ANALYTICS_SALT\
@@ -137,7 +137,7 @@ spec:
   - name: CP_REDIS_PORT
     value: '$(REDISPORT)'
   - name: CP_REDIS_PASSWORD
-    value: ''
+    value: '$(REDISPASSWORD)'
   - name: CP_REDIS_DATABASE
     value: '0'
   - name: CP_DISABLE_HTTPS
@@ -157,7 +157,7 @@ spec:
     replicaCount: 0
   healthcheck:
     enabled: true
-    path: /cp-install
+    path: /health
     startupSeconds: 600
     timeoutSeconds: 5
     periodSeconds: 10
@@ -166,6 +166,14 @@ spec:
     pullPolicy: Always
     repository: docker.io/castopod/castopod
     tag: latest
+    # s6 needs /run to belong to its own user, and PHP opens /dev/stderr for its error log.
+    # Root hands both over, then the app runs as www-data.
+    command:
+    - sh
+    - -c
+    - chown www-data:www-data /run /dev/stdout /dev/stderr && exec setpriv --reuid=www-data --regid=www-data --init-groups docker-php-serversideup-entrypoint /init
     run:
       securityContext:
+        runAsUser: 0
+        runAsGroup: 0
         readOnlyRootFilesystem: false
