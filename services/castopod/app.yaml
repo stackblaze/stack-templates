@@ -10,7 +10,7 @@ metadata:
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/castopod/icon.png
     kubero.dev/template.installation: 'Castopod is a PHP/CodeIgniter app that needs a MySQL-compatible database
       (the MariaDB add-on here; Castopod does NOT support Postgres) and optionally Redis for caching, which
-      is wired to the password-less Valkey add-on (CP_CACHE_HANDLER=redis + CP_REDIS_HOST). The public URL
+      is wired to the password-protected Valkey add-on (CP_CACHE_HANDLER=redis + CP_REDIS_HOST). The public URL
       is injected via {{STACKBLAZE_APP_URL}} into CP_BASEURL; this MUST match the real host or asset/feed
       URLs break. ROTATE before going live: CP_ANALYTICS_SALT (set to a fresh `openssl rand -hex 32` value
       — it salts analytics IP hashing and must not be the placeholder). The MariaDB password is generated
@@ -133,7 +133,7 @@ spec:
   - name: CP_REDIS_PORT
     value: '$(REDISPORT)'
   - name: CP_REDIS_PASSWORD
-    value: ''
+    value: '$(REDISPASSWORD)'
   - name: CP_REDIS_DATABASE
     value: '0'
   - name: CP_DISABLE_HTTPS
