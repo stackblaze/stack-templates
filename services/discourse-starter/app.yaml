@@ -156,6 +156,8 @@ spec:
     value: '$(REDISHOST)'
   - name: DISCOURSE_REDIS_PORT
     value: '$(REDISPORT)'
+  - name: DISCOURSE_REDIS_PASSWORD
+    value: '$(REDISPASSWORD)'
   # Must be exactly 128 lowercase hex characters (app/models/global_setting.rb
   # VALID_SECRET_KEY); anything else is replaced by a key kept only in Valkey.
   - name: DISCOURSE_SECRET_KEY_BASE
