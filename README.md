@@ -57,7 +57,7 @@ Kubernetes `$(NAME)` expansion (kubero-server dependency-orders the env list):
 |---|---|
 | `Cluster` (CloudNativePG) | `PGHOST` `PGPORT` `PGUSER` `PGDATABASE` `PGPASSWORD` |
 | `MariaDB` | `MYSQL_HOST` `MYSQL_PORT` `MYSQL_USER` `MYSQL_DATABASE` `MYSQL_PASSWORD` |
-| `Valkey` | `REDISHOST` `REDISPORT` `REDIS_URL` |
+| `Valkey` | `REDISHOST` `REDISPORT` `REDISUSER` `REDISPASSWORD` `REDIS_PASSWORD` `REDIS_URL` |
 
 ```yaml
 envVars:

@@ -53,7 +53,7 @@ TOKEN = "{{STACKBLAZE_APP_NAME}}"
 CONTRACT = {
     "pg": ["PGHOST", "PGPORT", "PGUSER", "PGDATABASE", "PGPASSWORD"],
     "mysql": ["MYSQL_HOST", "MYSQL_PORT", "MYSQL_USER", "MYSQL_DATABASE", "MYSQL_PASSWORD"],
-    "redis": ["REDISHOST", "REDISPORT", "REDIS_URL"],
+    "redis": ["REDISHOST", "REDISPORT", "REDISUSER", "REDISPASSWORD", "REDIS_PASSWORD", "REDIS_URL"],
 }
 VARS = {
     "pg": dict(host="$(PGHOST)", port="$(PGPORT)", user="$(PGUSER)", db="$(PGDATABASE)", password="$(PGPASSWORD)"),
