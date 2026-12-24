@@ -252,9 +252,12 @@ spec:
   # 0.5 vCPU cap that takes longer than the platform's 90 s start-up default,
   # so the probe restarted it mid-migration (exit 143) until the rollout gave
   # up. Five minutes covers a cold first boot.
+  # Readiness, not "/": during the migrations "/" already answers 200 ("n8n is
+  # starting up"), so the liveness probe took over and restarted n8n in the
+  # middle of them. Same as n8n-starter.
   healthcheck:
     enabled: true
-    path: /
+    path: /n8n-healthz/readiness
     startupSeconds: 300
     timeoutSeconds: 5
     periodSeconds: 10
