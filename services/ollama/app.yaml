@@ -11,15 +11,21 @@ metadata:
     kubero.dev/template.installation: 'Ollama''s API has no authentication, so this
       template gives it no public URL. Other apps in the same project reach it at
       http://ollama (port 80; the Ollama API and the OpenAI-compatible /v1 endpoint),
-      for example OLLAMA_BASE_URL=http://ollama in Open WebUI or Langflow. On first
-      start it pulls the models listed in MODELS_TO_PULL (comma separated, default
-      qwen2.5:1.5b, about 1 GB); clear it to pull nothing. Pull more from the app''s
+      for example OLLAMA_BASE_URL=http://ollama in Open WebUI or Langflow. To use it
+      from your own computer, install the StackBlaze CLI, sign in with "stackblaze
+      login" and run "stackblaze proxy 11434 -p <project> -a <app>". While that
+      command runs, Ollama answers at http://localhost:11434 on your computer only
+      (your account needs write access to the app, and Console must be on under
+      Platform > Console & SSH). On first start it pulls the models listed in
+      MODELS_TO_PULL (comma separated, default qwen2.5:1.5b, about 1 GB); clear it
+      to pull nothing. Pull more from the app''s
       console with "ollama pull <model>" or from a connected app. Models are kept on
       the /root/.ollama volume (20 GiB; grow it before pulling large models). CPU
       only: small quantised models (1.5B to 3B) answer in seconds, 7B models are
-      slow. Do not turn on "Expose to the internet" for this app: anyone with the
-      URL could use and delete your models. To call it from outside the project,
-      put an app with its own login (Open WebUI) or an API gateway in front.'
+      slow. Keep the visibility of this app on Internal: if it is Public, anyone
+      with the URL can use and delete your models. To give other people access, put
+      an app with its own login (Open WebUI) or an API gateway with keys (LiteLLM)
+      in front.'
     kubero.dev/template.links: '["https://github.com/ollama/ollama", "https://docs.ollama.com",
       "https://ollama.com/library"]'
     kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/stackblaze/stack-templates/76f697806c6548f32b1a865832cbe1bb95ae0394/services/ollama/screenshot-chat.png", "https://raw.githubusercontent.com/stackblaze/stack-templates/76f697806c6548f32b1a865832cbe1bb95ae0394/services/ollama/screenshot-openai.png",
