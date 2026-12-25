@@ -137,9 +137,13 @@ spec:
     replicaCount: 1
   worker:
     replicaCount: 0
+  # A static file: Apache only starts once the shop is installed. /index.php
+  # boots the whole shop for every probe. Under a small plan's CPU that takes
+  # about 1 s at best, the longest a startup probe waits, and far longer while
+  # the cache is cold.
   healthcheck:
     enabled: true
-    path: /index.php
+    path: /img/favicon.ico
     startupSeconds: 1200
     timeoutSeconds: 5
     periodSeconds: 10
@@ -178,15 +182,14 @@ spec:
           exit(1);
       }
       $port = (int) (getenv('DB_PORT') ?: 3306);
-      $db = new mysqli(
-          getenv('DB_SERVER'),
-          getenv('DB_USER'),
-          getenv('DB_PASSWD'),
-          getenv('DB_NAME'),
-          $port
-      );
-      if ($db->connect_errno) {
-          fwrite(STDERR, "smtp config: {$db->connect_error}\n");
+      try {
+          $db = new PDO(
+              'mysql:host=' . getenv('DB_SERVER') . ";port={$port};dbname=" . getenv('DB_NAME') . ';charset=utf8mb4',
+              getenv('DB_USER'),
+              getenv('DB_PASSWD')
+          );
+      } catch (PDOException $e) {
+          fwrite(STDERR, "smtp config: {$e->getMessage()}\n");
           exit(1);
       }
       $sets = [
@@ -202,28 +205,49 @@ spec:
       $select = $db->prepare("SELECT id_configuration FROM `{$table}` WHERE `name`=? LIMIT 1");
       $update = $db->prepare("UPDATE `{$table}` SET `value`=?, `date_upd`=NOW() WHERE `name`=?");
       $insert = $db->prepare("INSERT INTO `{$table}` (`name`, `value`, `date_add`, `date_upd`) VALUES (?, ?, NOW(), NOW())");
-      if (!$select || !$update || !$insert) {
-          fwrite(STDERR, "smtp config: {$db->error}\n");
-          exit(1);
-      }
       foreach ($sets as $name => $value) {
-          $select->bind_param('s', $name);
-          $select->execute();
-          $select->store_result();
-          if ($select->num_rows > 0) {
-              $update->bind_param('ss', $value, $name);
-              $update->execute();
+          $select->execute([$name]);
+          $exists = $select->fetchColumn() !== false;
+          $select->closeCursor();
+          if ($exists) {
+              $update->execute([$value, $name]);
           } else {
-              $insert->bind_param('ss', $name, $value);
-              $insert->execute();
+              $insert->execute([$name, $value]);
           }
-          $select->free_result();
       }
       echo "PrestaShop SMTP pointed at {$host}\n";
       PHP
-      rm -rf /var/www/html/var/cache/prod /var/www/html/var/cache/dev
       EOF
       chmod +x /tmp/init-scripts/10-smtp.sh
+      # Runs once, after the install. Without it the first visit to the back
+      # office builds this cache and takes over 3 minutes.
+      mkdir -p /tmp/post-install-scripts
+      cat > /tmp/post-install-scripts/10-warm-cache.sh <<'EOF'
+      #!/bin/sh
+      runuser -u www-data -- php /var/www/html/bin/console cache:warmup --env=prod --no-debug --no-optional-warmers || true
+      EOF
+      chmod +x /tmp/post-install-scripts/10-warm-cache.sh
+      # First start: copy the shop's 24,000 small files to the volume in 16
+      # parallel parts. The image's entrypoint copies them one by one, which
+      # takes about 20 minutes on the shared storage; it skips that when
+      # index.php is there, so index.php goes last.
+      if [ ! -f /var/www/html/index.php ]; then
+        chown www-data:www-data /var/www/html
+        runuser -u www-data -- sh -euc '
+          cd /usr/local/share/prestashop-seed
+          parts=$(mktemp -d)
+          find . -type d -print0 | (cd /var/www/html && xargs -0 -P 16 -n 50 mkdir -p)
+          find . -type f ! -path ./index.php > "$parts/all"
+          split -n l/16 "$parts/all" "$parts/part."
+          pids=
+          for part in "$parts"/part.*; do
+            tar -cf - -T "$part" | tar -xmf - -C /var/www/html &
+            pids="$pids $!"
+          done
+          for pid in $pids; do wait "$pid"; done
+          cp index.php /var/www/html/
+        '
+      fi
       exec /usr/local/bin/kubero-entrypoint.sh
     run:
       securityContext:

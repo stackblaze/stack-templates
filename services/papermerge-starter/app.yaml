@@ -118,6 +118,18 @@ spec:
     pullPolicy: IfNotPresent
     repository: ghcr.io/stackblaze/stack-templates/papermerge
     tag: 3.5.3
+    # The image starts the API with two uvicorn workers. With more than one
+    # worker, uvicorn 0.34 kills each one that does not answer within 5 s
+    # (fixed, no setting), and under a small plan's CPU the app needs longer
+    # than that to load: the workers are killed forever and the API never
+    # opens its port. One worker runs without that supervisor.
+    command:
+    - sh
+    - -c
+    - |
+      set -eu
+      sed -i 's/--workers 2/--workers 1/' /etc/papermerge/supervisord.default.conf
+      exec /entrypoint.sh server
     run:
       securityContext:
         readOnlyRootFilesystem: false
