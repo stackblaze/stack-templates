@@ -8,12 +8,19 @@ metadata:
       LLMs, image generation, audio transcription, and embeddings locally — no GPU
       required.
     kubero.dev/template.icon: https://raw.githubusercontent.com/stackblaze/stack-templates/main/services/localai/icon.png
-    kubero.dev/template.installation: 'LocalAI provides an OpenAI-compatible API for
-      local models. Use the latest-cpu tag (no GPU). Download a model by placing a
-      GGUF file in the /models volume, or use the gallery API to install models: POST
-      /models/apply with {"id":"gpt4all-j"}. Set THREADS to the number of CPU cores
-      available. Use the /v1 endpoints with any OpenAI client library — just point
-      the base URL at {{STACKBLAZE_APP_URL}}/v1.'
+    kubero.dev/template.installation: 'The address of this app is public, so LocalAI
+      asks for a key. The key is generated for you in LOCALAI_API_KEY (under
+      Variables). In the browser, open the app and enter it as the access token. In
+      an OpenAI client library, set the base URL to {{STACKBLAZE_APP_URL}}/v1 and the
+      API key to this key; with curl, send it as "Authorization: Bearer <key>". Other
+      apps in the same project use http://localai/v1 with the same key. Whoever has
+      the key can install, delete and run models, so treat it like a password: to
+      change it, edit LOCALAI_API_KEY and save, and never leave it empty (without a
+      key everyone can use the app). Files the app generates (speech, images,
+      video) can be opened by their link without the key. Install a model on the
+      Models page, or with POST /models/apply. Models are kept on the /models volume
+      (2 GiB; grow it before installing large models). There is no GPU: choose small
+      models, and set THREADS to the number of CPU cores available.'
     kubero.dev/template.links: '["https://localai.io/basics/getting_started/"]'
     kubero.dev/template.screenshots: '["https://raw.githubusercontent.com/mudler/LocalAI/master/docs/static/images/diagrams/composable-core.png"]'
     kubero.dev/template.source: https://github.com/mudler/LocalAI
@@ -27,14 +34,24 @@ spec:
   deploymentstrategy: docker
   addons: []
   envVars:
+  # The app has a public URL and LocalAI is open to everyone while no key is
+  # set. With one, every page and API call needs it ("Authorization: Bearer" or
+  # the web login) except the health checks, static files and the files under
+  # /generated-audio, /generated-images and /generated-videos (LocalAI has no
+  # switch for those; speech files have guessable names such as tts.wav).
+  # Generated per deploy; LocalAI reads it as a comma separated list.
+  - name: LOCALAI_API_KEY
+    value: '{{STACKBLAZE_GEN_ALNUM:40}}'
   - name: MODELS_PATH
     value: /models
   - name: CONTEXT_SIZE
-    value: 512
+    value: '512'
   - name: THREADS
-    value: 4
+    value: '4'
+  # Quoted: a bare false reaches the container as an empty value, and LocalAI
+  # then refuses to start.
   - name: DEBUG
-    value: false
+    value: 'false'
   extraVolumes:
   - accessModes:
     - ReadWriteMany
@@ -63,9 +80,11 @@ spec:
     periodSeconds: 10
   image:
     containerPort: '8080'
-    pullPolicy: Always
+    pullPolicy: IfNotPresent
     repository: docker.io/localai/localai
-    tag: latest-cpu
+    # The release behind the old latest-cpu tag, which upstream stopped moving
+    # in June 2025. Pinned: which paths need the key depends on the version.
+    tag: v3.0.0
     run:
       securityContext:
         readOnlyRootFilesystem: false
